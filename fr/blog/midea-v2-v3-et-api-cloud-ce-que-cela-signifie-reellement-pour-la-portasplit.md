@@ -46,19 +46,19 @@ L’intégration Home Assistant `Midea Smart AC` décrit explicitement son archi
 De manière simplifiée, le processus est le suivant :
 
 ```text
-Einrichtung:
+Configuration :
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Connexion à un cloud Midea
+    ├── Récupération de l’identifiant de l’appareil, du jeton et de la clé
+    └── Enregistrement local des identifiants
 
-Normalbetrieb:
+Fonctionnement normal :
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Connexion TCP locale à la PortaSplit
 ```
 
 Pour les appareils V3 configurés manuellement, `Midea Smart AC` exige l’identifiant de l’appareil, l’adresse IP, le port, le jeton et la clé. Le port standard documenté est `6444/TCP`; le jeton et la clé sont indiqués comme comportant respectivement 128 et 64 caractères hexadécimaux. Ces informations figurent dans la [documentation de configuration manuelle](https://github.com/mill1000/midea-ac-py#manual-configuration).

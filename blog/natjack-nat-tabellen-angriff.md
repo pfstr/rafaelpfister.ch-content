@@ -3,6 +3,7 @@ title: "NatJack: Angriffe auf NAT-Tabellen erklärt, wer betroffen ist und welch
 navTitle: "NatJack erklärt"
 description: "NatJack ist eine neue Angriffsklasse gegen NAT-Geräte: Ein Angreifer hinter demselben Router, derselben Firewall oder derselben Docker-Bridge kann fremde TCP-Verbindungen übernehmen, DNS-Antworten abfangen oder das NAT lahmlegen. Wie der Angriff funktioniert, welche Produkte betroffen sind, wann Massnahmen notwendig sind und welche wirken."
 date: "2026-10-28"
+aktualisiert: "2026-11-29"
 kategorie: "Sicherheitslücken"
 timeToRead: "10 Min. Lesezeit"
 themen:
@@ -74,10 +75,10 @@ Laut Whitepaper sind praktisch alle Linux-basierten Router anfällig, ebenso Sys
 
 | Bereich | Produkte | Stand |
 |---|---|---|
-| Linux / Netfilter | Linux-Kernel, OpenWRT, DD-WRT, fast alle Linux-basierten Router | Teilfix mit CVE-2026-63913 ab Linux 7.1; erhöht den Aufwand, kein vollständiger Schutz. OpenWRT und DD-WRT brauchen die Netfilter-Änderungen. |
+| Linux / Netfilter | Linux-Kernel, OpenWRT, DD-WRT, fast alle Linux-basierten Router | Teilfix mit CVE-2026-63913 ab Linux 7.1 sowie in der Stable-Version 6.6.142.1; erhöht den Aufwand, kein vollständiger Schutz. OpenWRT und DD-WRT brauchen die Netfilter-Änderungen. |
 | BSD | FreeBSD pf, OpenBSD pf | FreeBSD ab 15.0.0 durch eine Änderung aus OpenBSD stark abgeschwächt, ältere Versionen betroffen. OpenBSD seit 2016 deutlich besser geschützt. |
 | Windows | Windows NAT (Hyper-V vSwitch mit NAT) | CVE-2026-56181 (Juli 2026) und CVE-2026-56179 (August 2026), beide als moderat eingestuft. Die Mitigation zu CVE-2026-56179 ist standardmässig deaktiviert und wird per Registry aktiviert. Windows Internet Connection Sharing in Prüfung. |
-| Netzwerkgeräte | Cisco Firepower und Meraki, NETGEAR Nighthawk, Google Nest WiFi Pro, SpaceX Starlink, Amazon eero | Je nach Hersteller Teilschutz, Konfigurationsempfehlungen oder kein Update. eero hat eine eigene Mitteilung veröffentlicht. |
+| Netzwerkgeräte | Cisco Firepower und Meraki, NETGEAR Nighthawk, Google Nest WiFi Pro, SpaceX Starlink, Amazon eero | Je nach Hersteller Teilschutz, Konfigurationsempfehlungen oder kein Update. eeroOS 7.16.1 erzwingt eine strengere Prüfung des Verbindungszustands; die zufällige NAT-Portvergabe lässt sich zusätzlich einschalten und steht standardmässig auf «Direct». |
 | Hotspots | iOS Persönlicher Hotspot, macOS Internetfreigabe, Android-Hotspot | betroffen |
 | Virtualisierung und Container | Hyper-V, KVM/QEMU, Apple Virtualization Framework, Docker (Bridge), FreeBSD Jails, GKE, MicroK8s mit Calico oder Flannel, Azure AKS | betroffen; Schutz vor allem über Konfiguration (siehe unten) |
 | Cloud | AWS NAT Gateway und NLB, Google Cloud NAT, Cloud Run, Azure Firewall, Azure NAT Gateway, Azure Functions | AWS hat serverseitig gehärtet, Kunden müssen nichts tun. AWS Lambda ist mangels `NET_RAW` geschützt. Für die übrigen Dienste den Stand auf natjack.io prüfen. |
@@ -206,6 +207,10 @@ Liegt der erste Wert dauerhaft nahe am zweiten, ist das ein Grund zur Untersuchu
 
 NatJack nutzt Annahmen, die seit Jahrzehnten in NAT-Implementierungen stecken, und nicht einen einzelnen Programmierfehler. Deshalb gibt es auch keinen Patch, der die Angriffsklasse vollständig beseitigt: Linux und Windows haben den Aufwand erhöht, AWS hat serverseitig nachgebessert, viele Geräte bleiben ohne Update. Die nachhaltigen Massnahmen liegen in der eigenen Architektur: verschlüsselte Protokolle auch im internen Netz und kein gemeinsames NAT-Gerät für Systeme, denen Sie unterschiedlich weit vertrauen. Wer beides umgesetzt hat, kann NatJack mit normalem Patch-Rhythmus begegnen.
 
+## Änderungsverlauf
+
+- **29. November 2026:** Ergänzt: CVE-2026-63913 ist neben Linux 7.1 auch in der Stable-Version 6.6.142.1 enthalten. Präzisiert: eeroOS 7.16.1 erzwingt eine strengere Prüfung des Verbindungszustands; die zufällige NAT-Portvergabe ist optional.
+
 ## Quellen
 
 1.  [NatJack (natjack.io)](https://natjack.io/): Projektseite des Forschers mit Patch-Matrix je Produkt, CVE-Liste und Empfehlungen; Stand der Matrix 19. August 2026.
@@ -222,8 +227,10 @@ NatJack nutzt Annahmen, die seit Jahrzehnten in NAT-Implementierungen stecken, u
 
 7.  [FreeBSD: pf-Commit](https://github.com/freebsd/freebsd-src/commit/9485d22286603ef2ac2e2009dd7dfcc6a59e2283): aus OpenBSD übernommene Änderung, die in FreeBSD 15.0.0 die meisten Varianten stark erschwert.
 
-8.  [eero: Protecting eero customers from NatJack](https://eero.com/blog/articles/protecting-eero-customers-from-natjack): Mitteilung des Herstellers zu den eigenen Geräten.
+8.  [eero: Protecting eero customers from NatJack](https://eero.com/blog/articles/protecting-eero-customers-from-natjack): eeroOS 7.16.1 erzwingt eine strengere Prüfung des Verbindungszustands und wird automatisch bereitgestellt.
 
-9.  [AWS: Troubleshoot NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html): Hinweise zur Portauslastung nach der serverseitigen Härtung, auf die AWS in seiner Stellungnahme verweist.
+9.  [eero: NAT port mode](https://eero.com/support/articles/what-is-nat-port-mode): «Randomized» nutzt zufällige externe Ports; «Direct» ist die Standardeinstellung.
 
-10.  [Linux-Kernel-Dokumentation: Netfilter Conntrack Sysctl](https://docs.kernel.org/networking/nf_conntrack-sysctl.html): Beschreibung von `nf_conntrack_tcp_loose`, `nf_conntrack_max` und den übrigen Conntrack-Parametern.
+10.  [AWS: Troubleshoot NAT gateways](https://docs.aws.amazon.com/vpc/latest/userguide/nat-gateway-troubleshooting.html): Hinweise zur Portauslastung nach der serverseitigen Härtung, auf die AWS in seiner Stellungnahme verweist.
+
+11.  [Linux-Kernel-Dokumentation: Netfilter Conntrack Sysctl](https://docs.kernel.org/networking/nf_conntrack-sysctl.html): Beschreibung von `nf_conntrack_tcp_loose`, `nf_conntrack_max` und den übrigen Conntrack-Parametern.

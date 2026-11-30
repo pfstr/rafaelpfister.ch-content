@@ -46,19 +46,19 @@ The Home Assistant integration `Midea Smart AC` explicitly describes its archite
 In simplified terms, the process looks like this:
 
 ```text
-Einrichtung:
+Setup:
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Sign-in to a Midea cloud
+    ├── Retrieval of device ID, token and key
+    └── Local storage of the credentials
 
-Normalbetrieb:
+Normal operation:
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Local TCP connection to the PortaSplit
 ```
 
 For manually configured V3 devices, `Midea Smart AC` requires the device ID, IP address, port, token, and key. The documented default port is `6444/TCP`; the token and key are specified as 128 and 64 hexadecimal characters, respectively. These details are provided in the [manual configuration documentation](https://github.com/mill1000/midea-ac-py#manual-configuration).
