@@ -314,6 +314,252 @@ Der eigenhändigen Unterschrift gleichgestellt ist nach Art. 14 Abs. 2bis OR nur
 
 ----
 
+# OpenSSL 3.5.10, 4.0.4 und 4.1.1: 16 Sicherheitskorrekturen in drei Zweigen
+
+URL: https://rafaelpfister.ch/blog/openssl-4-1-1
+Datum: 2026-12-01
+
+# OpenSSL 3.5.10, 4.0.4 und 4.1.1: 16 Sicherheitskorrekturen in drei Zweigen
+
+Das OpenSSL-Projekt hat am 1. Dezember 2026 die Versionen 4.1.1, 4.0.4 und 3.5.10 veröffentlicht. Es sind reine Patch-Releases: 4.1.1 und 4.0.4 beheben je 16 CVEs, 3.5.10 behebt 13. Drei Lücken in 4.1.1 und 4.0.4 betreffen Encrypted Client Hello (ECH) und die ASN.1-Kodierung, die übrigen QUIC, AES-GCM-SIV, AES-SIV, DANE, CMS und die CRL-Prüfung. Die schwerste behobene Lücke stuft das Projekt bei 4.1.1 und 4.0.4 als „Moderate“ ein, bei 3.5.10 als „Low“. 4.1.1 behebt zusätzlich zwei bekannte DTLS-1.3-Probleme aus 4.1.0. Die Releases richten sich an alle, die OpenSSL selbst bauen oder mit Anwendungen ausliefern, und an Betreiber von Systemen und Appliances, deren Hersteller OpenSSL einbinden; bei Mail-Gateways wie SEPPmail erscheinen die neuen Versionen erst mit einem Firmware-Update des Herstellers (siehe etwa [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1](/blog/seppmail-releases-15-1-0-1), wo OpenSSL 3.5.8 eingeführt wurde).
+
+## Die Versionen im Überblick
+
+| Version | Datum | Art | Kernpunkte |
+|---|---|---|---|
+| 3.5.10 | 01.12.2026 | Patch-Release (LTS) | 13 CVEs, schwerste Einstufung „Low“, Support bis 08.04.2030 |
+| 4.0.4 | 01.12.2026 | Patch-Release | 16 CVEs inklusive ECH und ASN.1, schwerste Einstufung „Moderate“, Support bis 14.05.2027 |
+| 4.1.1 | 01.12.2026 | Patch-Release | wie 4.0.4, dazu zwei DTLS-1.3-Korrekturen (Known Issues aus 4.1.0), Support bis 23.11.2027 |
+
+## Vorab angekündigte Sicherheitskorrekturen
+
+Zwölf der Lücken hat OpenSSL bereits vor dem Release in drei Advisories veröffentlicht (10., 17. und 24. November 2026) und dabei angekündigt, dass die Releases mit den Korrekturen am 1. Dezember 2026 folgen. Bis dahin standen die Fixes nur im Git-Repository. Alle zwölf sind als „Low“ eingestuft und betreffen jeweils die Zweige 4.1, 4.0 und 3.5. Bei allen liegt der betroffene Code laut Advisory ausserhalb der FIPS-Modulgrenze; die FIPS-Module sind nicht betroffen.
+
+**QUIC:**
+
+- **CVE-2026-88822:** Die automatische Erkennung der Peer-Adresse nutzt nicht initialisierte Stack-Bytes. Folge sind eine ungültige Adresse, gestörte Verbindungen und mögliche Offenlegung von Stack-Daten gegenüber Beobachtern im Netz.
+- **CVE-2026-95691:** Ein bösartiger Server kann über erneut gesendete `CRYPTO`-Frames im QUIC-Client einen Use-after-free-Lesezugriff auslösen (Denial of Service oder Abfluss weniger Bytes Heap-Daten).
+- **CVE-2026-124709:** Ein QUIC-Server, der von der Gegenseite geöffnete Streams ablehnt, behält deren Zustand bis zum Ende der Verbindung, wenn der Peer sie zurücksetzt. Ein Client kann so den Speicher des Servers unbegrenzt wachsen lassen; die Standardkonfiguration erreicht diesen Pfad. CISA bewertet die Lücke im CVE-Eintrag mit CVSS 3.1 7.5, Exploitation „none“.
+- **CVE-2026-84785:** Viele Stream-Fragmente ausser der Reihe können den Speicher eines Servers erschöpfen. Betroffen sind nur Anwendungen, die eingehende Streams annehmen; die Standardrichtlinie lehnt sie ab. CISA-Bewertung im CVE-Eintrag: CVSS 3.1 6.5, Exploitation „none“.
+- **CVE-2026-107494:** Eine unbegrenzte Warteschlange für `RETIRE_CONNECTION_ID`-Frames erlaubt einem bösartigen Peer einen Out-of-Memory-Zustand.
+
+**Kryptografie und Zertifikate:**
+
+- **CVE-2026-88823:** AES-GCM-SIV behandelt ein AAD-Update der Länge null als Zurücksetzen aller bisher übergebenen Additional Authenticated Data. Diese Daten sind dann nicht mehr geschützt und lassen sich fälschen.
+- **CVE-2026-95692:** AES-GCM-SIV liest bei einem zu kurzen IV ausserhalb des Puffers und kürzt einen zu langen IV, statt ihn abzulehnen. Das schwächt die Bindung zwischen IV und Tag.
+- **CVE-2026-107496:** `CMS_encrypt()` gerät in eine Endlosschleife, wenn ein manipuliertes EC-Zertifikat die Gruppenordnung 1 angibt. Ab 4.0 sind nur Builds mit `enable-ec_explicit_curves` betroffen. Die Lücke betrifft auch 3.0, 1.1.1 und 1.0.2; Korrekturen dafür (3.0.24, 1.1.1zk, 1.0.2zt) erhalten nur Kunden mit Premium Support.
+- **CVE-2026-121482:** Anwendungen, die CMS- oder PKCS#7-SignedData mit aktivierter CRL-Prüfung verifizieren, lassen sich mit einer präparierten Nachricht in hohe CPU-Last treiben. Für Gateways, die S/MIME-Signaturen mit CRL-Prüfung validieren, ist diese Lücke die relevanteste aus dem Paket.
+- **CVE-2026-107493:** Use-after-free in `PEM_X509_INFO_read_bio_ex()`, wenn eine Anwendung einen bestehenden Stack übergibt und ihn nach einem fehlgeschlagenen Lesevorgang weiterverwendet. OpenSSLs eigene Aufrufer sind nicht betroffen.
+
+**TLS und DANE:**
+
+- **CVE-2026-35190:** Server, die `SSL_CTX_set_cert_flags()` mit `SSL_CERT_FLAG_SUITEB_128_LOS` setzen und TLS 1.3 aktiviert lassen, lesen bei der Key-Share-Verarbeitung über ein statisches Array hinaus. Daten gehen dabei nicht an den Client; in gehärteten Builds kann der Prozess abstürzen. Standardkonfigurationen erreichen den Code nicht.
+- **CVE-2026-84786:** TLS-Clients, die DANE mit klassischer PKI kombinieren, können durch eine NULL-Dereferenzierung abstürzen. DANE-Clients für SMTP sind laut Advisory nicht betroffen.
+
+## Neu mit dem Release veröffentlichte Lücken
+
+Vier CVEs nennen die Release Notes auf GitHub, ohne dass dazu zum Stand 1. Dezember 2026 ein Eintrag auf der Advisory-Seite von OpenSSL oder ein veröffentlichter CVE-Eintrag vorliegt. Eine Einstufung pro CVE fehlt deshalb noch; bekannt ist nur die höchste Einstufung je Release.
+
+- **CVE-2026-120665:** Umgehung der Prüfung des Servernamens bei ECH nach einem `HelloRetryRequest` (4.1.1, 4.0.4).
+- **CVE-2026-123780:** Unbegrenztes Wachstum des ECH-Transkriptpuffers durch wiederholte `ClientHello`-Nachrichten (4.1.1, 4.0.4).
+- **CVE-2026-120667:** Heap-Pufferüberlauf beim erneuten Kodieren zwischengespeicherter ASN.1-Elemente oberhalb von `INT_MAX` (4.1.1, 4.0.4).
+- **CVE-2026-120666:** AES-SIV ignoriert Additional Authenticated Data, die nach dem Klartext übergeben werden (4.1.1, 4.0.4, 3.5.10).
+
+Da 3.5.10 auch CVE-2026-120666 enthält und dort höchstens „Low“ erreicht wird, stammt die Einstufung „Moderate“ bei 4.1.1 und 4.0.4 aus einer der drei Lücken, die nur die 4er-Zweige betreffen. Welche es ist, geht aus den Quellen noch nicht hervor (Stand 1. Dezember 2026).
+
+## DTLS-Korrekturen in 4.1.1
+
+4.1.1 korrigiert zwei Fehler in DTLS 1.3, die für 4.1.0 als Known Issues geführt waren: die Behandlung eingehender `KeyUpdate`-Nachrichten, solange noch eigene Nachrichten wie `KeyUpdate`, `NewSessionTicket` oder `CertificateRequest` ausstehen (Issue #32878), und den Fall, dass ein `ACK` auf den ersten gesendeten Flight vor dem ersten Flight der Gegenseite eintrifft (Issue #33242). 4.0.4 und 3.5.10 enthalten diese Änderungen nicht.
+
+## Supportstatus der Zweige
+
+Laut Release Strategy von OpenSSL (Stand 1. Dezember 2026) werden drei Zweige unterstützt: 3.5 als LTS bis 8. April 2030, 4.0 bis 14. Mai 2027 und 4.1 bis 23. November 2027. 3.0, 1.1.1 und 1.0.2 erhalten nur noch über den kostenpflichtigen Extended Support Sicherheitskorrekturen. 3.6 ist weder auf der Release-Strategy-Seite noch in der Download-Tabelle als unterstützte Version aufgeführt, und die Advisories vom November 2026 halten fest, dass 3.6 nicht analysiert wurde. Die letzte Version dieses Zweigs war 3.6.5 vom 29. September 2026. Ein ausdrückliches End-of-Life-Datum für 3.6 nennen die geöffneten Quellen nicht.
+
+## Bekannte Probleme
+
+Die beiden Known Issues aus 4.1.0 zu DTLS 1.3 (#32878 und #33242) sind mit 4.1.1 behoben. Offene Known Issues nennen die Release Notes der drei Versionen nicht (Stand 1. Dezember 2026).
+
+## Empfohlenes Vorgehen
+
+Aktualisieren Sie innerhalb Ihres Zweigs: 3.5.x auf 3.5.10, 4.0.x auf 4.0.4 und 4.1.0 auf 4.1.1. Für langfristig betriebene Systeme ist 3.5 als einziger LTS-Zweig die naheliegende Wahl. Systeme mit OpenSSL 3.6 sollten Sie auf einen unterstützten Zweig umstellen, da 3.6 keine dieser Korrekturen erhält. Priorisieren Sie Dienste, die QUIC als Server anbieten, ECH nutzen oder CMS- und S/MIME-Signaturen mit CRL-Prüfung verifizieren. Bei Appliances und Distributionspaketen kommt die Korrektur über das Update des jeweiligen Herstellers bzw. der Distribution; prüfen Sie dort, welche OpenSSL-Version die nächste Firmware oder das nächste Paket enthält.
+
+## Quellen
+
+1.  [GitHub: OpenSSL 4.1.1](https://github.com/openssl/openssl/releases/tag/openssl-4.1.1): Release Notes mit 16 CVEs, schwerster Einstufung „Moderate“ und den DTLS-1.3-Korrekturen.
+
+2.  [GitHub: OpenSSL Releases](https://github.com/openssl/openssl/releases): Release Notes und Datum zu 4.0.4 und 3.5.10.
+
+3.  [OpenSSL: Vulnerabilities](https://openssl-library.org/news/vulnerabilities/): Advisories vom 10., 17. und 24. November 2026 mit Auswirkung, betroffenen Versionen und FIPS-Status.
+
+4.  [OpenSSL Security Advisory vom 10. November 2026](https://openssl-library.org/news/secadv/20261110.txt): fünf Lücken, Ankündigung der Releases für den 1. Dezember 2026, nicht analysierte Zweige.
+
+5.  [CVE.org: CVE-2026-124709](https://www.cve.org/CVERecord?id=CVE-2026-124709): QUIC-Speicherwachstum bei abgelehnten Streams, CISA-ADP CVSS 3.1 7.5.
+
+6.  [CVE.org: CVE-2026-84785](https://www.cve.org/CVERecord?id=CVE-2026-84785): QUIC-Fragment-Reassembly, CISA-ADP CVSS 3.1 6.5.
+
+7.  [OpenSSL: Release Strategy](https://openssl-library.org/policies/releasestrat/): Supportfristen für 3.5 (LTS), 4.0 und 4.1.
+
+8.  [OpenSSL: Downloads](https://openssl-library.org/source/): unterstützte Zweige und Hinweis, dass nicht aufgeführte Versionen keinen Support mehr erhalten.
+
+9.  [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1](/blog/seppmail-releases-15-1-0-1): Beispiel für eine Appliance, die OpenSSL 3.5 mit dem Firmware-Update ausliefert.
+
+10.  [SMTP unter Linux testen](/blog/smtp-verbindung-testen-linux): TLS-Tests gegen Mailserver mit OpenSSL-Werkzeugen.
+
+----
+
+# Ignite 2026: Microsoft plant automatische Sicherheitsupdates für Exchange, SharePoint und Skype for Business on-premises
+
+URL: https://rafaelpfister.ch/blog/ignite-2026-on-prem-absichern
+Datum: 2026-12-01
+
+# Ignite 2026: Microsoft plant automatische Sicherheitsupdates für Exchange, SharePoint und Skype for Business on-premises
+
+An der Microsoft Ignite 2026 hat Microsoft in der Session BRK215 «Your On-prem estate: Act now. Reduce risk.» dargelegt, wie das Unternehmen die On-Premises-Server von Exchange, SharePoint und Skype for Business gegen Angriffe absichern will. Die Session fand am 19. November 2026 statt und ist als Aufzeichnung mit Folien verfügbar. Es sprachen Matt Swann (VP und Distinguished Engineer, verantwortlich für Application Security, Intrusion Detection und Incident Response bei OneDrive und SharePoint) und John Bergin (Director, zuständig für Exchange Server und Skype for Business Server). Für Administratoren sind drei geplante Neuerungen relevant: automatische Sicherheitsupdates ab Dezember 2026, ein Standard-Konfigurationsmodus und der Emergency Mitigation Service 2.0, beide für das erste Quartal 2027 angekündigt.
+
+## Ausgangslage: Angriffe auf erreichbare, ungepatchte Server
+
+Microsoft nennt drei staatlich gesteuerte Gruppen, die On-Premises-Infrastruktur angreifen:
+
+| Gruppe | Vorgehen laut Microsoft |
+|---|---|
+| Linen Typhoon | Nutzt Schwachstellen in aus dem Internet erreichbaren SharePoint-Servern und richtet dauerhaften Zugriff ein. |
+| Violet Typhoon | Scannt exponierte Web-Infrastruktur und installiert nach erfolgreicher Ausnutzung Web Shells. |
+| Volt Typhoon | Greift öffentlich erreichbare Edge-Geräte an, verwendet vorhandene Systemwerkzeuge (Living off the Land) und bereitet spätere Zugriffe vor. |
+
+Das gemeinsame Ziel ist laut Folie privilegierte Infrastruktur, die aus dem Internet erreichbar ist und Sicherheitsupdates verzögert erhält. Linen Typhoon und Violet Typhoon sind die Gruppen, die Microsoft im Juli 2025 bei der Ausnutzung der SharePoint-Schwachstellen (ToolShell) beobachtet hat.
+
+Als zweiten Faktor nennt Microsoft den Einsatz von KI auf Angreiferseite. Die Folien verweisen auf den Bericht von Anthropic zur Operation GTG-1002, bei der eine staatlich unterstützte Gruppe KI für Aufklärung, Schwachstellensuche, Ausnutzung und Aktivitäten nach der Kompromittierung eingesetzt hat, sowie auf Beobachtungen von Google zur KI-Nutzung entlang der gesamten Angriffskette. In der Session berichten die Sprecher zudem, dass Microsoft deutlich mehr doppelte Meldungen im Bug-Bounty-Programm erhält. Microsoft wertet das als Hinweis darauf, dass viele unabhängige Forscher dieselben Schwachstellen mit KI-Unterstützung finden.
+
+Die Kombination aus Erreichbarkeit aus dem Internet, bekannten Schwachstellen und verzögertem Patchen bezeichnet Microsoft als das zentrale Risiko. Laut Folie werden Schwachstellen zunehmend innerhalb von Stunden nach Erscheinen des Patches ausgenutzt, weil Angreifer die Updates analysieren und den behobenen Fehler rekonstruieren.
+
+## Die Patch-Lücke und die Aufgabenteilung
+
+Microsoft unterteilt den Lebenszyklus einer Schwachstelle in vier Phasen: Entdeckung, Bau des Patches, Veröffentlichung, Installation. Bis zur Veröffentlichung besteht vor allem das Risiko, dass Angreifer die Schwachstelle selbst finden. Ab der Veröffentlichung steigt das Risiko der Ausnutzung, bis der Patch auf allen Servern installiert ist.
+
+| Verantwortung | Aufgabe |
+|---|---|
+| Microsoft | Schwachstelle analysieren, Fix bauen, testen, veröffentlichen; bei hohem Risiko schneller als im regulären Zyklus |
+| Kunde | Fix auf allen eigenen Servern installieren; bis dahin verfügbare Mitigations anwenden |
+
+In der Session nennen die Sprecher drei Lücken, die sie in Kundenumgebungen am häufigsten sehen:
+
+1.  **Nicht mehr unterstützte Versionen**: Der Standard-Support und die Sicherheitsupdates sind beendet. Laut den Sprechern stösst Microsoft in Kundenumgebungen teilweise noch auf Exchange 2007 im Produktivbetrieb. Seit dem November-SU erhalten auch Exchange 2016 und 2019 keine Updates mehr (siehe [Exchange-Sicherheitsupdates vom November 2026](/blog/exchange-security-updates-november-2026)).
+2.  **Fehlende Updates**: Bekannte Schwachstellen bleiben offen, weil Updates nicht oder spät installiert werden.
+3.  **Direkte Erreichbarkeit aus dem Internet und schwache Einstellungen**: Server ohne vorgeschalteten Reverse Proxy mit Pre-Authentication und mit deaktivierten Schutzfunktionen. Interne Server müssen zusätzlich gegen Lateral Movement geschützt werden.
+
+## Was Microsoft plant: Configure, Protect, Patch
+
+Unter dem Namen «On-Premises Baseline Security Mode» fasst Microsoft drei Arbeitsbereiche zusammen. Sie gelten für die unterstützten Versionen von SharePoint Server, Exchange Server und Skype for Business Server.
+
+| Bereich | Heute verfügbar | Geplant |
+|---|---|---|
+| Configure | Bewertung der Konfiguration | Standard-Konfigurationsmodus mit den von Microsoft empfohlenen Sicherheitseinstellungen und Erkennung von Abweichungen über die Zeit (Configuration Drift) |
+| Protect | Interim-Mitigations, bei Exchange über den Emergency Mitigation Service (EM-Service) | Emergency Mitigation Service 2.0, standardmässig aktiviert und mit erweiterten Steuerungsmöglichkeiten |
+| Patch | Schnellere Sicherheitsreleases bei hohem Risiko, bei Bedarf ausserhalb des regulären Zyklus (Out of Band) | Automatische Installation von Sicherheitsupdates, wenn die Installation verzögert wird |
+
+Die Folien nennen folgende Termine:
+
+| Termin | Neuerung | Produkte |
+|---|---|---|
+| Dezember 2026 | Automatische Sicherheitsupdates | Verbundene («connected») Installationen von SharePoint Server, Exchange Server und Skype for Business Server |
+| Q1 2027 | Standard-Konfigurationsmodus | Unterstützte On-Premises-Workloads |
+| Q1 2027 | Emergency Mitigation Service 2.0 | Exchange Server und Skype for Business Server; SharePoint Server ab Januar 2027 |
+
+Microsoft schreibt auf der Folie selbst, dass Verfügbarkeit und Umfang den Angaben der Produktteams folgen. Es handelt sich um geplante Funktionen. Was «connected» technisch voraussetzt und wie sich die automatischen Updates mit Wartungsfenstern und Change-Prozessen vereinbaren lassen, hat Microsoft in der Session nicht im Detail erklärt. Für Umgebungen mit festen Wartungsfenstern ist das die wichtigste offene Frage. Der Artikel wird ergänzt, sobald Microsoft die Dokumentation dazu veröffentlicht.
+
+Die Sprecher betonen, dass Microsoft weiterhin in die On-Premises-Produkte investiert. Gleichzeitig empfehlen sie, Workloads nach Microsoft 365 zu migrieren, wo das möglich ist. Als Begründung nennen sie, dass Microsoft in der Cloud Mitigations schneller verteilen kann und dort zentrale Telemetrie zur Verfügung hat.
+
+## Was Sie heute prüfen können
+
+Microsoft empfiehlt eine Reihenfolge in vier Schritten: Inventar erstellen, migrieren, was migriert werden kann, die verbleibenden Server auf unterstützte Versionen aktualisieren, Updates und Schutzfunktionen aktivieren.
+
+### Inventar führen
+
+Für jeden Server empfiehlt Microsoft, die folgenden Angaben zu erfassen: Produkt und Build, installierter Update-Stand, Ende des Supports, Anspruch auf Sicherheitsupdates, Erreichbarkeit aus dem Internet und verantwortliche Person, nächste Massnahme mit Termin. Server, die aus dem Internet erreichbar sind oder deren Support beendet ist, haben Priorität.
+
+Für Exchange liefert der Exchange Health Checker die meisten dieser Angaben, darunter Build, fehlende Updates, Extended Protection, AMSI und TLS-Einstellungen:
+
+```powershell
+.\HealthChecker.ps1 -Server EX01
+.\HealthChecker.ps1 -BuildHtmlServersReport
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-Server EX01` | Prüft den angegebenen Exchange-Server. Ohne Angabe prüft das Skript den lokalen Server. |
+| `-BuildHtmlServersReport` | Erstellt aus den XML-Ergebnissen der vorherigen Läufe einen HTML-Bericht über alle geprüften Server. |
+
+</details>
+
+Für SharePoint verweist Microsoft auf den SharePoint Health Analyzer.
+
+### Emergency Mitigation Service prüfen
+
+Der EM-Service von Exchange lädt Mitigations für bekannte Schwachstellen von Microsoft und wendet sie an, bis das Sicherheitsupdate installiert ist. Ob er aktiv ist und welche Mitigations angewendet wurden, zeigen diese Befehle in der Exchange Management Shell:
+
+```powershell
+Get-OrganizationConfig | Format-List MitigationsEnabled
+Get-ExchangeServer |
+    Format-Table Name, MitigationsEnabled, MitigationsApplied, MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `MitigationsEnabled` (Organisation) | Zeigt, ob der EM-Service für die gesamte Organisation aktiviert ist. |
+| `MitigationsEnabled` (Server) | Zeigt, ob der EM-Service auf dem einzelnen Server aktiviert ist. |
+| `MitigationsApplied` | Listet die Mitigations, die auf dem Server angewendet sind. |
+| `MitigationsBlocked` | Listet die Mitigations, die für den Server blockiert wurden. |
+
+</details>
+
+Der EM-Service benötigt eine ausgehende Verbindung zum Office Config Service (OCS). Ist der Server ohne Internetzugriff betrieben, kann er keine Mitigations abrufen.
+
+### Erreichbarkeit aus dem Internet reduzieren
+
+Microsoft empfiehlt, OWA und SharePoint nicht direkt aus dem Internet erreichbar zu machen, sondern über einen unterstützten Reverse Proxy mit Pre-Authentication zu veröffentlichen. Für die einzelnen Produkte nennen die Folien folgende Härtungsmassnahmen:
+
+| Produkt | Massnahmen |
+|---|---|
+| Exchange | Extended Protection, Download Domains, TLS-Konfiguration |
+| SharePoint | Administration mit minimalen Rechten, AMSI-Integration, TLS und Zertifikatspflege |
+| Skype for Business | Rollenbasierter Zugriff, TLS und Mutual TLS, Zertifikatspflege |
+
+### AMSI und Defender Antivirus
+
+Exchange und SharePoint übergeben HTTP-Anfragen über AMSI (Antimalware Scan Interface) an die installierte Antivirus-Lösung. Microsoft empfiehlt, die AMSI-Prüfung des Request Body bei beiden Produkten zu verifizieren und Engine und Signaturen von Defender Antivirus aktuell zu halten. Mitigations und AMSI verschaffen laut Microsoft Zeit; sie ersetzen die Installation der Sicherheitsupdates nicht.
+
+### Migration planen
+
+Für Workloads, die migriert werden können, nennt Microsoft den Mail Migration Advisor für Exchange und einen Scan für SharePoint als ersten Schritt. Berechtigte Kunden erhalten über FastTrack Unterstützung bei der Planung und Durchführung. Nach der Migration sollen die alten Server ausser Betrieb genommen und die zugehörigen Zugänge entfernt werden.
+
+## Einordnung
+
+Neu sind vor allem die automatischen Sicherheitsupdates. Bisher lag die Installation vollständig beim Betreiber. Wenn Microsoft Updates künftig automatisch installiert, sobald ein Betreiber zu lange wartet, verschiebt sich die Kontrolle über den Zeitpunkt. Für Umgebungen mit Abhängigkeiten von Drittprodukten (Verschlüsselungs-Gateways, Archivlösungen, Transport Agents) ist das relevant, weil Updates in der Vergangenheit wiederholt Nebenwirkungen hatten. Klären Sie deshalb, sobald die Dokumentation vorliegt, wie die automatische Installation gesteuert oder verzögert werden kann und was eine Installation als «connected» einstuft.
+
+Unabhängig davon bleiben die Empfehlungen aus der Session gültig, die keine neue Funktion voraussetzen: nur unterstützte Versionen betreiben, Sicherheitsupdates innerhalb von Tagen installieren und Server nicht direkt aus dem Internet erreichbar machen.
+
+## Quellen
+
+1.  [Microsoft Ignite 2026, Session BRK215: Your On-prem estate: Act now. Reduce risk.](https://ignite.microsoft.com/en-US/sessions/1787856605632001EFai-1791588269349001CPgM): Sessionseite mit Aufzeichnung, Folien und Transkript; Grundlage für die Termine und Empfehlungen in diesem Artikel.
+
+2.  [Microsoft Learn: Exchange Emergency Mitigation Service](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): Funktionsweise, Voraussetzungen und Konfiguration des heutigen EM-Service.
+
+3.  [Microsoft Learn: Configure Windows Extended Protection in Exchange Server](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-extended-protection): Voraussetzungen und Konfiguration von Extended Protection.
+
+4.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): Dokumentation und Download des Skripts, inklusive aller Parameter.
+
+5.  [Microsoft Security Blog: Disrupting active exploitation of on-premises SharePoint vulnerabilities](https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/): Analyse vom Juli 2025 zu Linen Typhoon und Violet Typhoon.
+
+6.  [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage): Bericht zur Operation GTG-1002, auf den die Folien verweisen.
+
+----
+
 # Facilitator in Microsoft Teams: Was der Meeting-Agent kann und was nicht
 
 URL: https://rafaelpfister.ch/blog/teams-facilitator
@@ -24538,6 +24784,159 @@ Under Art. 14 para. 2bis OR, only a qualified electronic signature with a qualif
 
 ----
 
+# Ignite 2026: Microsoft plans automatic security updates for Exchange, SharePoint, and Skype for Business on-premises
+
+URL: https://rafaelpfister.ch/en/blog/ignite-2026-microsoft-plans-automatic-security-updates-for-exchange-sharepoint-and-skype-for
+Datum: 2026-12-01
+
+# Ignite 2026: Microsoft plans automatic security updates for Exchange, SharePoint, and Skype for Business on-premises
+
+At Microsoft Ignite 2026, Microsoft explained in session BRK215, “Your On-prem estate: Act now. Reduce risk.,” how the company intends to protect on-premises Exchange, SharePoint, and Skype for Business servers against attacks. The session took place on November 19, 2026, and is available as a recording with slides. The speakers were Matt Swann (VP and Distinguished Engineer, responsible for Application Security, Intrusion Detection, and Incident Response for OneDrive and SharePoint) and John Bergin (Director, responsible for Exchange Server and Skype for Business Server). Three planned changes are relevant for administrators: automatic security updates starting in December 2026, a default configuration mode, and Emergency Mitigation Service 2.0, both announced for the first quarter of 2027.
+
+## The starting point: Attacks on accessible, unpatched servers
+
+Microsoft identifies three state-directed groups that attack on-premises infrastructure:
+
+| Group | Approach according to Microsoft |
+|---|---|
+| Linen Typhoon | Exploits vulnerabilities in internet-accessible SharePoint servers and establishes persistent access. |
+| Violet Typhoon | Scans exposed web infrastructure and installs web shells after successful exploitation. |
+| Volt Typhoon | Attacks publicly accessible edge devices, uses existing system tools (Living off the Land), and prepares for later access. |
+
+According to the slide, their shared target is privileged infrastructure that is accessible from the internet and receives security updates late. Linen Typhoon and Violet Typhoon are the groups Microsoft observed exploiting the SharePoint vulnerabilities (ToolShell) in July 2025.
+
+As a second factor, Microsoft cites the use of AI by attackers. The slides refer to Anthropic’s report on Operation GTG-1002, in which a state-backed group used AI for reconnaissance, vulnerability discovery, exploitation, and post-compromise activities, as well as Google’s observations of AI use across the entire attack chain. During the session, the speakers also reported that Microsoft is receiving significantly more duplicate reports in its bug bounty program. Microsoft interprets this as an indication that many independent researchers are finding the same vulnerabilities with AI assistance.
+
+Microsoft describes the combination of internet accessibility, known vulnerabilities, and delayed patching as the central risk. According to the slide, vulnerabilities are increasingly exploited within hours of a patch being released because attackers analyze updates and reconstruct the fixed flaw.
+
+## The patch gap and division of responsibilities
+
+Microsoft divides the lifecycle of a vulnerability into four phases: discovery, building the patch, publication, and installation. Until publication, the primary risk is that attackers find the vulnerability themselves. After publication, the risk of exploitation increases until the patch is installed on all servers.
+
+| Responsibility | Task |
+|---|---|
+| Microsoft | Analyze the vulnerability, build the fix, test it, and release it; for high-risk issues, faster than in the regular cycle |
+| Customer | Install the fix on all of their own servers; apply available mitigations until then |
+
+In the session, the speakers identify three gaps they see most often in customer environments:
+
+1.  **Unsupported versions**: Standard support and security updates have ended. According to the speakers, Microsoft still sometimes encounters Exchange 2007 in production in customer environments. Since the November SU, Exchange 2016 and 2019 have also stopped receiving updates (see [November 2026 Exchange security updates](/blog/exchange-security-updates-november-2026)).
+2.  **Missing updates**: Known vulnerabilities remain open because updates are not installed or are installed late.
+3.  **Direct internet accessibility and weak settings**: Servers without an upstream reverse proxy with pre-authentication and with protection features disabled. Internal servers must additionally be protected against lateral movement.
+
+## What Microsoft is planning: Configure, Protect, Patch
+
+Under the name “On-Premises Baseline Security Mode,” Microsoft groups together three work areas. They apply to supported versions of SharePoint Server, Exchange Server, and Skype for Business Server.
+
+| Area | Available today | Planned |
+|---|---|---|
+| Configure | Configuration assessment | Default configuration mode with Microsoft-recommended security settings and detection of deviations over time (configuration drift) |
+| Protect | Interim mitigations, for Exchange via the Emergency Mitigation Service (EM Service) | Emergency Mitigation Service 2.0, enabled by default and with expanded control options |
+| Patch | Faster security releases for high-risk issues, outside the regular cycle if necessary (out of band) | Automatic installation of security updates when installation is delayed |
+
+The slides list the following dates:
+
+| Date | Change | Products |
+|---|---|---|
+| December 2026 | Automatic security updates | Connected installations of SharePoint Server, Exchange Server, and Skype for Business Server |
+| Q1 2027 | Default configuration mode | Supported on-premises workloads |
+| Q1 2027 | Emergency Mitigation Service 2.0 | Exchange Server and Skype for Business Server; SharePoint Server starting in January 2027 |
+
+Microsoft itself states on the slide that availability and scope will follow the product teams’ announcements. These are planned features. Microsoft did not explain in detail during the session what “connected” technically requires or how automatic updates can be reconciled with maintenance windows and change processes. For environments with fixed maintenance windows, this is the most important open question. This article will be updated once Microsoft publishes documentation on the topic.
+
+The speakers emphasize that Microsoft continues to invest in on-premises products. At the same time, they recommend migrating workloads to Microsoft 365 where possible. They cite Microsoft’s ability to distribute mitigations more quickly in the cloud and the availability of centralized telemetry there as reasons.
+
+## What you can check today
+
+Microsoft recommends a four-step sequence: create an inventory, migrate what can be migrated, update the remaining servers to supported versions, and enable updates and protection features.
+
+### Maintain an inventory
+
+For each server, Microsoft recommends recording the following information: product and build, installed update level, end of support, eligibility for security updates, internet accessibility and responsible person, and the next action with a due date. Servers that are internet-accessible or no longer supported have priority.
+
+For Exchange, the Exchange Health Checker provides most of this information, including build, missing updates, Extended Protection, AMSI, and TLS settings:
+
+```powershell
+.\HealthChecker.ps1 -Server EX01
+.\HealthChecker.ps1 -BuildHtmlServersReport
+```
+
+<details class="options-details">
+<summary>Explanation of options</summary>
+
+| Option | Effect |
+|---|---|
+| `-Server EX01` | Checks the specified Exchange server. Without an argument, the script checks the local server. |
+| `-BuildHtmlServersReport` | Creates an HTML report covering all checked servers from the XML results of previous runs. |
+
+</details>
+
+For SharePoint, Microsoft refers to the SharePoint Health Analyzer.
+
+### Check the Emergency Mitigation Service
+
+The Exchange EM Service downloads mitigations for known vulnerabilities from Microsoft and applies them until the security update is installed. These commands in the Exchange Management Shell show whether it is active and which mitigations have been applied:
+
+```powershell
+Get-OrganizationConfig | Format-List MitigationsEnabled
+Get-ExchangeServer |
+    Format-Table Name, MitigationsEnabled, MitigationsApplied, MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Explanation of options</summary>
+
+| Option | Effect |
+|---|---|
+| `MitigationsEnabled` (organization) | Shows whether the EM Service is enabled for the entire organization. |
+| `MitigationsEnabled` (server) | Shows whether the EM Service is enabled on the individual server. |
+| `MitigationsApplied` | Lists the mitigations applied on the server. |
+| `MitigationsBlocked` | Lists the mitigations blocked for the server. |
+
+</details>
+
+The EM Service requires an outbound connection to the Office Config Service (OCS). If the server is operated without internet access, it cannot retrieve mitigations.
+
+### Reduce internet accessibility
+
+Microsoft recommends not making OWA and SharePoint directly accessible from the internet, but instead publishing them through a supported reverse proxy with pre-authentication. The slides list the following hardening measures for the individual products:
+
+| Product | Measures |
+|---|---|
+| Exchange | Extended Protection, Download Domains, TLS configuration |
+| SharePoint | Administration with least privilege, AMSI integration, TLS, and certificate maintenance |
+| Skype for Business | Role-based access, TLS and mutual TLS, certificate maintenance |
+
+### AMSI and Defender Antivirus
+
+Exchange and SharePoint pass HTTP requests to the installed antivirus solution through AMSI (Antimalware Scan Interface). Microsoft recommends verifying request body scanning via AMSI for both products and keeping the Defender Antivirus engine and signatures up to date. According to Microsoft, mitigations and AMSI buy time; they do not replace installing security updates.
+
+### Plan migration
+
+For workloads that can be migrated, Microsoft identifies the Mail Migration Advisor for Exchange and a scan for SharePoint as a first step. Eligible customers receive support through FastTrack for planning and implementation. After migration, the old servers should be decommissioned and associated access removed.
+
+## Assessment
+
+The main new feature is automatic security updates. Until now, installation was entirely the operator’s responsibility. If Microsoft automatically installs updates in the future once an operator has waited too long, control over timing shifts. This matters for environments with third-party product dependencies (encryption gateways, archiving solutions, transport agents), because updates have repeatedly caused side effects in the past. Therefore, as soon as the documentation is available, clarify how automatic installation can be controlled or delayed and what qualifies an installation as “connected.”
+
+Regardless, the recommendations from the session that do not require a new feature remain valid: run only supported versions, install security updates within days, and do not make servers directly accessible from the internet.
+
+## Sources
+
+1.  [Microsoft Ignite 2026, Session BRK215: Your On-prem estate: Act now. Reduce risk.](https://ignite.microsoft.com/en-US/sessions/1787856605632001EFai-1791588269349001CPgM): Session page with recording, slides, and transcript; the basis for the dates and recommendations in this article.
+
+2.  [Microsoft Learn: Exchange Emergency Mitigation Service](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): How the current EM Service works, its requirements, and configuration.
+
+3.  [Microsoft Learn: Configure Windows Extended Protection in Exchange Server](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-extended-protection): Requirements and configuration of Extended Protection.
+
+4.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): Documentation and download for the script, including all parameters.
+
+5.  [Microsoft Security Blog: Disrupting active exploitation of on-premises SharePoint vulnerabilities](https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/): July 2025 analysis of Linen Typhoon and Violet Typhoon.
+
+6.  [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage): Report on Operation GTG-1002 referenced by the slides.
+
+----
+
 # Facilitator in Microsoft Teams: What the meeting agent can and cannot do
 
 URL: https://rafaelpfister.ch/en/blog/facilitator-in-microsoft-teams-what-the-meeting-agent-can-and-cannot-do
@@ -48706,6 +49105,159 @@ Seule la signature électronique qualifiée avec horodatage qualifié est assimi
 11.  [Code de procédure civile (CPC)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 relatif à la libre appréciation des preuves.
 
 12.  [Règlement (UE) n° 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25, al. 2 sur l’assimilation de la signature électronique qualifiée à la signature manuscrite.
+
+----
+
+# Ignite 2026 : Microsoft prévoit des mises à jour de sécurité automatiques pour Exchange, SharePoint et Skype for Business sur site
+
+URL: https://rafaelpfister.ch/fr/blog/ignite-2026-microsoft-prevoit-des-mises-a-jour-de-securite-automatiques-pour-exchange
+Datum: 2026-12-01
+
+# Ignite 2026 : Microsoft prévoit des mises à jour de sécurité automatiques pour Exchange, SharePoint et Skype for Business sur site
+
+Lors de Microsoft Ignite 2026, Microsoft a présenté, dans la session BRK215 « Your On-prem estate: Act now. Reduce risk. », sa stratégie pour protéger les serveurs sur site d’Exchange, SharePoint et Skype for Business contre les attaques. La session a eu lieu le 19 novembre 2026 et un enregistrement ainsi que les diapositives sont disponibles. Matt Swann (VP et Distinguished Engineer, responsable de la sécurité des applications, de la détection des intrusions et de la réponse aux incidents pour OneDrive et SharePoint) et John Bergin (Director, responsable d’Exchange Server et de Skype for Business Server) y sont intervenus. Pour les administrateurs, trois nouveautés prévues sont importantes : les mises à jour de sécurité automatiques à partir de décembre 2026, un mode de configuration standard et l’Emergency Mitigation Service 2.0, tous deux annoncés pour le premier trimestre 2027.
+
+## Situation initiale : attaques contre des serveurs accessibles et non corrigés
+
+Microsoft cite trois groupes soutenus par des États qui attaquent les infrastructures sur site :
+
+| Groupe | Méthode selon Microsoft |
+|---|---|
+| Linen Typhoon | Exploite des vulnérabilités dans des serveurs SharePoint accessibles depuis Internet et établit un accès persistant. |
+| Violet Typhoon | Analyse les infrastructures web exposées et installe des web shells après une exploitation réussie. |
+| Volt Typhoon | Attaque des appareils de périphérie accessibles publiquement, utilise des outils système existants (Living off the Land) et prépare des accès ultérieurs. |
+
+Selon les diapositives, leur objectif commun est une infrastructure privilégiée accessible depuis Internet et recevant tardivement les mises à jour de sécurité. Linen Typhoon et Violet Typhoon sont les groupes que Microsoft a observés en juillet 2025 lors de l’exploitation des vulnérabilités SharePoint (ToolShell).
+
+Microsoft cite comme deuxième facteur l’utilisation de l’IA par les attaquants. Les diapositives renvoient au rapport d’Anthropic sur l’opération GTG-1002, lors de laquelle un groupe soutenu par un État a utilisé l’IA pour la reconnaissance, la recherche de vulnérabilités, l’exploitation et les activités post-compromission, ainsi qu’aux observations de Google sur l’utilisation de l’IA tout au long de la chaîne d’attaque. Durant la session, les intervenants indiquent également que Microsoft reçoit nettement plus de signalements en double dans son programme de bug bounty. Microsoft y voit un indice que de nombreux chercheurs indépendants découvrent les mêmes vulnérabilités avec l’aide de l’IA.
+
+Microsoft qualifie la combinaison de l’accessibilité depuis Internet, de vulnérabilités connues et d’un correctif tardif de risque central. Selon les diapositives, les vulnérabilités sont de plus en plus exploitées dans les heures suivant la publication du correctif, car les attaquants analysent les mises à jour et reconstruisent le défaut corrigé.
+
+## Le délai de correction et la répartition des responsabilités
+
+Microsoft divise le cycle de vie d’une vulnérabilité en quatre phases : découverte, création du correctif, publication, installation. Jusqu’à la publication, le principal risque est que les attaquants découvrent eux-mêmes la vulnérabilité. À partir de la publication, le risque d’exploitation augmente jusqu’à ce que le correctif soit installé sur tous les serveurs.
+
+| Responsabilité | Tâche |
+|---|---|
+| Microsoft | Analyser la vulnérabilité, créer le correctif, le tester, le publier ; en cas de risque élevé, plus rapidement que dans le cycle habituel |
+| Client | Installer le correctif sur tous ses serveurs ; appliquer jusque-là les mesures d’atténuation disponibles |
+
+Lors de la session, les intervenants citent trois lacunes qu’ils constatent le plus souvent dans les environnements clients :
+
+1.  **Versions qui ne sont plus prises en charge** : le support standard et les mises à jour de sécurité ont pris fin. Selon les intervenants, Microsoft rencontre encore parfois Exchange 2007 en production dans des environnements clients. Depuis la SU de novembre, Exchange 2016 et 2019 ne reçoivent plus non plus de mises à jour (voir [Mises à jour de sécurité Exchange de novembre 2026](/blog/exchange-security-updates-november-2026)).
+2.  **Mises à jour manquantes** : des vulnérabilités connues restent ouvertes, car les mises à jour ne sont pas installées ou le sont tardivement.
+3.  **Accessibilité directe depuis Internet et paramètres faibles** : serveurs sans reverse proxy en amont avec pré-authentification et avec des fonctions de protection désactivées. Les serveurs internes doivent en outre être protégés contre les mouvements latéraux.
+
+## Ce que Microsoft prévoit : Configure, Protect, Patch
+
+Sous le nom « On-Premises Baseline Security Mode », Microsoft regroupe trois domaines de travail. Ils s’appliquent aux versions prises en charge de SharePoint Server, Exchange Server et Skype for Business Server.
+
+| Domaine | Disponible aujourd’hui | Prévu |
+|---|---|---|
+| Configure | Évaluation de la configuration | Mode de configuration standard avec les paramètres de sécurité recommandés par Microsoft et détection des écarts dans le temps (Configuration Drift) |
+| Protect | Mesures d’atténuation provisoires, pour Exchange via l’Emergency Mitigation Service (service EM) | Emergency Mitigation Service 2.0, activé par défaut et doté de possibilités de contrôle étendues |
+| Patch | Versions de sécurité plus rapides en cas de risque élevé, si nécessaire en dehors du cycle habituel (Out of Band) | Installation automatique des mises à jour de sécurité lorsque l’installation est retardée |
+
+Les diapositives indiquent les dates suivantes :
+
+| Date | Nouveauté | Produits |
+|---|---|---|
+| Décembre 2026 | Mises à jour de sécurité automatiques | Installations connectées (« connected ») de SharePoint Server, Exchange Server et Skype for Business Server |
+| T1 2027 | Mode de configuration standard | Charges de travail sur site prises en charge |
+| T1 2027 | Emergency Mitigation Service 2.0 | Exchange Server et Skype for Business Server ; SharePoint Server à partir de janvier 2027 |
+
+Microsoft indique lui-même sur la diapositive que la disponibilité et l’étendue suivront les informations des équipes produit. Il s’agit de fonctionnalités prévues. Microsoft n’a pas expliqué en détail durant la session ce que « connected » implique techniquement ni comment concilier les mises à jour automatiques avec les fenêtres de maintenance et les processus de changement. Pour les environnements dotés de fenêtres de maintenance fixes, il s’agit de la principale question en suspens. L’article sera complété dès que Microsoft publiera la documentation à ce sujet.
+
+Les intervenants soulignent que Microsoft continue d’investir dans les produits sur site. En parallèle, ils recommandent de migrer les charges de travail vers Microsoft 365 lorsque cela est possible. Ils justifient cela par le fait que Microsoft peut distribuer plus rapidement les mesures d’atténuation dans le cloud et y dispose d’une télémétrie centralisée.
+
+## Ce que vous pouvez vérifier dès aujourd’hui
+
+Microsoft recommande un ordre en quatre étapes : établir un inventaire, migrer ce qui peut l’être, mettre à niveau les serveurs restants vers des versions prises en charge, puis activer les mises à jour et les fonctions de protection.
+
+### Tenir un inventaire
+
+Pour chaque serveur, Microsoft recommande de consigner les informations suivantes : produit et build, niveau de mise à jour installé, fin du support, droit aux mises à jour de sécurité, accessibilité depuis Internet et personne responsable, prochaine mesure avec échéance. Les serveurs accessibles depuis Internet ou dont le support a pris fin sont prioritaires.
+
+Pour Exchange, l’Exchange Health Checker fournit la plupart de ces informations, notamment le build, les mises à jour manquantes, Extended Protection, AMSI et les paramètres TLS :
+
+```powershell
+.\HealthChecker.ps1 -Server EX01
+.\HealthChecker.ps1 -BuildHtmlServersReport
+```
+
+<details class="options-details">
+<summary>Options expliquées</summary>
+
+| Option | Effet |
+|---|---|
+| `-Server EX01` | Vérifie le serveur Exchange indiqué. Sans indication, le script vérifie le serveur local. |
+| `-BuildHtmlServersReport` | Crée, à partir des résultats XML des exécutions précédentes, un rapport HTML sur tous les serveurs vérifiés. |
+
+</details>
+
+Pour SharePoint, Microsoft renvoie vers le SharePoint Health Analyzer.
+
+### Vérifier l’Emergency Mitigation Service
+
+Le service EM d’Exchange télécharge depuis Microsoft des mesures d’atténuation pour les vulnérabilités connues et les applique jusqu’à l’installation de la mise à jour de sécurité. Les commandes suivantes dans l’Exchange Management Shell indiquent s’il est actif et quelles mesures d’atténuation ont été appliquées :
+
+```powershell
+Get-OrganizationConfig | Format-List MitigationsEnabled
+Get-ExchangeServer |
+    Format-Table Name, MitigationsEnabled, MitigationsApplied, MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Options expliquées</summary>
+
+| Option | Effet |
+|---|---|
+| `MitigationsEnabled` (organisation) | Indique si le service EM est activé pour toute l’organisation. |
+| `MitigationsEnabled` (serveur) | Indique si le service EM est activé sur le serveur concerné. |
+| `MitigationsApplied` | Répertorie les mesures d’atténuation appliquées sur le serveur. |
+| `MitigationsBlocked` | Répertorie les mesures d’atténuation bloquées pour le serveur. |
+
+</details>
+
+Le service EM nécessite une connexion sortante vers l’Office Config Service (OCS). Si le serveur fonctionne sans accès à Internet, il ne peut pas récupérer les mesures d’atténuation.
+
+### Réduire l’accessibilité depuis Internet
+
+Microsoft recommande de ne pas rendre OWA et SharePoint directement accessibles depuis Internet, mais de les publier via un reverse proxy pris en charge avec pré-authentification. Pour chaque produit, les diapositives mentionnent les mesures de renforcement suivantes :
+
+| Produit | Mesures |
+|---|---|
+| Exchange | Extended Protection, Download Domains, configuration TLS |
+| SharePoint | Administration avec des droits minimaux, intégration AMSI, TLS et gestion des certificats |
+| Skype for Business | Accès basé sur les rôles, TLS et Mutual TLS, gestion des certificats |
+
+### AMSI et Defender Antivirus
+
+Exchange et SharePoint transmettent les requêtes HTTP via AMSI (Antimalware Scan Interface) à la solution antivirus installée. Microsoft recommande de vérifier l’analyse AMSI du corps des requêtes pour les deux produits et de maintenir à jour le moteur et les signatures de Defender Antivirus. Selon Microsoft, les mesures d’atténuation et AMSI font gagner du temps ; ils ne remplacent pas l’installation des mises à jour de sécurité.
+
+### Planifier la migration
+
+Pour les charges de travail pouvant être migrées, Microsoft cite comme première étape le Mail Migration Advisor pour Exchange et une analyse pour SharePoint. Les clients éligibles bénéficient d’une assistance FastTrack pour la planification et la réalisation. Après la migration, les anciens serveurs doivent être mis hors service et les accès associés supprimés.
+
+## Mise en perspective
+
+La principale nouveauté réside dans les mises à jour de sécurité automatiques. Jusqu’à présent, l’installation relevait entièrement de l’exploitant. Si Microsoft installe désormais automatiquement les mises à jour lorsqu’un exploitant attend trop longtemps, le contrôle sur le calendrier change. Cela est pertinent pour les environnements dépendant de produits tiers (passerelles de chiffrement, solutions d’archivage, agents de transport), car les mises à jour ont à plusieurs reprises provoqué des effets secondaires par le passé. Dès que la documentation sera disponible, déterminez donc comment l’installation automatique peut être pilotée ou retardée et ce qui qualifie une installation de « connected ».
+
+Indépendamment de cela, les recommandations de la session qui ne nécessitent aucune nouvelle fonctionnalité restent valables : n’exploiter que des versions prises en charge, installer les mises à jour de sécurité dans les jours qui suivent et ne pas rendre les serveurs directement accessibles depuis Internet.
+
+## Sources
+
+1.  [Microsoft Ignite 2026, session BRK215 : Your On-prem estate: Act now. Reduce risk.](https://ignite.microsoft.com/en-US/sessions/1787856605632001EFai-1791588269349001CPgM) : page de la session avec enregistrement, diapositives et transcription ; source des échéances et recommandations de cet article.
+
+2.  [Microsoft Learn : Exchange Emergency Mitigation Service](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service) : fonctionnement, prérequis et configuration du service EM actuel.
+
+3.  [Microsoft Learn : Configure Windows Extended Protection in Exchange Server](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-extended-protection) : prérequis et configuration d’Extended Protection.
+
+4.  [CSS-Exchange : Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/) : documentation et téléchargement du script, y compris tous les paramètres.
+
+5.  [Microsoft Security Blog : Disrupting active exploitation of on-premises SharePoint vulnerabilities](https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/) : analyse de juillet 2025 sur Linen Typhoon et Violet Typhoon.
+
+6.  [Anthropic : Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage) : rapport sur l’opération GTG-1002 auquel les diapositives renvoient.
 
 ----
 
@@ -72879,6 +73431,159 @@ Ai sensi dell'art. 14 cpv. 2bis CO, soltanto la firma elettronica qualificata co
 
 ----
 
+# Ignite 2026: Microsoft pianifica aggiornamenti di sicurezza automatici per Exchange, SharePoint e Skype for Business on-premises
+
+URL: https://rafaelpfister.ch/it/blog/ignite-2026-microsoft-pianifica-aggiornamenti-di-sicurezza-automatici-per-exchange-sharepoint-e
+Datum: 2026-12-01
+
+# Ignite 2026: Microsoft pianifica aggiornamenti di sicurezza automatici per Exchange, SharePoint e Skype for Business on-premises
+
+Alla Microsoft Ignite 2026, Microsoft ha illustrato nella sessione BRK215 «Your On-prem estate: Act now. Reduce risk.» come intende proteggere dagli attacchi i server on-premises di Exchange, SharePoint e Skype for Business. La sessione si è svolta il 19 novembre 2026 ed è disponibile come registrazione con le slide. Sono intervenuti Matt Swann (VP e Distinguished Engineer, responsabile di Application Security, Intrusion Detection e Incident Response per OneDrive e SharePoint) e John Bergin (Director, responsabile di Exchange Server e Skype for Business Server). Per gli amministratori sono rilevanti tre novità previste: aggiornamenti di sicurezza automatici da dicembre 2026, una modalità di configurazione standard e l’Emergency Mitigation Service 2.0, entrambi annunciati per il primo trimestre del 2027.
+
+## Situazione iniziale: attacchi a server raggiungibili e senza patch
+
+Microsoft cita tre gruppi controllati da stati che attaccano l’infrastruttura on-premises:
+
+| Gruppo | Approccio secondo Microsoft |
+|---|---|
+| Linen Typhoon | Sfrutta vulnerabilità nei server SharePoint raggiungibili da Internet e stabilisce un accesso persistente. |
+| Violet Typhoon | Esegue scansioni dell’infrastruttura web esposta e, dopo lo sfruttamento riuscito, installa web shell. |
+| Volt Typhoon | Attacca dispositivi edge pubblicamente raggiungibili, utilizza strumenti di sistema esistenti (Living off the Land) e prepara accessi successivi. |
+
+Secondo le slide, l’obiettivo comune è un’infrastruttura privilegiata raggiungibile da Internet che riceve gli aggiornamenti di sicurezza in ritardo. Linen Typhoon e Violet Typhoon sono i gruppi che Microsoft ha osservato nello sfruttamento delle vulnerabilità di SharePoint (ToolShell) nel luglio 2025.
+
+Come secondo fattore, Microsoft cita l’impiego dell’IA da parte degli attaccanti. Le slide rimandano al rapporto di Anthropic sull’operazione GTG-1002, nella quale un gruppo sostenuto da uno Stato ha usato l’IA per ricognizione, ricerca di vulnerabilità, sfruttamento e attività successive alla compromissione, nonché alle osservazioni di Google sull’uso dell’IA lungo l’intera catena di attacco. Nella sessione, i relatori riferiscono inoltre che Microsoft riceve molte più segnalazioni duplicate nel programma bug bounty. Microsoft lo interpreta come un’indicazione che molti ricercatori indipendenti trovano le stesse vulnerabilità con il supporto dell’IA.
+
+Microsoft definisce la combinazione di raggiungibilità da Internet, vulnerabilità note e applicazione ritardata delle patch come il rischio centrale. Secondo una slide, le vulnerabilità vengono sempre più spesso sfruttate entro poche ore dalla pubblicazione della patch, perché gli attaccanti analizzano gli aggiornamenti e ricostruiscono l’errore corretto.
+
+## Il divario delle patch e la ripartizione dei compiti
+
+Microsoft suddivide il ciclo di vita di una vulnerabilità in quattro fasi: scoperta, sviluppo della patch, pubblicazione, installazione. Fino alla pubblicazione, il rischio principale è che gli attaccanti trovino autonomamente la vulnerabilità. Dalla pubblicazione in poi, il rischio di sfruttamento aumenta finché la patch non è installata su tutti i server.
+
+| Responsabilità | Compito |
+|---|---|
+| Microsoft | Analizzare la vulnerabilità, sviluppare la correzione, testarla, pubblicarla; in caso di rischio elevato più rapidamente che nel ciclo regolare |
+| Cliente | Installare la correzione su tutti i propri server; fino ad allora applicare le mitigazioni disponibili |
+
+Nella sessione, i relatori citano tre lacune che riscontrano più frequentemente negli ambienti dei clienti:
+
+1.  **Versioni non più supportate**: il supporto standard e gli aggiornamenti di sicurezza sono terminati. Secondo i relatori, Microsoft incontra talvolta ancora Exchange 2007 in esercizio produttivo negli ambienti dei clienti. Dal SU di novembre, anche Exchange 2016 e 2019 non ricevono più aggiornamenti (vedere [aggiornamenti di sicurezza di Exchange di novembre 2026](/blog/exchange-security-updates-november-2026)).
+2.  **Aggiornamenti mancanti**: vulnerabilità note rimangono aperte perché gli aggiornamenti non vengono installati o vengono installati tardi.
+3.  **Raggiungibilità diretta da Internet e impostazioni deboli**: server senza un reverse proxy a monte con pre-authentication e con funzioni di protezione disattivate. I server interni devono inoltre essere protetti dal movimento laterale.
+
+## Cosa pianifica Microsoft: Configure, Protect, Patch
+
+Con il nome «On-Premises Baseline Security Mode», Microsoft riunisce tre aree di lavoro. Si applicano alle versioni supportate di SharePoint Server, Exchange Server e Skype for Business Server.
+
+| Area | Disponibile oggi | Previsto |
+|---|---|---|
+| Configure | Valutazione della configurazione | Modalità di configurazione standard con le impostazioni di sicurezza consigliate da Microsoft e rilevamento delle deviazioni nel tempo (Configuration Drift) |
+| Protect | Mitigazioni provvisorie, per Exchange tramite Emergency Mitigation Service (EM-Service) | Emergency Mitigation Service 2.0, attivato per impostazione predefinita e con opzioni di controllo ampliate |
+| Patch | Rilasci di sicurezza più rapidi in caso di rischio elevato, se necessario al di fuori del ciclo regolare (Out of Band) | Installazione automatica degli aggiornamenti di sicurezza quando l’installazione viene ritardata |
+
+Le slide indicano le seguenti date:
+
+| Data | Novità | Prodotti |
+|---|---|---|
+| Dicembre 2026 | Aggiornamenti di sicurezza automatici | Installazioni connesse («connected») di SharePoint Server, Exchange Server e Skype for Business Server |
+| Q1 2027 | Modalità di configurazione standard | Workload on-premises supportati |
+| Q1 2027 | Emergency Mitigation Service 2.0 | Exchange Server e Skype for Business Server; SharePoint Server da gennaio 2027 |
+
+Microsoft scrive nella slide stessa che disponibilità e portata seguiranno le indicazioni dei team di prodotto. Si tratta di funzioni previste. Microsoft non ha spiegato in dettaglio durante la sessione quali requisiti tecnici comporti «connected» e come gli aggiornamenti automatici possano conciliarsi con finestre di manutenzione e processi di change. Per gli ambienti con finestre di manutenzione fisse, questa è la principale questione aperta. L’articolo sarà integrato non appena Microsoft pubblicherà la documentazione in merito.
+
+I relatori sottolineano che Microsoft continua a investire nei prodotti on-premises. Al contempo, raccomandano di migrare i workload a Microsoft 365, ove possibile. La motivazione è che Microsoft può distribuire più rapidamente le mitigazioni nel cloud e dispone lì di telemetria centralizzata.
+
+## Cosa potete verificare oggi
+
+Microsoft raccomanda una sequenza in quattro passaggi: creare un inventario, migrare ciò che può essere migrato, aggiornare i server rimanenti a versioni supportate, attivare aggiornamenti e funzioni di protezione.
+
+### Gestire un inventario
+
+Per ogni server, Microsoft raccomanda di rilevare i seguenti dati: prodotto e build, livello di aggiornamento installato, fine del supporto, diritto agli aggiornamenti di sicurezza, raggiungibilità da Internet e persona responsabile, prossima misura con data. Hanno priorità i server raggiungibili da Internet o il cui supporto è terminato.
+
+Per Exchange, Exchange Health Checker fornisce la maggior parte di queste informazioni, tra cui build, aggiornamenti mancanti, Extended Protection, AMSI e impostazioni TLS:
+
+```powershell
+.\HealthChecker.ps1 -Server EX01
+.\HealthChecker.ps1 -BuildHtmlServersReport
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-Server EX01` | Verifica il server Exchange specificato. Senza indicazione, lo script verifica il server locale. |
+| `-BuildHtmlServersReport` | Crea un rapporto HTML su tutti i server verificati dai risultati XML delle esecuzioni precedenti. |
+
+</details>
+
+Per SharePoint, Microsoft rimanda a SharePoint Health Analyzer.
+
+### Verificare l’Emergency Mitigation Service
+
+L’EM-Service di Exchange scarica da Microsoft le mitigazioni per vulnerabilità note e le applica finché non viene installato l’aggiornamento di sicurezza. Questi comandi nella Exchange Management Shell mostrano se è attivo e quali mitigazioni sono state applicate:
+
+```powershell
+Get-OrganizationConfig | Format-List MitigationsEnabled
+Get-ExchangeServer |
+    Format-Table Name, MitigationsEnabled, MitigationsApplied, MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `MitigationsEnabled` (organizzazione) | Mostra se l’EM-Service è attivato per l’intera organizzazione. |
+| `MitigationsEnabled` (server) | Mostra se l’EM-Service è attivato sul singolo server. |
+| `MitigationsApplied` | Elenca le mitigazioni applicate sul server. |
+| `MitigationsBlocked` | Elenca le mitigazioni bloccate per il server. |
+
+</details>
+
+L’EM-Service richiede una connessione in uscita all’Office Config Service (OCS). Se il server viene utilizzato senza accesso a Internet, non può recuperare le mitigazioni.
+
+### Ridurre la raggiungibilità da Internet
+
+Microsoft raccomanda di non rendere OWA e SharePoint direttamente raggiungibili da Internet, ma di pubblicarli tramite un reverse proxy supportato con pre-authentication. Per i singoli prodotti, le slide indicano le seguenti misure di hardening:
+
+| Prodotto | Misure |
+|---|---|
+| Exchange | Extended Protection, Download Domains, configurazione TLS |
+| SharePoint | Amministrazione con privilegi minimi, integrazione AMSI, TLS e gestione dei certificati |
+| Skype for Business | Accesso basato sui ruoli, TLS e Mutual TLS, gestione dei certificati |
+
+### AMSI e Defender Antivirus
+
+Exchange e SharePoint trasferiscono le richieste HTTP tramite AMSI (Antimalware Scan Interface) alla soluzione antivirus installata. Microsoft raccomanda di verificare il controllo AMSI del corpo delle richieste per entrambi i prodotti e di mantenere aggiornati il motore e le firme di Defender Antivirus. Secondo Microsoft, mitigazioni e AMSI fanno guadagnare tempo; non sostituiscono l’installazione degli aggiornamenti di sicurezza.
+
+### Pianificare la migrazione
+
+Per i workload che possono essere migrati, Microsoft indica come primo passo Mail Migration Advisor per Exchange e una scansione per SharePoint. I clienti idonei ricevono supporto tramite FastTrack per la pianificazione e l’esecuzione. Dopo la migrazione, i vecchi server devono essere dismessi e i relativi accessi rimossi.
+
+## Valutazione
+
+La novità principale sono gli aggiornamenti di sicurezza automatici. Finora l’installazione era interamente a carico dell’operatore. Se in futuro Microsoft installerà automaticamente gli aggiornamenti non appena un operatore attende troppo a lungo, il controllo sulla tempistica si sposterà. Ciò è rilevante per gli ambienti con dipendenze da prodotti di terze parti (gateway di crittografia, soluzioni di archiviazione, transport agent), poiché gli aggiornamenti hanno ripetutamente avuto effetti collaterali in passato. Non appena sarà disponibile la documentazione, chiarite quindi come l’installazione automatica possa essere controllata o ritardata e cosa qualifichi un’installazione come «connected».
+
+Indipendentemente da ciò, rimangono valide le raccomandazioni della sessione che non richiedono nuove funzioni: utilizzare solo versioni supportate, installare gli aggiornamenti di sicurezza entro pochi giorni e non rendere i server direttamente raggiungibili da Internet.
+
+## Fonti
+
+1.  [Microsoft Ignite 2026, sessione BRK215: Your On-prem estate: Act now. Reduce risk.](https://ignite.microsoft.com/en-US/sessions/1787856605632001EFai-1791588269349001CPgM): Pagina della sessione con registrazione, slide e trascrizione; base per le date e le raccomandazioni di questo articolo.
+
+2.  [Microsoft Learn: Exchange Emergency Mitigation Service](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): Funzionamento, requisiti e configurazione dell’attuale EM-Service.
+
+3.  [Microsoft Learn: Configure Windows Extended Protection in Exchange Server](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-extended-protection): Requisiti e configurazione di Extended Protection.
+
+4.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): Documentazione e download dello script, inclusi tutti i parametri.
+
+5.  [Microsoft Security Blog: Disrupting active exploitation of on-premises SharePoint vulnerabilities](https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/): Analisi del luglio 2025 su Linen Typhoon e Violet Typhoon.
+
+6.  [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage): Rapporto sull’operazione GTG-1002 a cui rimandano le slide.
+
+----
+
 # Ripristino di Exchange EDB con Ontrack PowerControls
 
 URL: https://rafaelpfister.ch/it/blog/ripristino-di-exchange-edb-con-ontrack-powercontrols
@@ -97049,6 +97754,159 @@ Según el art. 14, apdo. 2bis, OR, solo la firma electrónica cualificada con se
 
 ----
 
+# Ignite 2026: Microsoft planea actualizaciones de seguridad automáticas para Exchange, SharePoint y Skype for Business locales
+
+URL: https://rafaelpfister.ch/es/blog/ignite-2026-microsoft-planea-actualizaciones-de-seguridad-automaticas-para-exchange-sharepoint
+Datum: 2026-12-01
+
+# Ignite 2026: Microsoft planea actualizaciones de seguridad automáticas para Exchange, SharePoint y Skype for Business locales
+
+En Microsoft Ignite 2026, Microsoft explicó en la sesión BRK215 «Your On-prem estate: Act now. Reduce risk.» cómo pretende proteger los servidores locales de Exchange, SharePoint y Skype for Business frente a ataques. La sesión tuvo lugar el 19 de noviembre de 2026 y está disponible como grabación con diapositivas. Intervinieron Matt Swann (VP y Distinguished Engineer, responsable de Application Security, Intrusion Detection e Incident Response en OneDrive y SharePoint) y John Bergin (Director, responsable de Exchange Server y Skype for Business Server). Para los administradores son relevantes tres novedades previstas: actualizaciones de seguridad automáticas a partir de diciembre de 2026, un modo de configuración estándar y Emergency Mitigation Service 2.0, ambos anunciados para el primer trimestre de 2027.
+
+## Situación inicial: ataques a servidores accesibles y sin parches
+
+Microsoft identifica tres grupos patrocinados por Estados que atacan infraestructura local:
+
+| Grupo | Procedimiento según Microsoft |
+|---|---|
+| Linen Typhoon | Aprovecha vulnerabilidades en servidores SharePoint accesibles desde Internet y establece acceso persistente. |
+| Violet Typhoon | Escanea infraestructura web expuesta e instala web shells tras una explotación satisfactoria. |
+| Volt Typhoon | Ataca dispositivos perimetrales accesibles públicamente, utiliza herramientas del sistema disponibles (Living off the Land) y prepara accesos posteriores. |
+
+Según la diapositiva, el objetivo común es infraestructura privilegiada accesible desde Internet que recibe actualizaciones de seguridad con retraso. Linen Typhoon y Violet Typhoon son los grupos que Microsoft observó en julio de 2025 explotando las vulnerabilidades de SharePoint (ToolShell).
+
+Como segundo factor, Microsoft menciona el uso de IA por parte de los atacantes. Las diapositivas remiten al informe de Anthropic sobre la operación GTG-1002, en la que un grupo respaldado por un Estado utilizó IA para reconocimiento, búsqueda de vulnerabilidades, explotación y actividades posteriores a la intrusión, así como a las observaciones de Google sobre el uso de IA a lo largo de toda la cadena de ataque. En la sesión, los ponentes también informan de que Microsoft recibe muchas más notificaciones duplicadas en el programa de recompensas por errores. Microsoft lo interpreta como un indicio de que muchos investigadores independientes encuentran las mismas vulnerabilidades con apoyo de IA.
+
+Microsoft califica la combinación de accesibilidad desde Internet, vulnerabilidades conocidas y aplicación tardía de parches como el riesgo central. Según la diapositiva, las vulnerabilidades se explotan cada vez más a menudo pocas horas después de publicarse el parche, porque los atacantes analizan las actualizaciones y reconstruyen el error corregido.
+
+## La brecha de parcheado y el reparto de responsabilidades
+
+Microsoft divide el ciclo de vida de una vulnerabilidad en cuatro fases: descubrimiento, creación del parche, publicación e instalación. Hasta la publicación, el principal riesgo es que los atacantes descubran la vulnerabilidad por sí mismos. A partir de la publicación, el riesgo de explotación aumenta hasta que el parche está instalado en todos los servidores.
+
+| Responsabilidad | Tarea |
+|---|---|
+| Microsoft | Analizar la vulnerabilidad, desarrollar la corrección, probarla y publicarla; en caso de alto riesgo, más rápidamente que en el ciclo regular |
+| Cliente | Instalar la corrección en todos sus servidores; hasta entonces, aplicar las mitigaciones disponibles |
+
+En la sesión, los ponentes mencionan tres carencias que observan con mayor frecuencia en entornos de clientes:
+
+1.  **Versiones sin soporte**: El soporte estándar y las actualizaciones de seguridad han finalizado. Según los ponentes, Microsoft todavía encuentra en ocasiones Exchange 2007 en producción en entornos de clientes. Desde la SU de noviembre, Exchange 2016 y 2019 tampoco reciben actualizaciones (véase [Actualizaciones de seguridad de Exchange de noviembre de 2026](/blog/exchange-security-updates-november-2026)).
+2.  **Actualizaciones ausentes**: Las vulnerabilidades conocidas permanecen abiertas porque las actualizaciones no se instalan o se instalan tarde.
+3.  **Accesibilidad directa desde Internet y configuraciones débiles**: Servidores sin un proxy inverso previo con preautenticación y con funciones de protección desactivadas. Los servidores internos también deben protegerse frente al movimiento lateral.
+
+## Lo que Microsoft planea: Configure, Protect, Patch
+
+Bajo el nombre «On-Premises Baseline Security Mode», Microsoft agrupa tres áreas de trabajo. Se aplican a las versiones compatibles de SharePoint Server, Exchange Server y Skype for Business Server.
+
+| Área | Disponible hoy | Previsto |
+|---|---|---|
+| Configure | Evaluación de la configuración | Modo de configuración estándar con la configuración de seguridad recomendada por Microsoft y detección de desviaciones a lo largo del tiempo (Configuration Drift) |
+| Protect | Mitigaciones provisionales; en Exchange, mediante Emergency Mitigation Service (EM-Service) | Emergency Mitigation Service 2.0, activado de forma predeterminada y con opciones de control ampliadas |
+| Patch | Lanzamientos de seguridad más rápidos en caso de alto riesgo, si es necesario fuera del ciclo regular (Out of Band) | Instalación automática de actualizaciones de seguridad cuando se retrasa la instalación |
+
+Las diapositivas indican las siguientes fechas:
+
+| Fecha | Novedad | Productos |
+|---|---|---|
+| Diciembre de 2026 | Actualizaciones de seguridad automáticas | Instalaciones conectadas («connected») de SharePoint Server, Exchange Server y Skype for Business Server |
+| T1 de 2027 | Modo de configuración estándar | Cargas de trabajo locales compatibles |
+| T1 de 2027 | Emergency Mitigation Service 2.0 | Exchange Server y Skype for Business Server; SharePoint Server a partir de enero de 2027 |
+
+Microsoft indica en la propia diapositiva que la disponibilidad y el alcance seguirán la información de los equipos de producto. Se trata de funciones previstas. Microsoft no explicó en detalle durante la sesión qué requisitos técnicos implica «connected» ni cómo pueden conciliarse las actualizaciones automáticas con las ventanas de mantenimiento y los procesos de cambio. Para los entornos con ventanas de mantenimiento fijas, esta es la principal cuestión pendiente. El artículo se ampliará en cuanto Microsoft publique la documentación al respecto.
+
+Los ponentes subrayan que Microsoft sigue invirtiendo en los productos locales. Al mismo tiempo, recomiendan migrar las cargas de trabajo a Microsoft 365 cuando sea posible. Como justificación, indican que Microsoft puede distribuir mitigaciones más rápidamente en la nube y que allí dispone de telemetría centralizada.
+
+## Qué puede comprobar hoy
+
+Microsoft recomienda un orden de cuatro pasos: crear un inventario, migrar lo que se pueda migrar, actualizar los servidores restantes a versiones compatibles y activar actualizaciones y funciones de protección.
+
+### Mantener un inventario
+
+Para cada servidor, Microsoft recomienda registrar la siguiente información: producto y compilación, nivel de actualización instalado, fin del soporte, derecho a actualizaciones de seguridad, accesibilidad desde Internet y persona responsable, siguiente medida con fecha. Los servidores accesibles desde Internet o cuyo soporte ha finalizado tienen prioridad.
+
+Para Exchange, Exchange Health Checker proporciona la mayoría de estos datos, incluidos la compilación, las actualizaciones ausentes, Extended Protection, AMSI y la configuración TLS:
+
+```powershell
+.\HealthChecker.ps1 -Server EX01
+.\HealthChecker.ps1 -BuildHtmlServersReport
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-Server EX01` | Comprueba el servidor Exchange indicado. Sin especificarlo, el script comprueba el servidor local. |
+| `-BuildHtmlServersReport` | Crea un informe HTML de todos los servidores comprobados a partir de los resultados XML de ejecuciones anteriores. |
+
+</details>
+
+Para SharePoint, Microsoft remite a SharePoint Health Analyzer.
+
+### Comprobar Emergency Mitigation Service
+
+El EM-Service de Exchange descarga mitigaciones para vulnerabilidades conocidas de Microsoft y las aplica hasta que se instala la actualización de seguridad. Estos comandos de Exchange Management Shell muestran si está activo y qué mitigaciones se han aplicado:
+
+```powershell
+Get-OrganizationConfig | Format-List MitigationsEnabled
+Get-ExchangeServer |
+    Format-Table Name, MitigationsEnabled, MitigationsApplied, MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `MitigationsEnabled` (organización) | Muestra si el EM-Service está activado para toda la organización. |
+| `MitigationsEnabled` (servidor) | Muestra si el EM-Service está activado en el servidor individual. |
+| `MitigationsApplied` | Enumera las mitigaciones aplicadas en el servidor. |
+| `MitigationsBlocked` | Enumera las mitigaciones bloqueadas para el servidor. |
+
+</details>
+
+El EM-Service requiere una conexión saliente al Office Config Service (OCS). Si el servidor funciona sin acceso a Internet, no puede recuperar mitigaciones.
+
+### Reducir la accesibilidad desde Internet
+
+Microsoft recomienda no hacer que OWA y SharePoint sean accesibles directamente desde Internet, sino publicarlos mediante un proxy inverso compatible con preautenticación. Para cada producto, las diapositivas mencionan las siguientes medidas de refuerzo:
+
+| Producto | Medidas |
+|---|---|
+| Exchange | Extended Protection, Download Domains, configuración TLS |
+| SharePoint | Administración con privilegios mínimos, integración de AMSI, TLS y mantenimiento de certificados |
+| Skype for Business | Acceso basado en roles, TLS y Mutual TLS, mantenimiento de certificados |
+
+### AMSI y Defender Antivirus
+
+Exchange y SharePoint entregan solicitudes HTTP mediante AMSI (Antimalware Scan Interface) a la solución antivirus instalada. Microsoft recomienda verificar la inspección AMSI del cuerpo de las solicitudes en ambos productos y mantener actualizados el motor y las firmas de Defender Antivirus. Según Microsoft, las mitigaciones y AMSI dan tiempo; no sustituyen la instalación de las actualizaciones de seguridad.
+
+### Planificar la migración
+
+Para las cargas de trabajo que pueden migrarse, Microsoft menciona Mail Migration Advisor para Exchange y un análisis para SharePoint como primer paso. Los clientes elegibles reciben asistencia de FastTrack para la planificación y ejecución. Tras la migración, los servidores antiguos deben retirarse del servicio y eliminarse los accesos asociados.
+
+## Contexto
+
+La principal novedad son las actualizaciones de seguridad automáticas. Hasta ahora, la instalación recaía por completo en el operador. Si Microsoft instala actualizaciones automáticamente en el futuro cuando un operador espera demasiado, el control sobre el momento se desplaza. Esto es relevante para entornos con dependencias de productos de terceros (pasarelas de cifrado, soluciones de archivado, agentes de transporte), ya que las actualizaciones han tenido repetidamente efectos secundarios en el pasado. Por ello, en cuanto esté disponible la documentación, aclare cómo se puede controlar o retrasar la instalación automática y qué califica una instalación como «connected».
+
+Con independencia de ello, siguen siendo válidas las recomendaciones de la sesión que no requieren ninguna función nueva: utilizar solo versiones compatibles, instalar las actualizaciones de seguridad en cuestión de días y no hacer que los servidores sean accesibles directamente desde Internet.
+
+## Fuentes
+
+1.  [Microsoft Ignite 2026, sesión BRK215: Your On-prem estate: Act now. Reduce risk.](https://ignite.microsoft.com/en-US/sessions/1787856605632001EFai-1791588269349001CPgM): Página de la sesión con grabación, diapositivas y transcripción; base de las fechas y recomendaciones de este artículo.
+
+2.  [Microsoft Learn: Exchange Emergency Mitigation Service](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): Funcionamiento, requisitos y configuración del EM-Service actual.
+
+3.  [Microsoft Learn: Configure Windows Extended Protection in Exchange Server](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-extended-protection): Requisitos y configuración de Extended Protection.
+
+4.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): Documentación y descarga del script, incluidos todos los parámetros.
+
+5.  [Microsoft Security Blog: Disrupting active exploitation of on-premises SharePoint vulnerabilities](https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/): Análisis de julio de 2025 sobre Linen Typhoon y Violet Typhoon.
+
+6.  [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage): Informe sobre la operación GTG-1002 al que remiten las diapositivas.
+
+----
+
 # Restauración de EDB de Exchange con Ontrack PowerControls
 
 URL: https://rafaelpfister.ch/es/blog/restauracion-de-edb-de-exchange-con-ontrack-powercontrols
@@ -121213,6 +122071,159 @@ Endast den kvalificerade elektroniska signaturen med kvalificerad tidsstämpel �
 11.  [Civilprocesslagen (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 om fri bevisvärdering.
 
 12.  [Förordning (EU) nr 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25 stycke 2 om likställandet av den kvalificerade elektroniska signaturen med handskriven underskrift.
+
+----
+
+# Ignite 2026: Microsoft planerar automatiska säkerhetsuppdateringar för Exchange, SharePoint och Skype for Business lokalt
+
+URL: https://rafaelpfister.ch/sv/blog/ignite-2026-microsoft-planerar-automatiska-sakerhetsuppdateringar-for-exchange-sharepoint-och
+Datum: 2026-12-01
+
+# Ignite 2026: Microsoft planerar automatiska säkerhetsuppdateringar för Exchange, SharePoint och Skype for Business lokalt
+
+Under Microsoft Ignite 2026 redogjorde Microsoft i sessionen BRK215 «Your On-prem estate: Act now. Reduce risk.» för hur företaget vill skydda lokala servrar för Exchange, SharePoint och Skype for Business mot attacker. Sessionen hölls den 19 november 2026 och finns tillgänglig som inspelning med bilder. Matt Swann (VP och Distinguished Engineer, ansvarig för Application Security, Intrusion Detection och Incident Response för OneDrive och SharePoint) och John Bergin (Director, ansvarig för Exchange Server och Skype for Business Server) medverkade. Tre planerade nyheter är relevanta för administratörer: automatiska säkerhetsuppdateringar från december 2026, ett standardkonfigurationsläge och Emergency Mitigation Service 2.0, där båda de senare har aviserats för första kvartalet 2027.
+
+## Utgångsläge: attacker mot åtkomliga, ouppdaterade servrar
+
+Microsoft nämner tre statligt styrda grupper som angriper lokal infrastruktur:
+
+| Grupp | Tillvägagångssätt enligt Microsoft |
+|---|---|
+| Linen Typhoon | Utnyttjar sårbarheter i SharePoint-servrar som är åtkomliga från internet och etablerar varaktig åtkomst. |
+| Violet Typhoon | Skannar exponerad webbinfrastruktur och installerar Web Shells efter framgångsrik exploatering. |
+| Volt Typhoon | Angriper offentligt åtkomliga edge-enheter, använder befintliga systemverktyg (Living off the Land) och förbereder senare åtkomst. |
+
+Det gemensamma målet är enligt bilden privilegierad infrastruktur som är åtkomlig från internet och får säkerhetsuppdateringar fördröjt. Linen Typhoon och Violet Typhoon är de grupper som Microsoft observerade utnyttja SharePoint-sårbarheterna (ToolShell) i juli 2025.
+
+Som en andra faktor nämner Microsoft användningen av AI på angriparsidan. Bilderna hänvisar till Anthropics rapport om operation GTG-1002, där en statsstödd grupp använde AI för kartläggning, sökning efter sårbarheter, exploatering och aktiviteter efter kompromettering, samt till Googles observationer av AI-användning genom hela attackkedjan. I sessionen berättar talarna också att Microsoft får betydligt fler dubbla rapporter i sitt bug bounty-program. Microsoft tolkar detta som en indikation på att många oberoende forskare hittar samma sårbarheter med AI-stöd.
+
+Kombinationen av åtkomlighet från internet, kända sårbarheter och fördröjd patchning beskriver Microsoft som den centrala risken. Enligt bilden utnyttjas sårbarheter i allt högre grad inom timmar efter att patchen har släppts, eftersom angripare analyserar uppdateringarna och återskapar det åtgärdade felet.
+
+## Patchglappet och ansvarsfördelningen
+
+Microsoft delar in en sårbarhets livscykel i fyra faser: upptäckt, framtagning av patchen, publicering, installation. Fram till publiceringen består risken främst i att angripare själva hittar sårbarheten. Efter publiceringen ökar risken för exploatering tills patchen har installerats på alla servrar.
+
+| Ansvar | Uppgift |
+|---|---|
+| Microsoft | Analysera sårbarheten, skapa fixen, testa, publicera; vid hög risk snabbare än i den ordinarie cykeln |
+| Kund | Installera fixen på alla egna servrar; fram till dess tillämpa tillgängliga mitigeringar |
+
+I sessionen nämner talarna tre glapp som de oftast ser i kundmiljöer:
+
+1.  **Versioner som inte längre stöds**: Standardstöd och säkerhetsuppdateringar har upphört. Enligt talarna stöter Microsoft fortfarande på Exchange 2007 i produktionsdrift i kundmiljöer. Sedan november-SU får även Exchange 2016 och 2019 inga uppdateringar längre (se [Exchange-säkerhetsuppdateringar från november 2026](/blog/exchange-security-updates-november-2026)).
+2.  **Saknade uppdateringar**: Kända sårbarheter förblir öppna eftersom uppdateringar inte installeras eller installeras sent.
+3.  **Direkt åtkomlighet från internet och svaga inställningar**: Servrar utan en föregående reverse proxy med Pre-Authentication och med inaktiverade skyddsfunktioner. Interna servrar måste dessutom skyddas mot Lateral Movement.
+
+## Vad Microsoft planerar: Configure, Protect, Patch
+
+Under namnet «On-Premises Baseline Security Mode» sammanfattar Microsoft tre arbetsområden. De gäller för de versioner av SharePoint Server, Exchange Server och Skype for Business Server som stöds.
+
+| Område | Tillgängligt i dag | Planerat |
+|---|---|---|
+| Configure | Bedömning av konfigurationen | Standardkonfigurationsläge med de säkerhetsinställningar som Microsoft rekommenderar och identifiering av avvikelser över tid (Configuration Drift) |
+| Protect | Interim-mitigeringar, för Exchange via Emergency Mitigation Service (EM-Service) | Emergency Mitigation Service 2.0, aktiverad som standard och med utökade kontrollmöjligheter |
+| Patch | Snabbare säkerhetsutgåvor vid hög risk, vid behov utanför den ordinarie cykeln (Out of Band) | Automatisk installation av säkerhetsuppdateringar när installationen fördröjs |
+
+Bilderna anger följande datum:
+
+| Tidpunkt | Nyhet | Produkter |
+|---|---|---|
+| December 2026 | Automatiska säkerhetsuppdateringar | Anslutna («connected») installationer av SharePoint Server, Exchange Server och Skype for Business Server |
+| Q1 2027 | Standardkonfigurationsläge | Lokala arbetsbelastningar som stöds |
+| Q1 2027 | Emergency Mitigation Service 2.0 | Exchange Server och Skype for Business Server; SharePoint Server från januari 2027 |
+
+Microsoft skriver på själva bilden att tillgänglighet och omfattning följer produktteamens information. Det handlar om planerade funktioner. Microsoft förklarade inte i detalj under sessionen vilka tekniska förutsättningar «connected» kräver eller hur de automatiska uppdateringarna kan förenas med underhållsfönster och change-processer. För miljöer med fasta underhållsfönster är detta den viktigaste öppna frågan. Artikeln kompletteras så snart Microsoft publicerar dokumentationen om detta.
+
+Talarna betonar att Microsoft fortsätter att investera i de lokala produkterna. Samtidigt rekommenderar de att migrera arbetsbelastningar till Microsoft 365 där det är möjligt. Som skäl anger de att Microsoft kan distribuera mitigeringar snabbare i molnet och har central telemetri tillgänglig där.
+
+## Vad du kan kontrollera i dag
+
+Microsoft rekommenderar en ordning i fyra steg: skapa en inventering, migrera det som kan migreras, uppdatera återstående servrar till versioner som stöds, aktivera uppdateringar och skyddsfunktioner.
+
+### Upprätthåll en inventering
+
+För varje server rekommenderar Microsoft att följande uppgifter dokumenteras: produkt och build, installerad uppdateringsnivå, slutdatum för support, rätt till säkerhetsuppdateringar, åtkomlighet från internet och ansvarig person, nästa åtgärd med datum. Servrar som är åtkomliga från internet eller vars support har upphört har prioritet.
+
+För Exchange ger Exchange Health Checker de flesta av dessa uppgifter, bland annat build, saknade uppdateringar, Extended Protection, AMSI och TLS-inställningar:
+
+```powershell
+.\HealthChecker.ps1 -Server EX01
+.\HealthChecker.ps1 -BuildHtmlServersReport
+```
+
+<details class="options-details">
+<summary>Förklarade alternativ</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `-Server EX01` | Kontrollerar den angivna Exchange-servern. Utan angivelse kontrollerar skriptet den lokala servern. |
+| `-BuildHtmlServersReport` | Skapar en HTML-rapport över alla kontrollerade servrar från XML-resultaten från tidigare körningar. |
+
+</details>
+
+För SharePoint hänvisar Microsoft till SharePoint Health Analyzer.
+
+### Kontrollera Emergency Mitigation Service
+
+Exchange EM-Service hämtar mitigeringar för kända sårbarheter från Microsoft och tillämpar dem tills säkerhetsuppdateringen har installerats. Dessa kommandon i Exchange Management Shell visar om den är aktiv och vilka mitigeringar som har tillämpats:
+
+```powershell
+Get-OrganizationConfig | Format-List MitigationsEnabled
+Get-ExchangeServer |
+    Format-Table Name, MitigationsEnabled, MitigationsApplied, MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Förklarade alternativ</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `MitigationsEnabled` (organisation) | Visar om EM-Service är aktiverad för hela organisationen. |
+| `MitigationsEnabled` (server) | Visar om EM-Service är aktiverad på den enskilda servern. |
+| `MitigationsApplied` | Listar de mitigeringar som tillämpas på servern. |
+| `MitigationsBlocked` | Listar de mitigeringar som har blockerats för servern. |
+
+</details>
+
+EM-Service kräver en utgående anslutning till Office Config Service (OCS). Om servern drivs utan internetåtkomst kan den inte hämta mitigeringar.
+
+### Minska åtkomligheten från internet
+
+Microsoft rekommenderar att inte göra OWA och SharePoint direkt åtkomliga från internet, utan att publicera dem via en reverse proxy som stöds med Pre-Authentication. För de enskilda produkterna nämner bilderna följande härdningsåtgärder:
+
+| Produkt | Åtgärder |
+|---|---|
+| Exchange | Extended Protection, Download Domains, TLS-konfiguration |
+| SharePoint | Administration med minsta möjliga behörigheter, AMSI-integration, TLS och certifikathantering |
+| Skype for Business | Rollbaserad åtkomst, TLS och Mutual TLS, certifikathantering |
+
+### AMSI och Defender Antivirus
+
+Exchange och SharePoint överlämnar HTTP-begäranden via AMSI (Antimalware Scan Interface) till den installerade antiviruslösningen. Microsoft rekommenderar att verifiera AMSI-granskningen av Request Body för båda produkterna och att hålla motor och signaturer för Defender Antivirus aktuella. Mitigeringar och AMSI ger enligt Microsoft tid; de ersätter inte installationen av säkerhetsuppdateringar.
+
+### Planera migreringen
+
+För arbetsbelastningar som kan migreras nämner Microsoft Mail Migration Advisor för Exchange och en scan för SharePoint som första steg. Berättigade kunder får stöd från FastTrack vid planering och genomförande. Efter migreringen ska de gamla servrarna tas ur drift och tillhörande åtkomster tas bort.
+
+## Bedömning
+
+Det nya är framför allt de automatiska säkerhetsuppdateringarna. Hittills har installationen helt legat hos operatören. Om Microsoft framöver installerar uppdateringar automatiskt när en operatör väntar för länge, förändras kontrollen över tidpunkten. Detta är relevant för miljöer med beroenden till tredjepartsprodukter (krypteringsgatewayer, arkivlösningar, Transport Agents), eftersom uppdateringar tidigare upprepade gånger har haft bieffekter. Klargör därför, så snart dokumentationen finns tillgänglig, hur den automatiska installationen kan styras eller fördröjas och vad som klassificerar en installation som «connected».
+
+Oberoende av detta gäller rekommendationerna från sessionen som inte förutsätter någon ny funktion fortfarande: använd endast versioner som stöds, installera säkerhetsuppdateringar inom några dagar och gör inte servrar direkt åtkomliga från internet.
+
+## Källor
+
+1.  [Microsoft Ignite 2026, Session BRK215: Your On-prem estate: Act now. Reduce risk.](https://ignite.microsoft.com/en-US/sessions/1787856605632001EFai-1791588269349001CPgM): Sessionssida med inspelning, bilder och transkription; grund för datumen och rekommendationerna i denna artikel.
+
+2.  [Microsoft Learn: Exchange Emergency Mitigation Service](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): Funktion, förutsättningar och konfiguration för dagens EM-Service.
+
+3.  [Microsoft Learn: Configure Windows Extended Protection in Exchange Server](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-extended-protection): Förutsättningar och konfiguration för Extended Protection.
+
+4.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): Dokumentation och nedladdning av skriptet, inklusive alla parametrar.
+
+5.  [Microsoft Security Blog: Disrupting active exploitation of on-premises SharePoint vulnerabilities](https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/): Analys från juli 2025 om Linen Typhoon och Violet Typhoon.
+
+6.  [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage): Rapport om operation GTG-1002, som bilderna hänvisar till.
 
 ----
 
@@ -145384,6 +146395,159 @@ Bare den kvalifiserte elektroniske signaturen med kvalifisert tidsstempel er lik
 11.  [Zivilprozessordnung (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 om fri bevisvurdering.
 
 12.  [Forordning (EU) nr. 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): Art. 25 avsnitt 2 om likestilling av den kvalifiserte elektroniske signaturen med den håndskrevne underskriften.
+
+----
+
+# Ignite 2026: Microsoft planlegger automatiske sikkerhetsoppdateringer for Exchange, SharePoint og Skype for Business lokalt
+
+URL: https://rafaelpfister.ch/no/blog/ignite-2026-microsoft-planlegger-automatiske-sikkerhetsoppdateringer-for-exchange-sharepoint-og
+Datum: 2026-12-01
+
+# Ignite 2026: Microsoft planlegger automatiske sikkerhetsoppdateringer for Exchange, SharePoint og Skype for Business lokalt
+
+På Microsoft Ignite 2026 forklarte Microsoft i økten BRK215 «Your On-prem estate: Act now. Reduce risk.» hvordan selskapet vil sikre lokale servere for Exchange, SharePoint og Skype for Business mot angrep. Økten fant sted 19. november 2026 og er tilgjengelig som opptak med lysbilder. Matt Swann (VP og Distinguished Engineer, ansvarlig for Application Security, Intrusion Detection og Incident Response for OneDrive og SharePoint) og John Bergin (Director, ansvarlig for Exchange Server og Skype for Business Server) holdt presentasjonen. Tre planlagte nyheter er relevante for administratorer: automatiske sikkerhetsoppdateringer fra desember 2026, en standard konfigurasjonsmodus og Emergency Mitigation Service 2.0, begge annonsert for første kvartal 2027.
+
+## Utgangspunkt: Angrep mot tilgjengelige servere uten oppdateringer
+
+Microsoft nevner tre statlig styrte grupper som angriper lokal infrastruktur:
+
+| Gruppe | Fremgangsmåte ifølge Microsoft |
+|---|---|
+| Linen Typhoon | Utnytter sårbarheter i SharePoint-servere som er tilgjengelige fra internett, og oppretter varig tilgang. |
+| Violet Typhoon | Skanner eksponert webinfrastruktur og installerer webskall etter vellykket utnyttelse. |
+| Volt Typhoon | Angriper offentlig tilgjengelige edge-enheter, bruker eksisterende systemverktøy (Living off the Land) og forbereder senere tilgang. |
+
+Det felles målet er ifølge lysbildet privilegert infrastruktur som er tilgjengelig fra internett og mottar sikkerhetsoppdateringer forsinket. Linen Typhoon og Violet Typhoon er gruppene Microsoft observerte i juli 2025 da de utnyttet SharePoint-sårbarhetene (ToolShell).
+
+Som en annen faktor nevner Microsoft bruk av KI på angripersiden. Lysbildene viser til Anthropics rapport om operasjon GTG-1002, der en statsstøttet gruppe brukte KI til rekognosering, søk etter sårbarheter, utnyttelse og aktiviteter etter kompromittering, samt Googles observasjoner av KI-bruk gjennom hele angrepskjeden. I økten forteller foredragsholderne også at Microsoft mottar betydelig flere duplikate rapporter i bug bounty-programmet. Microsoft tolker dette som et tegn på at mange uavhengige forskere finner de samme sårbarhetene med KI-støtte.
+
+Kombinasjonen av tilgjengelighet fra internett, kjente sårbarheter og forsinket patching beskriver Microsoft som den sentrale risikoen. Ifølge lysbildet blir sårbarheter i økende grad utnyttet innen timer etter at oppdateringen er utgitt, fordi angripere analyserer oppdateringene og rekonstruerer feilen som ble rettet.
+
+## Patch-gapet og ansvarsfordelingen
+
+Microsoft deler livssyklusen til en sårbarhet inn i fire faser: oppdagelse, utvikling av oppdateringen, publisering, installasjon. Frem til publisering er risikoen først og fremst at angripere selv finner sårbarheten. Fra publisering øker risikoen for utnyttelse, helt til oppdateringen er installert på alle servere.
+
+| Ansvar | Oppgave |
+|---|---|
+| Microsoft | Analysere sårbarheten, utvikle en retting, teste, publisere; ved høy risiko raskere enn i den ordinære syklusen |
+| Kunde | Installere rettingen på alle egne servere; frem til da bruke tilgjengelige avbøtende tiltak |
+
+I økten nevner foredragsholderne tre gap de oftest ser i kundemiljøer:
+
+1.  **Versjoner som ikke lenger støttes**: Standardstøtte og sikkerhetsoppdateringer er avsluttet. Ifølge foredragsholderne finner Microsoft fortsatt delvis Exchange 2007 i produksjon hos kunder. Siden november-SU-en mottar heller ikke Exchange 2016 og 2019 oppdateringer lenger (se [Exchange-sikkerhetsoppdateringer fra november 2026](/blog/exchange-security-updates-november-2026)).
+2.  **Manglende oppdateringer**: Kjente sårbarheter forblir åpne fordi oppdateringer ikke installeres eller installeres sent.
+3.  **Direkte tilgjengelighet fra internett og svake innstillinger**: Servere uten en reverse proxy med pre-authentication foran seg og med deaktiverte beskyttelsesfunksjoner. Interne servere må i tillegg beskyttes mot lateral movement.
+
+## Hva Microsoft planlegger: Configure, Protect, Patch
+
+Under navnet «On-Premises Baseline Security Mode» samler Microsoft tre arbeidsområder. De gjelder for de støttede versjonene av SharePoint Server, Exchange Server og Skype for Business Server.
+
+| Område | Tilgjengelig i dag | Planlagt |
+|---|---|---|
+| Configure | Vurdering av konfigurasjonen | Standard konfigurasjonsmodus med sikkerhetsinnstillingene Microsoft anbefaler og registrering av avvik over tid (Configuration Drift) |
+| Protect | Midlertidige avbøtende tiltak, for Exchange via Emergency Mitigation Service (EM-Service) | Emergency Mitigation Service 2.0, aktivert som standard og med utvidede kontrollmuligheter |
+| Patch | Raskere sikkerhetsutgivelser ved høy risiko, ved behov utenfor den ordinære syklusen (Out of Band) | Automatisk installasjon av sikkerhetsoppdateringer når installasjonen forsinkes |
+
+Lysbildene oppgir følgende tidspunkter:
+
+| Tidspunkt | Nyhet | Produkter |
+|---|---|---|
+| Desember 2026 | Automatiske sikkerhetsoppdateringer | Tilkoblede («connected») installasjoner av SharePoint Server, Exchange Server og Skype for Business Server |
+| Q1 2027 | Standard konfigurasjonsmodus | Støttede lokale arbeidsbelastninger |
+| Q1 2027 | Emergency Mitigation Service 2.0 | Exchange Server og Skype for Business Server; SharePoint Server fra januar 2027 |
+
+Microsoft skriver på selve lysbildet at tilgjengelighet og omfang følger opplysningene fra produktteamene. Dette er planlagte funksjoner. Microsoft forklarte ikke detaljert i økten hva «connected» teknisk forutsetter, eller hvordan automatiske oppdateringer kan forenes med vedlikeholdsvinduer og endringsprosesser. For miljøer med faste vedlikeholdsvinduer er dette det viktigste åpne spørsmålet. Artikkelen vil bli oppdatert så snart Microsoft publiserer dokumentasjonen om dette.
+
+Foredragsholderne understreker at Microsoft fortsatt investerer i lokale produkter. Samtidig anbefaler de å migrere arbeidsbelastninger til Microsoft 365 der det er mulig. Som begrunnelse oppgir de at Microsoft kan distribuere avbøtende tiltak raskere i skyen, og at sentral telemetri er tilgjengelig der.
+
+## Hva du kan kontrollere i dag
+
+Microsoft anbefaler en rekkefølge med fire trinn: opprette inventar, migrere det som kan migreres, oppdatere gjenværende servere til støttede versjoner, og aktivere oppdateringer og beskyttelsesfunksjoner.
+
+### Før inventar
+
+For hver server anbefaler Microsoft å registrere følgende: produkt og build, installert oppdateringsnivå, utløp av støtte, rett til sikkerhetsoppdateringer, tilgjengelighet fra internett og ansvarlig person, neste tiltak med dato. Servere som er tilgjengelige fra internett eller har utløpt støtte, prioriteres.
+
+For Exchange gir Exchange Health Checker de fleste av disse opplysningene, blant annet build, manglende oppdateringer, Extended Protection, AMSI og TLS-innstillinger:
+
+```powershell
+.\HealthChecker.ps1 -Server EX01
+.\HealthChecker.ps1 -BuildHtmlServersReport
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `-Server EX01` | Kontrollerer den angitte Exchange-serveren. Uten angivelse kontrollerer skriptet den lokale serveren. |
+| `-BuildHtmlServersReport` | Oppretter en HTML-rapport over alle kontrollerte servere fra XML-resultatene fra tidligere kjøringer. |
+
+</details>
+
+For SharePoint viser Microsoft til SharePoint Health Analyzer.
+
+### Kontroller Emergency Mitigation Service
+
+EM-Service for Exchange laster ned avbøtende tiltak for kjente sårbarheter fra Microsoft og anvender dem til sikkerhetsoppdateringen er installert. Disse kommandoene i Exchange Management Shell viser om den er aktiv og hvilke avbøtende tiltak som er brukt:
+
+```powershell
+Get-OrganizationConfig | Format-List MitigationsEnabled
+Get-ExchangeServer |
+    Format-Table Name, MitigationsEnabled, MitigationsApplied, MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `MitigationsEnabled` (organisasjon) | Viser om EM-Service er aktivert for hele organisasjonen. |
+| `MitigationsEnabled` (server) | Viser om EM-Service er aktivert på den enkelte serveren. |
+| `MitigationsApplied` | Viser de avbøtende tiltakene som er anvendt på serveren. |
+| `MitigationsBlocked` | Viser de avbøtende tiltakene som er blokkert for serveren. |
+
+</details>
+
+EM-Service krever en utgående forbindelse til Office Config Service (OCS). Hvis serveren drives uten internettilgang, kan den ikke hente avbøtende tiltak.
+
+### Reduser tilgjengeligheten fra internett
+
+Microsoft anbefaler å ikke gjøre OWA og SharePoint direkte tilgjengelige fra internett, men publisere dem via en støttet reverse proxy med pre-authentication. For de enkelte produktene nevner lysbildene følgende herdetiltak:
+
+| Produkt | Tiltak |
+|---|---|
+| Exchange | Extended Protection, Download Domains, TLS-konfigurasjon |
+| SharePoint | Administrasjon med minimale rettigheter, AMSI-integrasjon, TLS og sertifikatvedlikehold |
+| Skype for Business | Rollebasert tilgang, TLS og Mutual TLS, sertifikatvedlikehold |
+
+### AMSI og Defender Antivirus
+
+Exchange og SharePoint sender HTTP-forespørsler via AMSI (Antimalware Scan Interface) til den installerte antivirusløsningen. Microsoft anbefaler å verifisere AMSI-kontrollen av Request Body for begge produktene og holde motoren og signaturene for Defender Antivirus oppdatert. Ifølge Microsoft gir avbøtende tiltak og AMSI tid; de erstatter ikke installasjon av sikkerhetsoppdateringer.
+
+### Planlegg migrering
+
+For arbeidsbelastninger som kan migreres, nevner Microsoft Mail Migration Advisor for Exchange og en skanning for SharePoint som første trinn. Berettigede kunder får støtte fra FastTrack til planlegging og gjennomføring. Etter migreringen skal de gamle serverne tas ut av drift og tilhørende tilganger fjernes.
+
+## Vurdering
+
+Det nye er først og fremst de automatiske sikkerhetsoppdateringene. Tidligere lå installasjonen fullt ut hos driftsansvarlig. Hvis Microsoft fremover installerer oppdateringer automatisk så snart en driftsansvarlig venter for lenge, flyttes kontrollen over tidspunktet. Dette er relevant for miljøer med avhengigheter til tredjepartsprodukter (krypteringsgatewayer, arkivløsninger, transportagenter), fordi oppdateringer tidligere gjentatte ganger har hatt bivirkninger. Avklar derfor, så snart dokumentasjonen foreligger, hvordan den automatiske installasjonen kan styres eller utsettes, og hva som klassifiserer en installasjon som «connected».
+
+Uavhengig av dette gjelder anbefalingene fra økten fortsatt, og de forutsetter ingen ny funksjon: bruk bare støttede versjoner, installer sikkerhetsoppdateringer innen få dager, og ikke gjør servere direkte tilgjengelige fra internett.
+
+## Kilder
+
+1.  [Microsoft Ignite 2026, økt BRK215: Your On-prem estate: Act now. Reduce risk.](https://ignite.microsoft.com/en-US/sessions/1787856605632001EFai-1791588269349001CPgM): Øktside med opptak, lysbilder og transkripsjon; grunnlag for tidspunktene og anbefalingene i denne artikkelen.
+
+2.  [Microsoft Learn: Exchange Emergency Mitigation Service](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): Funksjon, forutsetninger og konfigurasjon av dagens EM-Service.
+
+3.  [Microsoft Learn: Configure Windows Extended Protection in Exchange Server](https://learn.microsoft.com/en-us/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-extended-protection): Forutsetninger og konfigurasjon av Extended Protection.
+
+4.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): Dokumentasjon og nedlasting av skriptet, inkludert alle parametere.
+
+5.  [Microsoft Security Blog: Disrupting active exploitation of on-premises SharePoint vulnerabilities](https://www.microsoft.com/en-us/security/blog/2025/07/22/disrupting-active-exploitation-of-on-premises-sharepoint-vulnerabilities/): Analyse fra juli 2025 om Linen Typhoon og Violet Typhoon.
+
+6.  [Anthropic: Disrupting the first reported AI-orchestrated cyber espionage campaign](https://www.anthropic.com/news/disrupting-AI-espionage): Rapport om operasjon GTG-1002, som lysbildene viser til.
 
 ----
 
