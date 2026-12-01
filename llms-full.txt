@@ -45440,19 +45440,19 @@ The Home Assistant integration `Midea Smart AC` explicitly describes its archite
 In simplified terms, the process looks like this:
 
 ```text
-Einrichtung:
+Setup:
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Sign-in to a Midea cloud
+    ├── Retrieval of device ID, token and key
+    └── Local storage of the credentials
 
-Normalbetrieb:
+Normal operation:
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Local TCP connection to the PortaSplit
 ```
 
 For manually configured V3 devices, `Midea Smart AC` requires the device ID, IP address, port, token, and key. The documented default port is `6444/TCP`; the token and key are specified as 128 and 64 hexadecimal characters, respectively. These details are provided in the [manual configuration documentation](https://github.com/mill1000/midea-ac-py#manual-configuration).
@@ -69611,19 +69611,19 @@ L’intégration Home Assistant `Midea Smart AC` décrit explicitement son archi
 De manière simplifiée, le processus est le suivant :
 
 ```text
-Einrichtung:
+Configuration :
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Connexion à un cloud Midea
+    ├── Récupération de l’identifiant de l’appareil, du jeton et de la clé
+    └── Enregistrement local des identifiants
 
-Normalbetrieb:
+Fonctionnement normal :
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Connexion TCP locale à la PortaSplit
 ```
 
 Pour les appareils V3 configurés manuellement, `Midea Smart AC` exige l’identifiant de l’appareil, l’adresse IP, le port, le jeton et la clé. Le port standard documenté est `6444/TCP`; le jeton et la clé sont indiqués comme comportant respectivement 128 et 64 caractères hexadécimaux. Ces informations figurent dans la [documentation de configuration manuelle](https://github.com/mill1000/midea-ac-py#manual-configuration).
@@ -93781,19 +93781,19 @@ L'integrazione Home Assistant `Midea Smart AC` descrive esplicitamente la propri
 In forma semplificata, il flusso è il seguente:
 
 ```text
-Einrichtung:
+Configurazione:
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Accesso a un cloud Midea
+    ├── Recupero di ID dispositivo, token e key
+    └── Salvataggio locale delle credenziali
 
-Normalbetrieb:
+Funzionamento normale:
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Connessione TCP locale alla PortaSplit
 ```
 
 Per i dispositivi V3 configurati manualmente, `Midea Smart AC` richiede ID dispositivo, indirizzo IP, porta, token e key. La porta standard documentata è `6444/TCP`; token e key sono indicati rispettivamente come 128 e 64 caratteri esadecimali. Queste informazioni sono riportate nella [documentazione sulla configurazione manuale](https://github.com/mill1000/midea-ac-py#manual-configuration).
@@ -117951,19 +117951,19 @@ La integración de Home Assistant `Midea Smart AC` describe explícitamente su a
 De forma simplificada, el proceso es el siguiente:
 
 ```text
-Einrichtung:
+Configuración:
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Inicio de sesión en una nube de Midea
+    ├── Obtención del ID del dispositivo, el token y la clave
+    └── Almacenamiento local de las credenciales
 
-Normalbetrieb:
+Funcionamiento normal:
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Conexión TCP local con la PortaSplit
 ```
 
 Para los dispositivos V3 configurados manualmente, `Midea Smart AC` requiere el ID del dispositivo, la dirección IP, el puerto, el token y la clave. El puerto estándar documentado es `6444/TCP`; el token y la clave se indican como 128 y 64 caracteres hexadecimales, respectivamente. Estos datos figuran en la [documentación de configuración manual](https://github.com/mill1000/midea-ac-py#manual-configuration).
@@ -142118,19 +142118,19 @@ Home Assistant-integrationen `Midea Smart AC` beskriver uttryckligen sin arkitek
 Förenklat ser flödet ut så här:
 
 ```text
-Einrichtung:
+Konfiguration:
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Inloggning i ett Midea-moln
+    ├── Hämtning av enhets-ID, token och key
+    └── Lokal lagring av inloggningsuppgifterna
 
-Normalbetrieb:
+Normal drift:
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Lokal TCP-anslutning till PortaSplit
 ```
 
 För manuellt konfigurerade V3-enheter kräver `Midea Smart AC` enhets-ID, IP-adress, port, token och key. Den dokumenterade standardporten är `6444/TCP`; token och key anges som 128 respektive 64 hexadecimala tecken. Dessa uppgifter finns i [dokumentationen för manuell konfiguration](https://github.com/mill1000/midea-ac-py#manual-configuration).
@@ -166289,19 +166289,19 @@ Home Assistant-integrasjonen `Midea Smart AC` beskriver arkitekturen uttrykkelig
 Forenklet ser forløpet slik ut:
 
 ```text
-Einrichtung:
+Oppsett:
 
 Home Assistant
     │
-    ├── Anmeldung an einer Midea-Cloud
-    ├── Abruf von Geräte-ID, Token und Key
-    └── lokale Speicherung der Zugangsdaten
+    ├── Innlogging i en Midea-sky
+    ├── Henting av enhets-ID, token og nøkkel
+    └── Lokal lagring av påloggingsdataene
 
-Normalbetrieb:
+Normal drift:
 
 Home Assistant
     │
-    └── lokale TCP-Verbindung zur PortaSplit
+    └── Lokal TCP-tilkobling til PortaSplit
 ```
 
 For manuelt konfigurerte V3-enheter krever `Midea Smart AC` enhets-ID, IP-adresse, port, token og nøkkel. Den dokumenterte standardporten er `6444/TCP`; token og nøkkel oppgis med henholdsvis 128 og 64 heksadesimale tegn. Denne informasjonen finnes i [dokumentasjonen for manuell konfigurasjon](https://github.com/mill1000/midea-ac-py#manual-configuration).
