@@ -17,7 +17,7 @@ translationId: "article-91dab903d58c6173"
 url: "https://rafaelpfister.ch/blog/git-kernel-org-erklaert"
 ---
 
-[git.kernel.org](https://git.kernel.org/) ist der Git-Server von kernel.org. Hier liegen der Hauptentwicklungszweig von Linus Torvalds, die Stable-Kernel, linux-next, Hunderte Subsystem- und Entwicklerbäume sowie Werkzeuge wie `git` selbst, `e2fsprogs` oder die Linux-Manpages. Die Weboberfläche ist eine angepasste Version von [cgit](https://git.zx2c4.com/cgit/about/) (im Seitenfuss als `cgit 1.3.1-korg` ausgewiesen). Sie ist rein lesend: Es gibt keine Konten, keine Issues und keine Pull Requests. Die Kernel-Entwicklung läuft über Mailinglisten, deren Archiv unter [lore.kernel.org](https://lore.kernel.org/) liegt; git.kernel.org zeigt das Ergebnis, also die Commits, die Maintainer in ihre Bäume übernommen haben.
+[git.kernel.org](https://git.kernel.org/) ist der Git-Server von kernel.org. Hier liegen der Hauptentwicklungs-Branch von Linus Torvalds, die Stable-Kernel, linux-next, Hunderte Subsystem- und Entwicklerbäume sowie Werkzeuge wie `git` selbst, `e2fsprogs` oder die Linux-Manpages. Die Weboberfläche ist eine angepasste Version von [cgit](https://git.zx2c4.com/cgit/about/) (im Seitenfuss als `cgit 1.3.1-korg` ausgewiesen). Sie ist rein lesend: Es gibt keine Konten, keine Issues und keine Pull Requests. Die Kernel-Entwicklung läuft über Mailinglisten, deren Archiv unter [lore.kernel.org](https://lore.kernel.org/) liegt; git.kernel.org zeigt das Ergebnis, also die Commits, die Maintainer in ihre Bäume übernommen haben.
 
 Typische Anlässe für einen Besuch sind ein CVE-Eintrag, der auf einen Kernel-Commit verweist, die Frage, ob ein bestimmter Fix in einer Kernel-Version enthalten ist, oder das Nachlesen einer einzelnen Quelldatei, ohne das ganze Repository zu klonen.
 
@@ -64,11 +64,11 @@ https://git.kernel.org/pub/scm/linux/kernel/git/<konto>/<repository>.git/
 
 | Baum | Pfad | Zweck |
 |---|---|---|
-| Mainline | `torvalds/linux.git` | Entwicklungszweig von Linus Torvalds; hier entstehen die Releases `v7.3`, `v7.4-rc1` usw. |
+| Mainline | `torvalds/linux.git` | Entwicklungs-Branch von Linus Torvalds; hier entstehen die Releases `v7.3`, `v7.4-rc1` usw. |
 | Stable | `stable/linux.git` | gepflegte Versionen mit Fixes (`v7.3.1`, `v7.3.2` …) und die Longterm-Kernel; ein Branch pro Versionsreihe, z. B. `linux-7.3.y` |
 | linux-next | `next/linux-next.git` | täglich zusammengeführter Stand aller Subsystem-Bäume für das nächste Merge-Window |
 
-Ein Fix durchläuft diese Bäume in der Regel in dieser Reihenfolge: Er landet zuerst im Baum des zuständigen Subsystems, erscheint in linux-next, wird im Merge-Window per Pull-Request-Mail von Linus Torvalds in die Mainline übernommen und danach in die Stable-Zweige zurückportiert. Welcher Subsystem-Baum zuständig ist, steht in der Datei `MAINTAINERS` im Kernel-Quellcode (Zeilen mit `T: git …`).
+Ein Fix durchläuft diese Bäume in der Regel in dieser Reihenfolge: Er landet zuerst im Baum des zuständigen Subsystems, erscheint in linux-next, wird im Merge-Window per Pull-Request-Mail von Linus Torvalds in die Mainline übernommen und danach in die Stable-Branches zurückportiert. Welcher Subsystem-Baum zuständig ist, steht in der Datei `MAINTAINERS` im Kernel-Quellcode (Zeilen mit `T: git …`).
 
 ## Die Ansichten eines Repositorys
 
@@ -140,7 +140,7 @@ Seit das Kernel-Projekt selbst CVE-Nummern vergibt, verweisen die Einträge in d
 | `https://git.kernel.org/stable/c/<sha>` | Commit im Stable-Baum `stable/linux.git` |
 | `https://git.kernel.org/linus/<sha>` | Commit in der Mainline `torvalds/linux.git` |
 
-Ein CVE-Eintrag nennt in der Regel mehrere solcher Links: einen pro Stable-Zweig, in den der Fix zurückportiert wurde, und einen für die Mainline. Die Hashes unterscheiden sich, weil jeder Rückport ein eigener Commit ist. Die Commit-Nachricht des Rückports nennt den Hash des Originals in der Mainline, entweder als Zeile `commit <sha> upstream.` oder als `[ Upstream commit <sha> ]`.
+Ein CVE-Eintrag nennt in der Regel mehrere solcher Links: einen pro Stable-Branch, in den der Fix zurückportiert wurde, und einen für die Mainline. Die Hashes unterscheiden sich, weil jeder Rückport ein eigener Commit ist. Die Commit-Nachricht des Rückports nennt den Hash des Originals in der Mainline, entweder als Zeile `commit <sha> upstream.` oder als `[ Upstream commit <sha> ]`.
 
 ## Prüfen, ob ein Fix in einer Version enthalten ist
 

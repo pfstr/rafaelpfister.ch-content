@@ -28,7 +28,7 @@ Der Hotfix behebt zwei Punkte in der RuleEngine. Erstens verhinderte ein undefin
 
 Wer 15.0.6 bereits installiert hat oder das Update plant, sollte direkt auf 15.0.6.1 gehen.
 
-Die HIN-Appliances haben den Hotfix offenbar ebenfalls erhalten: Ein HIN Mailgateway mit installierter Version 15.0.6-RC-42-g278c81f84 meldet inzwischen 15.0.6-RC-88-g916e513cc als nächste Version im 15.0-Zweig. Die RC-Bezeichnungen der HIN-Firmware lassen sich nicht direkt einem SEPPmail-Release zuordnen, der Zeitpunkt des Angebots spricht aber für den Hotfix.
+Die HIN-Appliances haben den Hotfix offenbar ebenfalls erhalten: Ein HIN Mailgateway mit installierter Version 15.0.6-RC-42-g278c81f84 meldet inzwischen 15.0.6-RC-88-g916e513cc als nächste Version im 15.0-Branch. Die RC-Bezeichnungen der HIN-Firmware lassen sich nicht direkt einem SEPPmail-Release zuordnen, der Zeitpunkt des Angebots spricht aber für den Hotfix.
 
 ## Sicherheitskorrekturen in 15.0.6
 

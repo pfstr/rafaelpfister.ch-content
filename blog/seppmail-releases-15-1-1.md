@@ -80,7 +80,7 @@ Einen Abschnitt zu Known Issues enthalten die Release Notes für 15.1.1 nicht.
 
 ## Empfohlenes Vorgehen
 
-Zielversion ist 15.1.1, da alle fünf neuen CVEs Versionen vor 15.1.1 betreffen und zwei davon über eingehende Nachrichten ausnutzbar sind. Laut Revision History ermöglicht 15.0.7 das Update auf 15.1; Systeme im 15.0-Zweig aktualisieren Sie deshalb zuerst auf 15.0.7 und anschliessend auf 15.1.1. Erstellen Sie vor dem Update ein Backup und bei virtuellen Appliances zusätzlich einen Snapshot, wie es die Herstellerdokumentation empfiehlt. Angaben zur Update-Reihenfolge im Cluster oder zu einer Mindestversion für 15.1.1 enthalten die Release Notes nicht (Stand 3. November 2026).
+Zielversion ist 15.1.1, da alle fünf neuen CVEs Versionen vor 15.1.1 betreffen und zwei davon über eingehende Nachrichten ausnutzbar sind. Laut Revision History ermöglicht 15.0.7 das Update auf 15.1; Systeme im 15.0-Branch aktualisieren Sie deshalb zuerst auf 15.0.7 und anschliessend auf 15.1.1. Erstellen Sie vor dem Update ein Backup und bei virtuellen Appliances zusätzlich einen Snapshot, wie es die Herstellerdokumentation empfiehlt. Angaben zur Update-Reihenfolge im Cluster oder zu einer Mindestversion für 15.1.1 enthalten die Release Notes nicht (Stand 3. November 2026).
 
 ## Quellen
 
@@ -92,4 +92,4 @@ Zielversion ist 15.1.1, da alle fünf neuen CVEs Versionen vor 15.1.1 betreffen 
 
 4.  [CVE.org: CVE-2026-114424](https://www.cve.org/CVERecord?id=CVE-2026-114424): Zum Stand 3. November 2026 noch nicht veröffentlicht.
 
-5.  [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Korrekturen und neuer Feature-Zweig](/blog/seppmail-releases-15-1-0-1): Vorheriger Release-Stand mit den Korrekturen aus 15.1.0 und dem Update-Pfad über 15.0.7.
+5.  [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Korrekturen und neuer Feature-Branch](/blog/seppmail-releases-15-1-0-1): Vorheriger Release-Stand mit den Korrekturen aus 15.1.0 und dem Update-Pfad über 15.0.7.

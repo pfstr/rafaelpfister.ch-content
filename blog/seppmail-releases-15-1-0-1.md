@@ -1,7 +1,7 @@
 ---
-title: "SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Korrekturen und neuer Feature-Zweig"
+title: "SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Korrekturen und neuer Feature-Branch"
 navTitle: "SEPPmail 15.1.0.1"
-description: "SEPPmail 15.0.7 schliesst eine Command Injection (CVE-2026-84830) und eine MFA-Umgehung (CVE-2026-84831) und ist das letzte Release im 15.0-Zweig. 15.1.0 und der Hotfix 15.1.0.1 bringen neue Admin- und Überwachungsfunktionen sowie zwei weitere Sicherheitskorrekturen, darunter eine mit CVSS 9.9."
+description: "SEPPmail 15.0.7 schliesst eine Command Injection (CVE-2026-84830) und eine MFA-Umgehung (CVE-2026-84831) und ist das letzte Release im 15.0-Branch. 15.1.0 und der Hotfix 15.1.0.1 bringen neue Admin- und Überwachungsfunktionen sowie zwei weitere Sicherheitskorrekturen, darunter eine mit CVSS 9.9."
 date: "2026-10-26"
 kategorie: "SEPPmail"
 timeToRead: "6 Min. Lesezeit"
@@ -18,15 +18,15 @@ translationId: article-33610202fa8d9241
 url: https://rafaelpfister.ch/blog/seppmail-releases-15-1-0-1
 ---
 
-# SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Korrekturen und neuer Feature-Zweig
+# SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Korrekturen und neuer Feature-Branch
 
-SEPPmail hat am 2. September 2026 das Patch-Release 15.0.7 veröffentlicht, am 28. September 2026 das Feature-Release 15.1.0 und am 29. September 2026 den Hotfix 15.1.0.1. Das Patch-Release schliesst mehrere Schwachstellen mit CVSS-Werten zwischen 7.7 und 8.6, aktualisiert OpenSSL und ist laut Hersteller das letzte Release im 15.0-Zweig, das zugleich das Update auf 15.1 ermöglicht. 15.1.0 bringt neue Funktionen für Administration, Überwachung, REST-API und Webmail sowie zwei weitere Sicherheitskorrekturen, eine davon mit CVSS 9.9. Die Releases richten sich an alle Betreiber von SEPPmail-Appliances, auch an Appliances, die als HIN Mailgateway laufen, da diese auf der SEPPmail-Firmware basieren. Der vorherige Stand ist im Artikel zu [SEPPmail 15.0.6 und 15.0.6.1](/blog/seppmail-releases-15-0-6-und-15-0-6-1) beschrieben.
+SEPPmail hat am 2. September 2026 das Patch-Release 15.0.7 veröffentlicht, am 28. September 2026 das Feature-Release 15.1.0 und am 29. September 2026 den Hotfix 15.1.0.1. Das Patch-Release schliesst mehrere Schwachstellen mit CVSS-Werten zwischen 7.7 und 8.6, aktualisiert OpenSSL und ist laut Hersteller das letzte Release im 15.0-Branch, das zugleich das Update auf 15.1 ermöglicht. 15.1.0 bringt neue Funktionen für Administration, Überwachung, REST-API und Webmail sowie zwei weitere Sicherheitskorrekturen, eine davon mit CVSS 9.9. Die Releases richten sich an alle Betreiber von SEPPmail-Appliances, auch an Appliances, die als HIN Mailgateway laufen, da diese auf der SEPPmail-Firmware basieren. Der vorherige Stand ist im Artikel zu [SEPPmail 15.0.6 und 15.0.6.1](/blog/seppmail-releases-15-0-6-und-15-0-6-1) beschrieben.
 
 ## Die Versionen im Überblick
 
 | Version | Datum | Art | Kernpunkte |
 |---|---|---|---|
-| 15.0.7 | 02.09.2026 | Patch-Release | CVE-2026-84830 (CVSS 8.6), CVE-2026-84831 (CVSS 7.7), OpenSSL 3.0.22, letztes Release im 15.0-Zweig |
+| 15.0.7 | 02.09.2026 | Patch-Release | CVE-2026-84830 (CVSS 8.6), CVE-2026-84831 (CVSS 7.7), OpenSSL 3.0.22, letztes Release im 15.0-Branch |
 | 15.1.0 | 28.09.2026 | Feature-Release | Root-CA-Zugriff per REST-API (CVSS 9.9), Stored XSS im Log-Viewer (CVSS 7.1), REST-API-Auditing, neue Benachrichtigungen, OpenSSL 3.5.8 |
 | 15.1.0.1 | 29.09.2026 | Hotfix | interner Serverfehler beim Bearbeiten einer GINA-Domain |
 
@@ -81,7 +81,7 @@ Der Hotfix vom 29. September 2026 behebt einen internen Serverfehler auf der Sei
 
 ## Empfohlenes Vorgehen
 
-Zielversion ist 15.1.0.1. Laut Revision History ist 15.0.7 das Release, das das Update auf 15.1 ermöglicht; Systeme auf 15.0.6.1 oder älter aktualisieren Sie deshalb zuerst auf 15.0.7 und anschliessend auf 15.1.0.1. Wer vorerst im 15.0-Zweig bleibt, sollte mindestens 15.0.7 installieren, da dort CVE-2026-84830 und CVE-2026-84831 behoben sind; die Root-CA-Korrektur und die XSS-Korrektur aus 15.1.0 sind in den Release Notes nur für 15.1 aufgeführt. Erstellen Sie vor jedem Update ein Backup und bei virtuellen Appliances zusätzlich einen Snapshot, wie es die Herstellerdokumentation empfiehlt. Angaben zu Known Issues, Supportende des 15.0-Zweigs oder zur Update-Reihenfolge im Cluster enthalten die Release Notes für diese Versionen nicht (Stand 26. Oktober 2026).
+Zielversion ist 15.1.0.1. Laut Revision History ist 15.0.7 das Release, das das Update auf 15.1 ermöglicht; Systeme auf 15.0.6.1 oder älter aktualisieren Sie deshalb zuerst auf 15.0.7 und anschliessend auf 15.1.0.1. Wer vorerst im 15.0-Branch bleibt, sollte mindestens 15.0.7 installieren, da dort CVE-2026-84830 und CVE-2026-84831 behoben sind; die Root-CA-Korrektur und die XSS-Korrektur aus 15.1.0 sind in den Release Notes nur für 15.1 aufgeführt. Erstellen Sie vor jedem Update ein Backup und bei virtuellen Appliances zusätzlich einen Snapshot, wie es die Herstellerdokumentation empfiehlt. Angaben zu Known Issues, Supportende des 15.0-Branches oder zur Update-Reihenfolge im Cluster enthalten die Release Notes für diese Versionen nicht (Stand 26. Oktober 2026).
 
 ## Quellen
 

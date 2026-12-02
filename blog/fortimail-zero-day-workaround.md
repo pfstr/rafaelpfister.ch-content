@@ -98,14 +98,14 @@ Alle Zeiten in mitteleuropäischer Sommerzeit (MESZ). Wo keine Uhrzeit angegeben
 
 ## Betroffene Versionen
 
-| Zweig | Betroffen | Lösung laut Advisory |
+| Branch | Betroffen | Lösung laut Advisory |
 |---|---|---|
 | FortiMail 8.0 | 8.0.0 bis 8.0.1 | Update auf 8.0.2 oder neuer |
 | FortiMail 7.6 | 7.6.0 bis 7.6.6 | Update auf 7.6.7 oder neuer |
 | FortiMail 7.4 | 7.4.0 bis 7.4.8 | Update auf 7.4.9 oder neuer |
-| FortiMail 7.2 | 7.2.0 bis 7.2.9 | kein Fix im Zweig 7.2; Wechsel auf 7.4 oder neuer |
+| FortiMail 7.2 | 7.2.0 bis 7.2.9 | kein Fix im Branch 7.2; Wechsel auf 7.4 oder neuer |
 
-Für den Zweig 7.2 erscheint kein Update; diese Systeme müssen auf 7.4 oder neuer wechseln. Den Upgrade-Pfad zur Fixversion entnehmen Sie den Release Notes des jeweiligen Zweigs. Bis das Update eingespielt ist, bleibt der Workaround nötig.
+Für den Branch 7.2 erscheint kein Update; diese Systeme müssen auf 7.4 oder neuer wechseln. Den Upgrade-Pfad zur Fixversion entnehmen Sie den Release Notes des jeweiligen Branches. Bis das Update eingespielt ist, bleibt der Workaround nötig.
 
 Die aktuelle Version zeigt die CLI mit:
 

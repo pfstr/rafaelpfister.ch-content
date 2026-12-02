@@ -39,7 +39,7 @@ Ob das HIN Mailgateway die LDAP-Anmeldung ebenfalls erhalten hat, teste ich noch
 
 Vor der Einrichtung sollten drei Dinge bereitstehen:
 
-- **Firmware 15.0.7 oder neuer:** Das Feature kommt mit 15.0.6. Seit dem 2. September 2026 ist das Patch-Release 15.0.7 verfügbar, das unter anderem eine Umgehung der MFA-Pflicht (SEC-100) und eine Command Injection in der Konfigurationsverarbeitung (CVE-2026-84830) behebt. Mindestens diesen Stand sollte die Appliance haben; der Feature-Zweig 15.1 (aktuell Hotfix 15.1.0.1 vom 29. September 2026) enthält die Funktion ebenfalls.
+- **Firmware 15.0.7 oder neuer:** Das Feature kommt mit 15.0.6. Seit dem 2. September 2026 ist das Patch-Release 15.0.7 verfügbar, das unter anderem eine Umgehung der MFA-Pflicht (SEC-100) und eine Command Injection in der Konfigurationsverarbeitung (CVE-2026-84830) behebt. Mindestens diesen Stand sollte die Appliance haben; der Feature-Branch 15.1 (aktuell Hotfix 15.1.0.1 vom 29. September 2026) enthält die Funktion ebenfalls.
 - **Ein LDAP-fähiges Verzeichnis:** Ein Active Directory, OpenLDAP oder Vergleichbares. Liegen die Benutzer nur in Entra ID, das selbst kein LDAP spricht, schlägt [Microsoft Entra Domain Services](/blog/microsoft-entra-domain-services-ldap-kerberos) die Brücke.
 - **Ein Bind-Konto im Verzeichnis:** Ein dediziertes, unprivilegiertes Servicekonto mit Lesezugriff, mit dem die Appliance die LDAP-Suche ausführt. Kein Domänen-Administrator.
 - **Eine AD-Gruppe für die Gateway-Administratoren:** Zum Beispiel eine Sicherheitsgruppe SEPPmail-Admins, die später auf die lokale Gruppe admin gemappt wird. Die Mitgliedschaft in dieser Gruppe entscheidet dann über den administrativen Vollzugriff.
@@ -116,7 +116,7 @@ Die LDAP-Authentifizierung für die Admin-GUI schliesst eine Lücke, die bei der
 
 ## Änderungsverlauf
 
-- **25. Oktober 2026:** Empfohlener Mindeststand von 15.0.6.1 auf 15.0.7 angehoben, das eine Umgehung der MFA-Pflicht (SEC-100) und CVE-2026-84830 behebt. Ergänzt: Der Feature-Zweig 15.1 (aktuell 15.1.0.1) enthält die Funktion ebenfalls.
+- **25. Oktober 2026:** Empfohlener Mindeststand von 15.0.6.1 auf 15.0.7 angehoben, das eine Umgehung der MFA-Pflicht (SEC-100) und CVE-2026-84830 behebt. Ergänzt: Der Feature-Branch 15.1 (aktuell 15.1.0.1) enthält die Funktion ebenfalls.
 
 ## Quellen
 

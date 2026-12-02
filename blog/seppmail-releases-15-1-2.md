@@ -90,7 +90,7 @@ Einen Abschnitt zu Known Issues enthalten die Release Notes für 15.1.2 nicht.
 
 ## Empfohlenes Vorgehen
 
-Zielversion ist 15.1.2, da alle elf CVEs Versionen vor 15.1.2 betreffen und mehrere davon ohne Anmeldung an GINA oder über eingehende Nachrichten auslösbar sind. Systeme im 15.0-Zweig aktualisieren Sie wie im Artikel zu 15.1.1 beschrieben zuerst auf 15.0.7, das laut Revision History das Update auf 15.1 ermöglicht. Erstellen Sie vor dem Update ein Backup und bei virtuellen Appliances zusätzlich einen Snapshot, wie es die Herstellerdokumentation empfiehlt. Testen Sie danach REST-API-Integrationen mit Administratorkonten und den LFT-Versand. Angaben zur Update-Reihenfolge im Cluster oder zu einer Mindestversion für 15.1.2 enthalten die Release Notes nicht (Stand 25. November 2026).
+Zielversion ist 15.1.2, da alle elf CVEs Versionen vor 15.1.2 betreffen und mehrere davon ohne Anmeldung an GINA oder über eingehende Nachrichten auslösbar sind. Systeme im 15.0-Branch aktualisieren Sie wie im Artikel zu 15.1.1 beschrieben zuerst auf 15.0.7, das laut Revision History das Update auf 15.1 ermöglicht. Erstellen Sie vor dem Update ein Backup und bei virtuellen Appliances zusätzlich einen Snapshot, wie es die Herstellerdokumentation empfiehlt. Testen Sie danach REST-API-Integrationen mit Administratorkonten und den LFT-Versand. Angaben zur Update-Reihenfolge im Cluster oder zu einer Mindestversion für 15.1.2 enthalten die Release Notes nicht (Stand 25. November 2026).
 
 ## Quellen
 

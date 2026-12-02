@@ -40,7 +40,7 @@ MPTCP entstand an Universitäten und kam über Apple in grossem Massstab in Betr
 
 | Zeitpunkt | Ereignis |
 |---|---|
-| ab etwa 2009 | Forschende der Université catholique de Louvain (UCLouvain) entwickeln die erste Linux-Implementierung als eigenen Kernel-Zweig (multipath-tcp.org). |
+| ab etwa 2009 | Forschende der Université catholique de Louvain (UCLouvain) entwickeln die erste Linux-Implementierung als eigenen Kernel-Branch (multipath-tcp.org). |
 | März 2011 | RFC 6182 beschreibt die Architektur von Multipath TCP (Informational). |
 | Januar 2013 | RFC 6824 spezifiziert MPTCP Version 0 als experimentelles Protokoll. |
 | September 2013 | iOS 7 erscheint mit MPTCP, der erste kommerzielle Einsatz in grossem Umfang. Apple nutzt MPTCP unter anderem für Siri. |
@@ -53,7 +53,7 @@ MPTCP entstand an Universitäten und kam über Apple in grossem Massstab in Betr
 | Februar 2025 | Go 1.24 schaltet MPTCP für Listener standardmässig ein (`ListenConfig`), Dialer bleiben bei TCP. |
 | Oktober 2026 | CVE-2026-98432: Use-after-free im IPv4-TCP-Code; der gezeigte Root-Exploit braucht einen MPTCP-Listener. |
 
-Der Out-of-Tree-Zweig der UCLouvain unterstützte Version 0 und 1. Der offizielle Kernel kennt nur Version 1; das Projekt empfiehlt heute ausschliesslich diese Implementierung.
+Der Out-of-Tree-Branch der UCLouvain unterstützte Version 0 und 1. Der offizielle Kernel kennt nur Version 1; das Projekt empfiehlt heute ausschliesslich diese Implementierung.
 
 ## Warum MPTCP auf vielen Servern aktiv ist
 
