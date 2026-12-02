@@ -48,7 +48,7 @@ Für den Betrieb sind folgende Punkte aus dem PR relevant:
 
 Planen Sie das Update deshalb so, dass Hosts und Controller zeitnah auf 1.5.1 wechseln, und vermeiden Sie ein Zurücksetzen auf 1.5.0.
 
-## Weitere sicherheitsrelevante Korrekturen
+## Weitere sicherheitsrelevante Fixes
 
 - **Download-Pfade (PR #16601):** Downloads lehnen unsichere Dateinamen und Pfade ab, die aus dem gewählten Zielverzeichnis herausführen oder über symbolische Links laufen. Entfernte Dateilisten werden vor dem Download geprüft, das Überschreiben bestehender Dateien und das Fortsetzen abgebrochener Downloads erfordern eine Bestätigung.
 - **Windows-Installer (PR #16554, #16562):** Die Skripte für die Installer-Übergabe mit erhöhten Rechten liegen nicht mehr in `System32`, sondern in einem Verzeichnis unter Windows Temp mit eingeschränkter DACL (Administrators und SYSTEM). Der Dienst wird über die native Service Control gesteuert. Anlass war unter anderem, dass Bitdefender das temporäre Batch-Skript blockierte (Issue #16557).

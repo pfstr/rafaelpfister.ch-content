@@ -1,5 +1,5 @@
 ---
-title: "OpenSSL 3.5.10, 4.0.4 und 4.1.1: 16 Sicherheitskorrekturen in drei Branches"
+title: "OpenSSL 3.5.10, 4.0.4 und 4.1.1: 16 Sicherheits-Fixes in drei Branches"
 navTitle: "OpenSSL 4.1.1"
 description: "OpenSSL 4.1.1, 4.0.4 und das LTS-Release 3.5.10 sind am 1. Dezember 2026 erschienen und beheben bis zu 16 CVEs, vor allem in QUIC, ECH, AES-GCM-SIV und der Zertifikatsprüfung. Betreiber und Paketverantwortliche sollten auf die neue Version ihres Branches aktualisieren; 3.6 ist nicht mehr unter den unterstützten Versionen aufgeführt."
 date: "2026-12-01"
@@ -17,7 +17,7 @@ translationId: article-4025ee079d05a9ce
 url: https://rafaelpfister.ch/blog/openssl-4-1-1
 ---
 
-# OpenSSL 3.5.10, 4.0.4 und 4.1.1: 16 Sicherheitskorrekturen in drei Branches
+# OpenSSL 3.5.10, 4.0.4 und 4.1.1: 16 Sicherheits-Fixes in drei Branches
 
 Das OpenSSL-Projekt hat am 1. Dezember 2026 die Versionen 4.1.1, 4.0.4 und 3.5.10 veröffentlicht. Es sind reine Patch-Releases: 4.1.1 und 4.0.4 beheben je 16 CVEs, 3.5.10 behebt 13. Drei Lücken in 4.1.1 und 4.0.4 betreffen Encrypted Client Hello (ECH) und die ASN.1-Kodierung, die übrigen QUIC, AES-GCM-SIV, AES-SIV, DANE, CMS und die CRL-Prüfung. Die schwerste behobene Lücke stuft das Projekt bei 4.1.1 und 4.0.4 als „Moderate“ ein, bei 3.5.10 als „Low“. 4.1.1 behebt zusätzlich zwei bekannte DTLS-1.3-Probleme aus 4.1.0. Die Releases richten sich an alle, die OpenSSL selbst bauen oder mit Anwendungen ausliefern, und an Betreiber von Systemen und Appliances, deren Hersteller OpenSSL einbinden; bei Mail-Gateways wie SEPPmail erscheinen die neuen Versionen erst mit einem Firmware-Update des Herstellers (siehe etwa [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1](/blog/seppmail-releases-15-1-0-1), wo OpenSSL 3.5.8 eingeführt wurde).
 
@@ -27,11 +27,11 @@ Das OpenSSL-Projekt hat am 1. Dezember 2026 die Versionen 4.1.1, 4.0.4 und 3.5.1
 |---|---|---|---|
 | 3.5.10 | 01.12.2026 | Patch-Release (LTS) | 13 CVEs, schwerste Einstufung „Low“, Support bis 08.04.2030 |
 | 4.0.4 | 01.12.2026 | Patch-Release | 16 CVEs inklusive ECH und ASN.1, schwerste Einstufung „Moderate“, Support bis 14.05.2027 |
-| 4.1.1 | 01.12.2026 | Patch-Release | wie 4.0.4, dazu zwei DTLS-1.3-Korrekturen (Known Issues aus 4.1.0), Support bis 23.11.2027 |
+| 4.1.1 | 01.12.2026 | Patch-Release | wie 4.0.4, dazu zwei DTLS-1.3-Fixes (Known Issues aus 4.1.0), Support bis 23.11.2027 |
 
-## Vorab angekündigte Sicherheitskorrekturen
+## Vorab angekündigte Sicherheits-Fixes
 
-Zwölf der Lücken hat OpenSSL bereits vor dem Release in drei Advisories veröffentlicht (10., 17. und 24. November 2026) und dabei angekündigt, dass die Releases mit den Korrekturen am 1. Dezember 2026 folgen. Bis dahin standen die Fixes nur im Git-Repository. Alle zwölf sind als „Low“ eingestuft und betreffen jeweils die Branches 4.1, 4.0 und 3.5. Bei allen liegt der betroffene Code laut Advisory ausserhalb der FIPS-Modulgrenze; die FIPS-Module sind nicht betroffen.
+Zwölf der Lücken hat OpenSSL bereits vor dem Release in drei Advisories veröffentlicht (10., 17. und 24. November 2026) und dabei angekündigt, dass die Releases mit den Fixes am 1. Dezember 2026 folgen. Bis dahin standen die Fixes nur im Git-Repository. Alle zwölf sind als „Low“ eingestuft und betreffen jeweils die Branches 4.1, 4.0 und 3.5. Bei allen liegt der betroffene Code laut Advisory ausserhalb der FIPS-Modulgrenze; die FIPS-Module sind nicht betroffen.
 
 **QUIC:**
 
@@ -45,7 +45,7 @@ Zwölf der Lücken hat OpenSSL bereits vor dem Release in drei Advisories veröf
 
 - **CVE-2026-88823:** AES-GCM-SIV behandelt ein AAD-Update der Länge null als Zurücksetzen aller bisher übergebenen Additional Authenticated Data. Diese Daten sind dann nicht mehr geschützt und lassen sich fälschen.
 - **CVE-2026-95692:** AES-GCM-SIV liest bei einem zu kurzen IV ausserhalb des Puffers und kürzt einen zu langen IV, statt ihn abzulehnen. Das schwächt die Bindung zwischen IV und Tag.
-- **CVE-2026-107496:** `CMS_encrypt()` gerät in eine Endlosschleife, wenn ein manipuliertes EC-Zertifikat die Gruppenordnung 1 angibt. Ab 4.0 sind nur Builds mit `enable-ec_explicit_curves` betroffen. Die Lücke betrifft auch 3.0, 1.1.1 und 1.0.2; Korrekturen dafür (3.0.24, 1.1.1zk, 1.0.2zt) erhalten nur Kunden mit Premium Support.
+- **CVE-2026-107496:** `CMS_encrypt()` gerät in eine Endlosschleife, wenn ein manipuliertes EC-Zertifikat die Gruppenordnung 1 angibt. Ab 4.0 sind nur Builds mit `enable-ec_explicit_curves` betroffen. Die Lücke betrifft auch 3.0, 1.1.1 und 1.0.2; Fixes dafür (3.0.24, 1.1.1zk, 1.0.2zt) erhalten nur Kunden mit Premium Support.
 - **CVE-2026-121482:** Anwendungen, die CMS- oder PKCS#7-SignedData mit aktivierter CRL-Prüfung verifizieren, lassen sich mit einer präparierten Nachricht in hohe CPU-Last treiben. Für Gateways, die S/MIME-Signaturen mit CRL-Prüfung validieren, ist diese Lücke die relevanteste aus dem Paket.
 - **CVE-2026-107493:** Use-after-free in `PEM_X509_INFO_read_bio_ex()`, wenn eine Anwendung einen bestehenden Stack übergibt und ihn nach einem fehlgeschlagenen Lesevorgang weiterverwendet. OpenSSLs eigene Aufrufer sind nicht betroffen.
 
@@ -65,13 +65,13 @@ Vier CVEs nennen die Release Notes auf GitHub, ohne dass dazu zum Stand 1. Dezem
 
 Da 3.5.10 auch CVE-2026-120666 enthält und dort höchstens „Low“ erreicht wird, stammt die Einstufung „Moderate“ bei 4.1.1 und 4.0.4 aus einer der drei Lücken, die nur die 4er-Branches betreffen. Welche es ist, geht aus den Quellen noch nicht hervor (Stand 1. Dezember 2026).
 
-## DTLS-Korrekturen in 4.1.1
+## DTLS-Fixes in 4.1.1
 
 4.1.1 korrigiert zwei Fehler in DTLS 1.3, die für 4.1.0 als Known Issues geführt waren: die Behandlung eingehender `KeyUpdate`-Nachrichten, solange noch eigene Nachrichten wie `KeyUpdate`, `NewSessionTicket` oder `CertificateRequest` ausstehen (Issue #32878), und den Fall, dass ein `ACK` auf den ersten gesendeten Flight vor dem ersten Flight der Gegenseite eintrifft (Issue #33242). 4.0.4 und 3.5.10 enthalten diese Änderungen nicht.
 
 ## Supportstatus der Branches
 
-Laut Release Strategy von OpenSSL (Stand 1. Dezember 2026) werden drei Branches unterstützt: 3.5 als LTS bis 8. April 2030, 4.0 bis 14. Mai 2027 und 4.1 bis 23. November 2027. 3.0, 1.1.1 und 1.0.2 erhalten nur noch über den kostenpflichtigen Extended Support Sicherheitskorrekturen. 3.6 ist weder auf der Release-Strategy-Seite noch in der Download-Tabelle als unterstützte Version aufgeführt, und die Advisories vom November 2026 halten fest, dass 3.6 nicht analysiert wurde. Die letzte Version dieses Branches war 3.6.5 vom 29. September 2026. Ein ausdrückliches End-of-Life-Datum für 3.6 nennen die geöffneten Quellen nicht.
+Laut Release Strategy von OpenSSL (Stand 1. Dezember 2026) werden drei Branches unterstützt: 3.5 als LTS bis 8. April 2030, 4.0 bis 14. Mai 2027 und 4.1 bis 23. November 2027. 3.0, 1.1.1 und 1.0.2 erhalten nur noch über den kostenpflichtigen Extended Support Sicherheits-Fixes. 3.6 ist weder auf der Release-Strategy-Seite noch in der Download-Tabelle als unterstützte Version aufgeführt, und die Advisories vom November 2026 halten fest, dass 3.6 nicht analysiert wurde. Die letzte Version dieses Branches war 3.6.5 vom 29. September 2026. Ein ausdrückliches End-of-Life-Datum für 3.6 nennen die geöffneten Quellen nicht.
 
 ## Bekannte Probleme
 
@@ -79,11 +79,11 @@ Die beiden Known Issues aus 4.1.0 zu DTLS 1.3 (#32878 und #33242) sind mit 4.1.1
 
 ## Empfohlenes Vorgehen
 
-Aktualisieren Sie innerhalb Ihres Branches: 3.5.x auf 3.5.10, 4.0.x auf 4.0.4 und 4.1.0 auf 4.1.1. Für langfristig betriebene Systeme ist 3.5 als einziger LTS-Branch die naheliegende Wahl. Systeme mit OpenSSL 3.6 sollten Sie auf einen unterstützten Branch umstellen, da 3.6 keine dieser Korrekturen erhält. Priorisieren Sie Dienste, die QUIC als Server anbieten, ECH nutzen oder CMS- und S/MIME-Signaturen mit CRL-Prüfung verifizieren. Bei Appliances und Distributionspaketen kommt die Korrektur über das Update des jeweiligen Herstellers bzw. der Distribution; prüfen Sie dort, welche OpenSSL-Version die nächste Firmware oder das nächste Paket enthält.
+Aktualisieren Sie innerhalb Ihres Branches: 3.5.x auf 3.5.10, 4.0.x auf 4.0.4 und 4.1.0 auf 4.1.1. Für langfristig betriebene Systeme ist 3.5 als einziger LTS-Branch die naheliegende Wahl. Systeme mit OpenSSL 3.6 sollten Sie auf einen unterstützten Branch umstellen, da 3.6 keine dieser Fixes erhält. Priorisieren Sie Dienste, die QUIC als Server anbieten, ECH nutzen oder CMS- und S/MIME-Signaturen mit CRL-Prüfung verifizieren. Bei Appliances und Distributionspaketen kommt der Fix über das Update des jeweiligen Herstellers bzw. der Distribution; prüfen Sie dort, welche OpenSSL-Version die nächste Firmware oder das nächste Paket enthält.
 
 ## Quellen
 
-1.  [GitHub: OpenSSL 4.1.1](https://github.com/openssl/openssl/releases/tag/openssl-4.1.1): Release Notes mit 16 CVEs, schwerster Einstufung „Moderate“ und den DTLS-1.3-Korrekturen.
+1.  [GitHub: OpenSSL 4.1.1](https://github.com/openssl/openssl/releases/tag/openssl-4.1.1): Release Notes mit 16 CVEs, schwerster Einstufung „Moderate“ und den DTLS-1.3-Fixes.
 
 2.  [GitHub: OpenSSL Releases](https://github.com/openssl/openssl/releases): Release Notes und Datum zu 4.0.4 und 3.5.10.
 

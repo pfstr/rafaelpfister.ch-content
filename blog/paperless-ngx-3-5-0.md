@@ -24,19 +24,19 @@ Seit 3.4.0 hat das Paperless-ngx-Projekt drei Versionen veröffentlicht: die Bug
 
 | Version | Datum | Art | Kernpunkte |
 |---|---|---|---|
-| 3.4.1 | 31.10.2026 | Bugfix-Release | Korrekturen am API-Schema und an der Weboberfläche, geringerer Speicherbedarf im Leerlauf |
+| 3.4.1 | 31.10.2026 | Bugfix-Release | Fixes am API-Schema und an der Weboberfläche, geringerer Speicherbedarf im Leerlauf |
 | 3.4.2 | 03.11.2026 | Bugfix-Release | Bulk-Edit-Tasks in Celery-Workern, Tesseract-Sprachinstallation vor Indexaufbau, filelock 4.2.6, Updates von Django und Frontend-Abhängigkeiten |
 | 3.5.0 | 17.11.2026 | Feature-Release | ALLOWED_HOSTS ohne Wildcard bei gesetzter PAPERLESS_URL, AMR-Standardwert korrigiert, asynchrone Bulk-Operationen, automatisches Aufräumen von Sessions, manueller Workflow-Trigger, Tag-Hierarchie ohne django-treenode |
 
-## 3.4.1 und 3.4.2: Korrekturen nach dem Feature-Release
+## 3.4.1 und 3.4.2: Fixes nach dem Feature-Release
 
-3.4.1 korrigiert die Platzierung einer Schema-Korrektur für `id`-Felder (PR #14604), entfernt doppelte Berechtigungsprüfungen beim Öffnen-Button der Dokumentkarten (PR #14601), blendet die neuen PDF-Steuerelemente weitgehend aus (PR #14595), verschiebt den Vorschau-Button in der Dokumentliste (PR #14594) und behebt die Anzeige der Prüfsumme im hellen Modus sowie die Position des Custom-Field-Dropdowns auf Mobilgeräten (PR #14590). Zusätzlich lädt Paperless-ngx mehr Module erst bei Bedarf, was den Speicherbedarf im Leerlauf senkt (PR #14599).
+3.4.1 korrigiert die Platzierung eines Schema-Fixes für `id`-Felder (PR #14604), entfernt doppelte Berechtigungsprüfungen beim Öffnen-Button der Dokumentkarten (PR #14601), blendet die neuen PDF-Steuerelemente weitgehend aus (PR #14595), verschiebt den Vorschau-Button in der Dokumentliste (PR #14594) und behebt die Anzeige der Prüfsumme im hellen Modus sowie die Position des Custom-Field-Dropdowns auf Mobilgeräten (PR #14590). Zusätzlich lädt Paperless-ngx mehr Module erst bei Bedarf, was den Speicherbedarf im Leerlauf senkt (PR #14599).
 
 3.4.2 enthält elf Fehlerbehebungen. Für den Betrieb relevant sind:
 
 - Importaufgaben aus `bulk_edit` laufen sicher in den Celery-Workern (PR #14653).
 - Der Aufbau des Suchindex und des LLM-Index wartet, bis die Tesseract-Sprachpakete installiert sind (PR #14670).
-- filelock steht auf 4.2.6; die Release Notes begründen das Update mit Korrekturen zu ACLs (PR #14656).
+- filelock steht auf 4.2.6; die Release Notes begründen das Update mit Fixes zu ACLs (PR #14656).
 - Die Dokumenthistorie zeigt Tag-Namen statt IDs (PR #14625), Zoom-Buttons lösen kein Absenden von Formularen mehr aus (PR #14624), und der Name einer gespeicherten Ansicht bleibt beim Speichern und Schliessen erhalten (PR #14667).
 
 Bei den Abhängigkeiten aktualisiert 3.4.2 Django, django-guardian, django-filter und drf-spectacular-sidecar (PR #14661), turbohtml auf 1.15.3 (PR #14662) und pdfjs-dist auf 6.4.299 (PR #14644). Die nicht mehr gepflegte Bibliothek ngx-bootstrap-icons ersetzt das Projekt durch eine eigene Lösung (PR #14665). In den Beispiel-Compose-Dateien steigen Gotenberg auf 8.38 (PR #14634) und nginx auf 1.31.7 (PR #14633). Als Sicherheitsupdates kennzeichnen die Release Notes von 3.4.1 und 3.4.2 keinen dieser Einträge.

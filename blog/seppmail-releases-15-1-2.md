@@ -1,5 +1,5 @@
 ---
-title: "SEPPmail 15.1.2: elf CVE-Korrekturen, vor allem in GINA, und Post-Quantum-TLS"
+title: "SEPPmail 15.1.2: elf CVE-Fixes, vor allem in GINA, und Post-Quantum-TLS"
 navTitle: "SEPPmail 15.1.2"
 description: "SEPPmail 15.1.2 schliesst elf Schwachstellen mit CVSS-Werten bis 9.3, die meisten davon in GINA und Large File Transfer. Dazu kommen X25519MLKEM768 für den Webserver, ein CSV-Export im Log-View und strengere REST-API-Logins. Das Update sollte zeitnah installiert werden."
 date: "2026-11-25"
@@ -21,7 +21,7 @@ translationId: article-0c960bb6538915dc
 url: https://rafaelpfister.ch/blog/seppmail-releases-15-1-2
 ---
 
-# SEPPmail 15.1.2: elf CVE-Korrekturen, vor allem in GINA, und Post-Quantum-TLS
+# SEPPmail 15.1.2: elf CVE-Fixes, vor allem in GINA, und Post-Quantum-TLS
 
 SEPPmail hat am 24. November 2026 das Patch-Release 15.1.2 veröffentlicht. Es schliesst elf Schwachstellen mit CVSS-Werten zwischen 6.3 und 9.3, die alle Versionen vor 15.1.2 betreffen. Acht davon liegen in GINA (Webmail), darunter eine Template-Injection auf der Login-Seite und zwei Wege zur Übernahme registrierter Konten; eine weitere betrifft einen fest codierten Ersatzschlüssel bei Large File Transfer (LFT). Neu sind ausserdem Post-Quantum-Schlüsselaustausch (X25519MLKEM768) in der TLS-Konfiguration des Webservers, ein CSV-Export im Log-View, eine grössere `/etc`-Partition und eine REST-API-Anmeldung, die die MFA-Richtlinie für Administratoren durchsetzt. Das Release richtet sich an alle Betreiber von SEPPmail-Appliances, auch an Appliances, die als HIN Mailgateway laufen, da diese auf der SEPPmail-Firmware basieren. Der vorherige Stand ist im Artikel zu [SEPPmail 15.1.1](/blog/seppmail-releases-15-1-1) beschrieben.
 
@@ -31,7 +31,7 @@ SEPPmail hat am 24. November 2026 das Patch-Release 15.1.2 veröffentlicht. Es s
 |---|---|---|---|
 | 15.1.2 | 24.11.2026 | Patch-Release | Elf CVEs (CVSS 6.3–9.3), höchster Wert CVE-2026-130637 (CVSS 9.3, GINA-Login), X25519MLKEM768 für den Webserver, CSV-Export im Log-View, MFA-Durchsetzung beim REST-Login, LFT ohne fest codierten Ersatzschlüssel |
 
-## Sicherheitskorrekturen in 15.1.2
+## Sicherheits-Fixes in 15.1.2
 
 Die Revision History und die Extended Release Notes führen elf Einträge mit CVE-ID. Als betroffen nennen sie jeweils Versionen vor 15.1.2; eine CVSS-Version oder einen Vektor geben sie nicht an.
 
@@ -83,7 +83,7 @@ Zwei Änderungen können bestehende Abläufe betreffen. Skripte und Integratione
 
 ## Bekannte Probleme
 
-- **CVE-IDs für die Sicherheitskorrekturen aus 15.1.0:** weiterhin offen. Die Revision History führt für beide Einträge (CVSS 9.9 und 7.1) unverändert „CVE-ID: Pending“ (Stand 25. November 2026).
+- **CVE-IDs für die Sicherheits-Fixes aus 15.1.0:** weiterhin offen. Die Revision History führt für beide Einträge (CVSS 9.9 und 7.1) unverändert „CVE-ID: Pending“ (Stand 25. November 2026).
 - **NVD-Einträge zu den CVEs aus 15.1.1:** inzwischen teilweise veröffentlicht. CVE-2026-114424 steht seit dem 4. November 2026 in der NVD, mit dem NCSC als Quelle und CVSS 4.0 mit 9.2; die NVD beschreibt den bestätigten Ausführungskontext als root.
 
 Einen Abschnitt zu Known Issues enthalten die Release Notes für 15.1.2 nicht.
@@ -104,4 +104,4 @@ Zielversion ist 15.1.2, da alle elf CVEs Versionen vor 15.1.2 betreffen und mehr
 
 5.  [NVD: CVE-2026-114424](https://nvd.nist.gov/vuln/detail/CVE-2026-114424): Eintrag zu einer der Lücken aus 15.1.1, veröffentlicht am 4. November 2026, CVSS 4.0 mit 9.2.
 
-6.  [SEPPmail 15.1.1: fünf CVE-Korrekturen und Fix für die DNS-Regression aus 15.1.0.1](/blog/seppmail-releases-15-1-1): Vorheriger Release-Stand mit den Korrekturen aus 15.1.1 und dem Update-Pfad über 15.0.7.
+6.  [SEPPmail 15.1.1: fünf CVE-Fixes und Fix für die DNS-Regression aus 15.1.0.1](/blog/seppmail-releases-15-1-1): Vorheriger Release-Stand mit den Fixes aus 15.1.1 und dem Update-Pfad über 15.0.7.

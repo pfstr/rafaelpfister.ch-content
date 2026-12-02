@@ -102,7 +102,7 @@ Prüfen Sie danach die Frei/Gebucht-Abfrage eines delegierten Exchange-Online-Po
 
 ## Bekannte Probleme
 
-Weder die Ankündigung noch die vier KB-Artikel nennen Known Issues für das Oktober-SU (Stand 14. Oktober 2026). Am 15. Oktober 2026 hat Microsoft die Ankündigung ergänzt: Die Windows-Server-Updates vom Oktober 2026 können dazu führen, dass Exchange-Server nach rund einem Tag mit `MapiExceptionMdbOffline` (ec=1142) ausfallen, auch ohne installiertes Exchange-SU. Symptome und Vorgehen stehen im [Artikel zu den Exchange-Ausfällen nach den Windows-Updates](/blog/exchange-windows-updates-oktober-2026). Die drei offenen Probleme aus den September-Updates sind damit erledigt: zwei durch das Oktober-SU, eines durch eine Korrektur in Exchange Online (siehe oben). Das Wrapper-Problem in freigegebenen Postfächern war bereits mit dem September-SU behoben.
+Weder die Ankündigung noch die vier KB-Artikel nennen Known Issues für das Oktober-SU (Stand 14. Oktober 2026). Am 15. Oktober 2026 hat Microsoft die Ankündigung ergänzt: Die Windows-Server-Updates vom Oktober 2026 können dazu führen, dass Exchange-Server nach rund einem Tag mit `MapiExceptionMdbOffline` (ec=1142) ausfallen, auch ohne installiertes Exchange-SU. Symptome und Vorgehen stehen im [Artikel zu den Exchange-Ausfällen nach den Windows-Updates](/blog/exchange-windows-updates-oktober-2026). Die drei offenen Probleme aus den September-Updates sind damit erledigt: zwei durch das Oktober-SU, eines durch einen Fix in Exchange Online (siehe oben). Das Wrapper-Problem in freigegebenen Postfächern war bereits mit dem September-SU behoben.
 
 ## Installation und Nachbereitung
 
@@ -138,7 +138,7 @@ Installieren Sie das Oktober-SU zeitnah auf allen Exchange-Servern und Managemen
 
 9.  [ContentEngine deadlock because of missing Korean WordBreaker rule files – Microsoft Support](https://support.microsoft.com/en-us/servicing/exchange/server/update/2026/5130098): Fix mit KB5128895, keine weiteren Schritte nötig.
 
-10. [Availability (free/busy) fails for delegated mailboxes in Exchange hybrid deployments using Graph API only – Microsoft Support](https://support.microsoft.com/en-us/servicing/exchange/server/update/2026/5127092): Korrektur im Dienst und Befehle zum Zurücksetzen des SettingOverrides.
+10. [Availability (free/busy) fails for delegated mailboxes in Exchange hybrid deployments using Graph API only – Microsoft Support](https://support.microsoft.com/en-us/servicing/exchange/server/update/2026/5127092): Fix im Dienst und Befehle zum Zurücksetzen des SettingOverrides.
 
 11. [Neue Sicherheitsupdates für Exchange Server (Oktober 2026) – Frankys Web](https://www.frankysweb.de/neue-sicherheitsupdates-fuer-exchange-server-oktober-2026/): Deutschsprachige Aufschlüsselung der sechs CVEs, Hinweis auf den enthaltenen v2-Fix und Einordnung des ESU-Endes.
 

@@ -18,7 +18,7 @@ url: https://rafaelpfister.ch/blog/home-assistant-2026-11-0
 
 # Home Assistant 2026.11.0: Marketplace statt HACS und neue Entitätsnamen
 
-Home Assistant 2026.11.0 ist am 4. November 2026 erschienen und folgt auf 2026.10.4. Das Release integriert den bisherigen Home Assistant Community Store (HACS) als Marketplace direkt in Home Assistant, ändert die Bildung von Entitätsnamen und enthält eine lange Liste von Backward-incompatible changes, darunter Änderungen an den Device Trackern von FRITZ!Box Tools und an der Anmeldung über nicht lokale Adressen. Laut Release-Blogpost kommen 38 neue Integrationen hinzu. Eine Sicherheitskorrektur mit CVE nennen die Release Notes nicht. Das Release richtet sich an alle Betreiber von Home Assistant, besonders an Installationen mit Custom Integrations aus HACS, wie sie in den Artikeln zur [Midea PortaSplit](/blog/midea-portasplit-home-assistant) und zu [digitalSTROM](/blog/digitalstrom-home-assistant) verwendet werden.
+Home Assistant 2026.11.0 ist am 4. November 2026 erschienen und folgt auf 2026.10.4. Das Release integriert den bisherigen Home Assistant Community Store (HACS) als Marketplace direkt in Home Assistant, ändert die Bildung von Entitätsnamen und enthält eine lange Liste von Backward-incompatible changes, darunter Änderungen an den Device Trackern von FRITZ!Box Tools und an der Anmeldung über nicht lokale Adressen. Laut Release-Blogpost kommen 38 neue Integrationen hinzu. Einen Sicherheits-Fix mit CVE nennen die Release Notes nicht. Das Release richtet sich an alle Betreiber von Home Assistant, besonders an Installationen mit Custom Integrations aus HACS, wie sie in den Artikeln zur [Midea PortaSplit](/blog/midea-portasplit-home-assistant) und zu [digitalSTROM](/blog/digitalstrom-home-assistant) verwendet werden.
 
 ## Die Versionen im Überblick
 
@@ -48,7 +48,7 @@ Netzwerkscanner-Tracker, ausdrücklich genannt sind unter anderem FRITZ!Box Tool
 
 Für Anwesenheitsautomationen über die FRITZ!Box, wie im [digitalSTROM-Artikel](/blog/digitalstrom-home-assistant) für das automatische Gehen beschrieben, heisst das: Vorhandene Tracker arbeiten weiter. Den Tracker eines neu hinzugekommenen Smartphones müssen Sie dagegen zuerst aktivieren, bevor er in Automationen einen Zustand liefert.
 
-Der Changelog führt für FRITZ!Box Tools zudem mehrere Korrekturen auf, unter anderem für die Erstellung der WLAN-Schalter, das Ausfiltern von FRITZ!Box-Hosts ohne IP-Adresse aus den Device Trackern, eine Neuladeschleife bei Geräten ohne Verkehrsdaten und eine verständlichere Fehlermeldung bei ungültiger Anmeldung im Einrichtungsdialog. Die Integration FRITZ!Box Call Monitor meldet bei fehlenden Berechtigungen nun einen Konfigurationsfehler.
+Der Changelog führt für FRITZ!Box Tools zudem mehrere Fixes auf, unter anderem für die Erstellung der WLAN-Schalter, das Ausfiltern von FRITZ!Box-Hosts ohne IP-Adresse aus den Device Trackern, eine Neuladeschleife bei Geräten ohne Verkehrsdaten und eine verständlichere Fehlermeldung bei ungültiger Anmeldung im Einrichtungsdialog. Die Integration FRITZ!Box Call Monitor meldet bei fehlenden Berechtigungen nun einen Konfigurationsfehler.
 
 ## Midea und digitalSTROM
 

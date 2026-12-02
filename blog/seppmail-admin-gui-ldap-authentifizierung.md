@@ -120,7 +120,7 @@ Die LDAP-Authentifizierung für die Admin-GUI schliesst eine Lücke, die bei der
 
 ## Quellen
 
-1.  [SEPPmail Extended Release Notes 15.0](https://downloads.seppmail.com/extrelnotes/150/ERN15.0.html): Eintrag zur Admin-GUI-Authentifizierung mit Funktionsbeschreibung, Konfigurationsort und dem Verhalten extern authentifizierter Benutzer; Sicherheitskorrekturen von 15.0.7 (SEC-100, CVE-2026-84830).
+1.  [SEPPmail Extended Release Notes 15.0](https://downloads.seppmail.com/extrelnotes/150/ERN15.0.html): Eintrag zur Admin-GUI-Authentifizierung mit Funktionsbeschreibung, Konfigurationsort und dem Verhalten extern authentifizierter Benutzer; Sicherheits-Fixes von 15.0.7 (SEC-100, CVE-2026-84830).
 
 2.  [SEPPmail-Dokumentation – «User > Advanced Settings»](https://docs.seppmail.com/ch/07_mi_15_usr_04_advanced-settings.html): Referenz der Felder des External-Authentication-Abschnitts (Connection, User Attributes, Group Attributes, Mapping, Login Test).
 
@@ -128,4 +128,4 @@ Die LDAP-Authentifizierung für die Admin-GUI schliesst eine Lücke, die bei der
 
 4.  [SEPPmail-Dokumentation – «Revision History»](https://docs.seppmail.com/ch/20_revision-history.html): Offizielle Release Notes zu 15.0.6 mit dem Eintrag zur Admin-GUI-Authentifizierung gegen externe LDAP-Server sowie zu den Folgereleases 15.0.7, 15.1.0 und 15.1.0.1.
 
-5.  [SEPPmail 15.0.6 und 15.0.6.1: Sicherheitskorrekturen und neue Admin-Funktionen](/blog/seppmail-releases-15-0-6-und-15-0-6-1): Überblick über alle Änderungen der beiden Releases.
+5.  [SEPPmail 15.0.6 und 15.0.6.1: Sicherheits-Fixes und neue Admin-Funktionen](/blog/seppmail-releases-15-0-6-und-15-0-6-1): Überblick über alle Änderungen der beiden Releases.

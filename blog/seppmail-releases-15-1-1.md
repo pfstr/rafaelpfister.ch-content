@@ -1,5 +1,5 @@
 ---
-title: "SEPPmail 15.1.1: fünf CVE-Korrekturen und Fix für die DNS-Regression aus 15.1.0.1"
+title: "SEPPmail 15.1.1: fünf CVE-Fixes und Fix für die DNS-Regression aus 15.1.0.1"
 navTitle: "SEPPmail 15.1.1"
 description: "SEPPmail 15.1.1 schliesst fünf Schwachstellen mit CVSS-Werten bis 9.2, darunter Codeausführung über Adressersetzungsregeln und Dateizugriff über Large File Transfer. Das Patch-Release behebt ausserdem eine DNS-Regression aus 15.1.0.1 und sollte zeitnah installiert werden."
 date: "2026-11-03"
@@ -20,9 +20,9 @@ translationId: article-e39f532b921dfc69
 url: https://rafaelpfister.ch/blog/seppmail-releases-15-1-1
 ---
 
-# SEPPmail 15.1.1: fünf CVE-Korrekturen und Fix für die DNS-Regression aus 15.1.0.1
+# SEPPmail 15.1.1: fünf CVE-Fixes und Fix für die DNS-Regression aus 15.1.0.1
 
-SEPPmail hat am 27. Oktober 2026 das Patch-Release 15.1.1 veröffentlicht. Es schliesst fünf Schwachstellen mit CVSS-Werten zwischen 6.9 und 9.2, darunter eine mögliche Codeausführung über Adressersetzungsregeln und das Lesen oder Löschen beliebiger Dateien über manipulierte Large-File-Transfer-Anhänge. Dazu kommen eine Härtung der PGP-Verarbeitung, eine Korrektur der DNS-Auflösung, die mit 15.1.0.1 fehlerhaft wurde, sowie Änderungen an MPKI, S/MIME, Backup und Virtualisierung. Das Release richtet sich an alle Betreiber von SEPPmail-Appliances, auch an Appliances, die als HIN Mailgateway laufen, da diese auf der SEPPmail-Firmware basieren. Der vorherige Stand ist im Artikel zu [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1](/blog/seppmail-releases-15-1-0-1) beschrieben.
+SEPPmail hat am 27. Oktober 2026 das Patch-Release 15.1.1 veröffentlicht. Es schliesst fünf Schwachstellen mit CVSS-Werten zwischen 6.9 und 9.2, darunter eine mögliche Codeausführung über Adressersetzungsregeln und das Lesen oder Löschen beliebiger Dateien über manipulierte Large-File-Transfer-Anhänge. Dazu kommen eine Härtung der PGP-Verarbeitung, ein Fix der DNS-Auflösung, die mit 15.1.0.1 fehlerhaft wurde, sowie Änderungen an MPKI, S/MIME, Backup und Virtualisierung. Das Release richtet sich an alle Betreiber von SEPPmail-Appliances, auch an Appliances, die als HIN Mailgateway laufen, da diese auf der SEPPmail-Firmware basieren. Der vorherige Stand ist im Artikel zu [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1](/blog/seppmail-releases-15-1-0-1) beschrieben.
 
 ## Die Versionen im Überblick
 
@@ -30,20 +30,20 @@ SEPPmail hat am 27. Oktober 2026 das Patch-Release 15.1.1 veröffentlicht. Es sc
 |---|---|---|---|
 | 15.1.1 | 27.10.2026 | Patch-Release | CVE-2026-114424 und CVE-2026-114425 (je CVSS 9.2), CVE-2026-114426 (CVSS 8.7), CVE-2026-114420 (CVSS 8.3), CVE-2026-114421 (CVSS 6.9), PGP-Härtung, DNS-Regression aus 15.1.0.1 behoben, QEMU Guest Agent |
 
-## Sicherheitskorrekturen in 15.1.1
+## Sicherheits-Fixes in 15.1.1
 
 Die Revision History führt fünf Einträge mit CVE-ID. Als betroffen nennt sie jeweils Versionen vor 15.1.1; eine CVSS-Version gibt sie nicht an.
 
 - **CVE-2026-114424, CVSS 9.2:** Ersetzungswerte in Adressersetzungsregeln wurden fehlerhaft verarbeitet. Verwendet ein Regelsatz Werte aus der Nachricht als Ersatzwert, konnte ein entfernter Absender Befehle auf der Appliance ausführen. Die Auswertung wurde gehärtet.
 - **CVE-2026-114425, CVSS 9.2:** Speziell gestaltete Anhangs-Metadaten in eingehenden Nachrichten konnten die Large-File-Transfer-Verarbeitung (LFT) dazu bringen, beliebige Dateien zu lesen oder zu löschen. Die Metadaten werden nun vor jedem Dateizugriff validiert.
 - **CVE-2026-114426, CVSS 8.7:** Die Upload-Schnittstelle verarbeitete Anfragedaten, bevor die Authentifizierung geprüft war. Nicht authentifizierte Angreifer konnten so Speicherplatz und Worker-Prozesse erschöpfen. Die Authentifizierung erfolgt nun zuerst, zusätzlich ist die Upload-Grösse begrenzt.
-- **CVE-2026-114420, CVSS 8.3, und CVE-2026-114421, CVSS 6.9:** Unzureichendes Escaping bei Kontosuchen und eine fehlende Prüfung im Ablauf zur Passwort-Wiederherstellung ermöglichten die Übernahme von GINA-Konten. LDAP-Filterwerte werden nun escaped, und die Wiederherstellung fragt nur noch registrierte Benutzer mit konfigurierten Sicherheitsfragen ab. Die Revision History beschreibt beide CVEs mit identischem Text und identischer Korrektur, nennt aber unterschiedliche CVSS-Werte.
+- **CVE-2026-114420, CVSS 8.3, und CVE-2026-114421, CVSS 6.9:** Unzureichendes Escaping bei Kontosuchen und eine fehlende Prüfung im Ablauf zur Passwort-Wiederherstellung ermöglichten die Übernahme von GINA-Konten. LDAP-Filterwerte werden nun escaped, und die Wiederherstellung fragt nur noch registrierte Benutzer mit konfigurierten Sicherheitsfragen ab. Die Revision History beschreibt beide CVEs mit identischem Text und identischem Fix, nennt aber unterschiedliche CVSS-Werte.
 
 Zwei weitere Punkte betreffen PGP, tragen aber keine CVE-ID: Schlüssel mit User-IDs, die nicht selbstsigniert sind, werden nicht mehr akzeptiert, und PGP-Nachrichten ohne tatsächliche Verschlüsselung (NULL-Verschlüsselung) werden erkannt und nicht mehr als verschlüsselt markiert.
 
 Zum Stand 3. November 2026 sind die fünf CVE-Einträge weder bei CVE.org noch in der NVD veröffentlicht. Vektoren, CWE-Zuordnung und eine Einschätzung zur Ausnutzung liegen deshalb noch nicht vor; die CVSS-Werte stammen aus der Revision History. Zwei der Lücken (CVE-2026-114424 und CVE-2026-114425) lassen sich nach Herstellerbeschreibung über eingehende Nachrichten auslösen, CVE-2026-114426 ohne Authentifizierung. Prüfen Sie bis zum Update, welche Adressersetzungsregeln Werte aus der Nachricht übernehmen, und ob LFT und die GINA-Passwort-Wiederherstellung aktiv sind.
 
-Für die beiden Sicherheitskorrekturen aus 15.1.0 (Root-CA-Verwaltung per REST-API mit CVSS 9.9 und Stored XSS im Log-Viewer mit CVSS 7.1) steht in der Revision History weiterhin „CVE-ID: Pending“ (Stand 3. November 2026).
+Für die beiden Sicherheits-Fixes aus 15.1.0 (Root-CA-Verwaltung per REST-API mit CVSS 9.9 und Stored XSS im Log-Viewer mit CVSS 7.1) steht in der Revision History weiterhin „CVE-ID: Pending“ (Stand 3. November 2026).
 
 ## Neue Funktionen und Änderungen
 
@@ -74,7 +74,7 @@ Betreiber eines HIN Mailgateway, deren Benutzer HIN ACS über das COM Outlook Ad
 
 - **DNS-Auflösung mit lokaler DNS-Zone (15.1.0.1):** behoben in 15.1.1.
 - **HTML-Vorschau für Disclaimer (seit 15.0.6.1):** behoben in 15.1.1.
-- **CVE-IDs für die Sicherheitskorrekturen aus 15.1.0:** weiterhin offen („Pending“, Stand 3. November 2026).
+- **CVE-IDs für die Sicherheits-Fixes aus 15.1.0:** weiterhin offen („Pending“, Stand 3. November 2026).
 
 Einen Abschnitt zu Known Issues enthalten die Release Notes für 15.1.1 nicht.
 
@@ -84,7 +84,7 @@ Zielversion ist 15.1.1, da alle fünf neuen CVEs Versionen vor 15.1.1 betreffen 
 
 ## Quellen
 
-1.  [SEPPmail-Dokumentation: Revision History](https://docs.seppmail.com/ch/20_revision-history.html): Release Notes zu 15.1.1 mit Datum, Sicherheitskorrekturen, CVSS-Werten, Änderungen und Fehlerbehebungen sowie Status der CVE-IDs aus 15.1.0.
+1.  [SEPPmail-Dokumentation: Revision History](https://docs.seppmail.com/ch/20_revision-history.html): Release Notes zu 15.1.1 mit Datum, Sicherheits-Fixes, CVSS-Werten, Änderungen und Fehlerbehebungen sowie Status der CVE-IDs aus 15.1.0.
 
 2.  [SEPPmail: Extended Release Notes 15.1](https://downloads.seppmail.com/extrelnotes/151/ERN15.1.html): Ausführliche Release Notes zu 15.1.0 und 15.1.0.1; ein Eintrag zu 15.1.1 fehlt dort zum Stand 3. November 2026.
 
@@ -92,4 +92,4 @@ Zielversion ist 15.1.1, da alle fünf neuen CVEs Versionen vor 15.1.1 betreffen 
 
 4.  [CVE.org: CVE-2026-114424](https://www.cve.org/CVERecord?id=CVE-2026-114424): Zum Stand 3. November 2026 noch nicht veröffentlicht.
 
-5.  [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Korrekturen und neuer Feature-Branch](/blog/seppmail-releases-15-1-0-1): Vorheriger Release-Stand mit den Korrekturen aus 15.1.0 und dem Update-Pfad über 15.0.7.
+5.  [SEPPmail 15.0.7, 15.1.0 und 15.1.0.1: CVE-Fixes und neuer Feature-Branch](/blog/seppmail-releases-15-1-0-1): Vorheriger Release-Stand mit den Fixes aus 15.1.0 und dem Update-Pfad über 15.0.7.

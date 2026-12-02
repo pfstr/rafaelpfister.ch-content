@@ -1,7 +1,7 @@
 ---
-title: "Microsoft Entra Connect Sync 2.6.91.0 und 2.6.92.0: Sicherheitskorrekturen, Cloud-Sync-Migration und Pflicht-Upgrade bis April 2027"
+title: "Microsoft Entra Connect Sync 2.6.91.0 und 2.6.92.0: Sicherheits-Fixes, Cloud-Sync-Migration und Pflicht-Upgrade bis April 2027"
 navTitle: "Microsoft Entra Connect Sync 2.6.92.0"
-description: "Version 2.6.91.0 bringt Sicherheitskorrekturen, einen geführten Wechsel zu Cloud Sync und behebt die Known Issues von 2.6.84.0; der Hotfix 2.6.92.0 korrigiert die Pass-through-Authentication-Einrichtung. Bis 7. April 2027 müssen alle Server mindestens 2.6.84.0 mit Application-Based Authentication betreiben."
+description: "Version 2.6.91.0 bringt Sicherheits-Fixes, einen geführten Wechsel zu Cloud Sync und behebt die Known Issues von 2.6.84.0; der Hotfix 2.6.92.0 korrigiert die Pass-through-Authentication-Einrichtung. Bis 7. April 2027 müssen alle Server mindestens 2.6.84.0 mit Application-Based Authentication betreiben."
 date: "2026-10-26"
 kategorie: "Microsoft Entra"
 timeToRead: "8 Min. Lesezeit"
@@ -18,7 +18,7 @@ translationId: article-59a51ef69f2e3538
 url: https://rafaelpfister.ch/blog/entra-connect-2-6-92-0
 ---
 
-# Microsoft Entra Connect Sync 2.6.91.0 und 2.6.92.0: Sicherheitskorrekturen, Cloud-Sync-Migration und Pflicht-Upgrade bis April 2027
+# Microsoft Entra Connect Sync 2.6.91.0 und 2.6.92.0: Sicherheits-Fixes, Cloud-Sync-Migration und Pflicht-Upgrade bis April 2027
 
 Microsoft hat Entra Connect Sync 2.6.91.0 am 16. September 2026 und den Hotfix 2.6.92.0 am 23. September 2026 veröffentlicht, beide nur als Download über das Microsoft Entra Admin Center. Version 2.6.91.0 behebt Sicherheitslücken in mitgelieferten Drittkomponenten, macht die phishing-resistente Anmeldung im Setup-Wizard allgemein verfügbar, bringt einen geführten Migrationsablauf zu Microsoft Entra Cloud Sync und korrigiert die drei Known Issues von 2.6.84.0. Version 2.6.92.0 behebt einen Fehler von 2.6.91.0 bei der Einrichtung von Pass-through Authentication. Gleichzeitig nennt Microsoft eine feste Frist: Bis 7. April 2027 müssen alle Server mindestens 2.6.84.0 betreiben und Application-Based Authentication nutzen, sonst stoppt die Synchronisation. Der Artikel richtet sich an Administratoren, die Entra Connect Sync betreiben. Der vorherige Stand ist im Artikel zu [Entra Connect Sync 2.6.84.0](/blog/entra-connect-2-6-84-0) beschrieben.
 
@@ -26,10 +26,10 @@ Microsoft hat Entra Connect Sync 2.6.91.0 am 16. September 2026 und den Hotfix 2
 
 | Version | Datum | Art | Kernpunkte |
 |---|---|---|---|
-| 2.6.91.0 | 16.09.2026 | Feature- und Sicherheitsrelease (Download) | Sicherheitskorrekturen in Drittkomponenten, Cloud-Sync-Migrationsassistent, Passkey-Anmeldung im Wizard GA, neue Microsoft-Graph-Berechtigungen, Fixes für die Known Issues von 2.6.84.0 |
-| 2.6.92.0 | 23.09.2026 | Hotfix mit Sicherheitskorrekturen (Download) | Behebt fehlschlagende Registrierung des Authentication Agent beim Aktivieren von Pass-through Authentication |
+| 2.6.91.0 | 16.09.2026 | Feature- und Sicherheitsrelease (Download) | Sicherheits-Fixes in Drittkomponenten, Cloud-Sync-Migrationsassistent, Passkey-Anmeldung im Wizard GA, neue Microsoft-Graph-Berechtigungen, Fixes für die Known Issues von 2.6.84.0 |
+| 2.6.92.0 | 23.09.2026 | Hotfix mit Sicherheits-Fixes (Download) | Behebt fehlschlagende Registrierung des Authentication Agent beim Aktivieren von Pass-through Authentication |
 
-Microsoft stuft 2.6.92.0 in den Release Notes als Release mit Sicherheitskorrekturen ein und empfiehlt, «so schnell wie möglich» zu aktualisieren. Für keine der beiden Versionen ist ein Auto-Upgrade-Rollout angekündigt (Stand 26. Oktober 2026). Auch 2.6.84.0 steht weiterhin nur als Download zur Verfügung.
+Microsoft stuft 2.6.92.0 in den Release Notes als Release mit Sicherheits-Fixes ein und empfiehlt, «so schnell wie möglich» zu aktualisieren. Für keine der beiden Versionen ist ein Auto-Upgrade-Rollout angekündigt (Stand 26. Oktober 2026). Auch 2.6.84.0 steht weiterhin nur als Download zur Verfügung.
 
 ## Pflicht-Upgrade bis 7. April 2027
 
@@ -47,7 +47,7 @@ Der Rückgabewert `ConnectorIdentityType` lautet `ServiceAccount` (Legacy-Konto)
 
 ## Version 2.6.91.0
 
-### Sicherheitskorrekturen
+### Sicherheits-Fixes
 
 Die Release Notes nennen behobene Sicherheitslücken in mitgelieferten Drittkomponenten, gehärtete Berechtigungen auf lokalen temporären Dateien und abgesicherte Downloads von Profilbildern im SharePoint-Connector. CVE-Nummern, CVSS-Werte oder betroffene Komponenten nennt Microsoft nicht. Eine Einordnung des Schweregrads ist deshalb auf Basis der öffentlichen Quellen nicht möglich.
 
@@ -89,7 +89,7 @@ Der letzte Punkt verdient Aufmerksamkeit: Wer 2.6.84.0 betreibt und nach dem Upg
 
 ## Version 2.6.92.0
 
-Der Hotfix behebt einen Fehler von 2.6.91.0: Das Aktivieren von Pass-through Authentication über den Wizard konnte bei der Registrierung des lokal installierten Microsoft Entra Connect Authentication Agent fehlschlagen. Weitere Änderungen nennen die Release Notes nicht. Microsoft markiert 2.6.92.0 als Release mit Sicherheitskorrekturen; einzelne Lücken sind nicht aufgeführt.
+Der Hotfix behebt einen Fehler von 2.6.91.0: Das Aktivieren von Pass-through Authentication über den Wizard konnte bei der Registrierung des lokal installierten Microsoft Entra Connect Authentication Agent fehlschlagen. Weitere Änderungen nennen die Release Notes nicht. Microsoft markiert 2.6.92.0 als Release mit Sicherheits-Fixes; einzelne Lücken sind nicht aufgeführt.
 
 ## Bekannte Probleme
 
@@ -121,7 +121,7 @@ Für die Versionen 2.5.190.0 bis 2.6.3.0 gilt zusätzlich die Frist vom 7. April
 
 ## Empfohlenes Vorgehen
 
-Die Zielversion ist 2.6.92.0. Sie enthält die Sicherheitskorrekturen beider Releases, behebt alle bekannten Probleme von 2.6.84.0 und 2.6.91.0 und erfüllt die Mindestversion für die Frist vom 7. April 2027. Den Installer gibt es nur im Microsoft Entra Admin Center unter **Microsoft Entra Connect | Get started**, Registerkarte **Manage**; Voraussetzungen sind .NET Framework 4.7.2 und TLS 1.2. Prüfen Sie vor dem Upgrade app-bezogene Conditional-Access-Richtlinien für `Microsoft.Azure.SyncFabric` und den Microsoft 365 Reporting Service sowie Skripte, die die genannten Cloud-Konfigurations-Cmdlets aufrufen. Microsoft empfiehlt für risikoarme Upgrades die Swing Migration: zuerst den Staging-Server aktualisieren, die Konfiguration nach Full Import und Full Synchronization verifizieren, dann die Rollen tauschen und den bisherigen aktiven Server aktualisieren. Wer 12 bis 18 Monate nicht aktualisiert hat, sollte laut Microsoft diesen Weg wählen. Stellen Sie nach dem Upgrade Bestandsserver, die noch `ServiceAccount` melden, auf Application-Based Authentication um, und kontrollieren Sie auf Servern, die zuvor 2.6.84.0 betrieben haben, die Domain- und OU-Filterung.
+Die Zielversion ist 2.6.92.0. Sie enthält die Sicherheits-Fixes beider Releases, behebt alle bekannten Probleme von 2.6.84.0 und 2.6.91.0 und erfüllt die Mindestversion für die Frist vom 7. April 2027. Den Installer gibt es nur im Microsoft Entra Admin Center unter **Microsoft Entra Connect | Get started**, Registerkarte **Manage**; Voraussetzungen sind .NET Framework 4.7.2 und TLS 1.2. Prüfen Sie vor dem Upgrade app-bezogene Conditional-Access-Richtlinien für `Microsoft.Azure.SyncFabric` und den Microsoft 365 Reporting Service sowie Skripte, die die genannten Cloud-Konfigurations-Cmdlets aufrufen. Microsoft empfiehlt für risikoarme Upgrades die Swing Migration: zuerst den Staging-Server aktualisieren, die Konfiguration nach Full Import und Full Synchronization verifizieren, dann die Rollen tauschen und den bisherigen aktiven Server aktualisieren. Wer 12 bis 18 Monate nicht aktualisiert hat, sollte laut Microsoft diesen Weg wählen. Stellen Sie nach dem Upgrade Bestandsserver, die noch `ServiceAccount` melden, auf Application-Based Authentication um, und kontrollieren Sie auf Servern, die zuvor 2.6.84.0 betrieben haben, die Domain- und OU-Filterung.
 
 ## Quellen
 

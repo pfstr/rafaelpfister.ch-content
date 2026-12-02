@@ -1,5 +1,5 @@
 ---
-title: "Rclone 1.76.0: zahlreiche Sicherheitskorrekturen, VFS-Fixes und neue Backends"
+title: "Rclone 1.76.0: zahlreiche Sicherheits-Fixes, VFS-Fixes und neue Backends"
 navTitle: "Rclone 1.76.0"
 description: "Rclone 1.76.0 vom 6. November 2026 schliesst Sicherheitslücken in serve, rc und mehreren Backends, darunter eine Auth-Proxy-Lücke in serve sftp mit CVSS 8.1, korrigiert fünf Fehler im VFS-Layer und blockiert HTTPS-zu-HTTP-Redirects standardmässig. Betreiber von Mounts, serve-Diensten und rc sollten aktualisieren und die geänderten Standards prüfen."
 date: "2026-11-11"
@@ -17,19 +17,19 @@ translationId: article-aa7be1fdff77b8cc
 url: https://rafaelpfister.ch/blog/rclone-1-76-0
 ---
 
-# Rclone 1.76.0: zahlreiche Sicherheitskorrekturen, VFS-Fixes und neue Backends
+# Rclone 1.76.0: zahlreiche Sicherheits-Fixes, VFS-Fixes und neue Backends
 
-Rclone 1.76.0 ist am 6. November 2026 erschienen, rund vier Wochen nach 1.75.2 (9. Oktober 2026). Der Changelog führt zwanzig Einträge im Abschnitt Security, darunter eine Lücke im Auth-Proxy von `rclone serve sftp` mit CVSS 8.1, Credential-Lecks bei Redirects in den Backends Swift, NetStorage, Seafile und Ulozto sowie mehrere Symlink-Ausbrüche im Backend `local`. Dazu kommen fünf Korrekturen im VFS-Layer, der `rclone mount` und die serve-Befehle trägt, Erweiterungen am S3-Backend, zwei neue Backends (Dosya und Infomaniak kDrive) und der neue Befehl `index`. Einige Standards ändern sich: HTTPS-zu-HTTP-Redirects werden abgelehnt, Multipath-TCP-Listener sind deaktiviert, und Glob-Muster in Filtern werden strenger ausgewertet. Das Release richtet sich an alle, die Rclone für Mounts, Synchronisation, Backups oder als Server mit `rclone serve` und `rclone rcd` betreiben. Hintergrund zu Mounts in Containern steht im Artikel [Rclone-Mounts in Docker zuverlässig betreiben](/blog/rclone-mount-in-docker-container).
+Rclone 1.76.0 ist am 6. November 2026 erschienen, rund vier Wochen nach 1.75.2 (9. Oktober 2026). Der Changelog führt zwanzig Einträge im Abschnitt Security, darunter eine Lücke im Auth-Proxy von `rclone serve sftp` mit CVSS 8.1, Credential-Lecks bei Redirects in den Backends Swift, NetStorage, Seafile und Ulozto sowie mehrere Symlink-Ausbrüche im Backend `local`. Dazu kommen fünf Fixes im VFS-Layer, der `rclone mount` und die serve-Befehle trägt, Erweiterungen am S3-Backend, zwei neue Backends (Dosya und Infomaniak kDrive) und der neue Befehl `index`. Einige Standards ändern sich: HTTPS-zu-HTTP-Redirects werden abgelehnt, Multipath-TCP-Listener sind deaktiviert, und Glob-Muster in Filtern werden strenger ausgewertet. Das Release richtet sich an alle, die Rclone für Mounts, Synchronisation, Backups oder als Server mit `rclone serve` und `rclone rcd` betreiben. Hintergrund zu Mounts in Containern steht im Artikel [Rclone-Mounts in Docker zuverlässig betreiben](/blog/rclone-mount-in-docker-container).
 
 ## Die Versionen im Überblick
 
 | Version | Datum | Art | Kernpunkte |
 |---|---|---|---|
-| 1.76.0 | 06.11.2026 | Feature-Release | Sicherheitskorrekturen in serve sftp (CVSS 8.1), rc, lib/http, local und vier Backends; Go 1.27.3; fünf VFS-Fixes; Redirect-Schutz `--allow-https-downgrade`; neue Backends Dosya und Infomaniak kDrive; Befehl `index` |
+| 1.76.0 | 06.11.2026 | Feature-Release | Sicherheits-Fixes in serve sftp (CVSS 8.1), rc, lib/http, local und vier Backends; Go 1.27.3; fünf VFS-Fixes; Redirect-Schutz `--allow-https-downgrade`; neue Backends Dosya und Infomaniak kDrive; Befehl `index` |
 
 Die bisher höchste Version war 1.75.2. Ein Patch-Release 1.76.x gab es bis zum 11. November 2026 nicht.
 
-## Sicherheitskorrekturen mit Advisory
+## Sicherheits-Fixes mit Advisory
 
 Die folgenden Lücken hat das Rclone-Projekt am 6. November 2026 als GitHub Security Advisory veröffentlicht. Alle nennen 1.76.0 als gepatchte Version, eine CVE-ID ist bei keinem vergeben (Stand 11. November 2026, im Changelog als „CVE-PENDING“ markiert).
 
@@ -47,7 +47,7 @@ Zusätzlich behebt 1.76.0 im Backend `local` weitere Fälle ohne eigenes Advisor
 
 Rclone 1.76.0 ist mit Go 1.27.3 gebaut. Der Changelog nennt dazu CVE-2026-111943: Go ergänzt in `crypto/x509` eine Sperrliste für kompromittierte Zwischenzertifikate (CVSS 6.8 laut CISA-ADP-Bewertung, betroffen Go vor 1.26.10 und 1.27.0 bis vor 1.27.3). Ausserdem wurden `golang.org/x/net` auf v0.62.0 und `github.com/andybalholm/brotli` auf v1.2.7 aktualisiert, Letzteres wegen CVE-2026-111497; Hintergrund zu dieser Lücke steht im Artikel zu [CVE-2026-111497 im Brotli-Decoder](/blog/brotli-cve-2026-111497).
 
-Multipath-TCP-Listener sind ab 1.76.0 standardmässig deaktiviert. Der Changelog begründet das mit CVE-2026-98432; der CVE-Eintrag beschreibt einen Use-after-free im TCP-Stack des Linux-Kernels (CVSS 9.8, korrigiert unter anderem in 6.1.190, 6.6.159, 6.12.113 und 6.18.56). Die Korrektur selbst liefern die Kernel-Updates der Distribution; Rclone verringert nur die eigene Angriffsfläche. Ein Flag zum Wiedereinschalten nennt der Changelog nicht.
+Multipath-TCP-Listener sind ab 1.76.0 standardmässig deaktiviert. Der Changelog begründet das mit CVE-2026-98432; der CVE-Eintrag beschreibt einen Use-after-free im TCP-Stack des Linux-Kernels (CVSS 9.8, korrigiert unter anderem in 6.1.190, 6.6.159, 6.12.113 und 6.18.56). Den Fix selbst liefern die Kernel-Updates der Distribution; Rclone verringert nur die eigene Angriffsfläche. Ein Flag zum Wiedereinschalten nennt der Changelog nicht.
 
 Die Änderungen am Standardverhalten im Überblick:
 
@@ -63,7 +63,7 @@ Skripte und Units, die Rclone mit festen Parametern aufrufen, sollten Sie nach d
 
 ## Mount und VFS-Cache
 
-Für `rclone mount` nennt der Changelog eine Korrektur: VFS-Instanzen wurden bei fehlgeschlagenen Mounts und beim Unmount nicht freigegeben. Im VFS-Layer, den Mount und die serve-Befehle gemeinsam nutzen, behebt 1.76.0 fünf Fehler:
+Für `rclone mount` nennt der Changelog einen Fix: VFS-Instanzen wurden bei fehlgeschlagenen Mounts und beim Unmount nicht freigegeben. Im VFS-Layer, den Mount und die serve-Befehle gemeinsam nutzen, behebt 1.76.0 fünf Fehler:
 
 - Ein verkleinerndes Truncate auf eine nicht gecachte Datei ging verloren.
 - Das Umbenennen eines Verzeichnisses während des Ablaufs des Verzeichnis-Caches führte zum Absturz.
@@ -79,7 +79,7 @@ Im S3-Backend puffert Rclone Uploads mit Object Lock nicht mehr zwischen, wenn d
 
 Für `rclone serve s3` bringt 1.76.0 das Flag `--directory-markers` sowie Änderungen bei Tags, ETags, Multipart-ETags und Conditional Writes. Behoben ist ausserdem, dass sich Buckets nach einem abgebrochenen Multipart-Upload nicht löschen liessen.
 
-Zum Backend Proton Drive enthält der Changelog von 1.76.0 keinen Eintrag. Die letzten Korrekturen dazu stammen aus 1.75.0 (Retry-Logik, Hänger bei Validierungsfehlern, falsche Änderungszeiten) und 1.75.1 (mit 1.75.0 hochgeladene Dateien liessen sich in den Proton-Apps nicht lesen). Den Stand der Linux-Unterstützung von Proton Drive beschreibt der Artikel [Proton Drive unter Linux](/blog/proton-drive-linux-status).
+Zum Backend Proton Drive enthält der Changelog von 1.76.0 keinen Eintrag. Die letzten Fixes dazu stammen aus 1.75.0 (Retry-Logik, Hänger bei Validierungsfehlern, falsche Änderungszeiten) und 1.75.1 (mit 1.75.0 hochgeladene Dateien liessen sich in den Proton-Apps nicht lesen). Den Stand der Linux-Unterstützung von Proton Drive beschreibt der Artikel [Proton Drive unter Linux](/blog/proton-drive-linux-status).
 
 ## Weitere Neuerungen
 
@@ -91,7 +91,7 @@ Zielversion ist 1.76.0. Besonders dringend ist das Update auf Systemen mit `rclo
 
 ## Quellen
 
-1.  [Rclone: Changelog](https://rclone.org/changelog/): Einträge zu 1.76.0 (6. November 2026) sowie 1.75.0 bis 1.75.2 mit Sicherheitskorrekturen, Mount-, VFS-, S3- und Proton-Drive-Änderungen.
+1.  [Rclone: Changelog](https://rclone.org/changelog/): Einträge zu 1.76.0 (6. November 2026) sowie 1.75.0 bis 1.75.2 mit Sicherheits-Fixes, Mount-, VFS-, S3- und Proton-Drive-Änderungen.
 
 2.  [GitHub: rclone v1.76.0](https://github.com/rclone/rclone/releases/tag/v1.76.0): Release-Seite mit Binaries und Verweis auf den Changelog.
 

@@ -1,7 +1,7 @@
 ---
-title: "SEPPmail 15.0.6 und 15.0.6.1: Sicherheitskorrekturen und neue Admin-Funktionen"
+title: "SEPPmail 15.0.6 und 15.0.6.1: Sicherheits-Fixes und neue Admin-Funktionen"
 navTitle: "SEPPmail 15.0.6"
-description: "SEPPmail hat im Juli 2026 das Patch-Release 15.0.6 und den Hotfix 15.0.6.1 veröffentlicht. Neben behobenen Schwachstellen in PDF-Generierung und PGP-Verarbeitung bringen die Releases ein separates MFA-Feld, LDAP-Authentifizierung für die Admin-GUI und Korrekturen an RuleEngine, Webmail und REST-API."
+description: "SEPPmail hat im Juli 2026 das Patch-Release 15.0.6 und den Hotfix 15.0.6.1 veröffentlicht. Neben behobenen Schwachstellen in PDF-Generierung und PGP-Verarbeitung bringen die Releases ein separates MFA-Feld, LDAP-Authentifizierung für die Admin-GUI und Fixes an RuleEngine, Webmail und REST-API."
 date: "2026-07-29"
 kategorie: "SEPPmail"
 timeToRead: "5 Min. Lesezeit"
@@ -18,7 +18,7 @@ translationId: "article-3046fc35b259929b"
 url: "https://rafaelpfister.ch/blog/seppmail-releases-15-0-6-und-15-0-6-1"
 draft: false
 ---
-# SEPPmail 15.0.6 und 15.0.6.1: Sicherheitskorrekturen und neue Admin-Funktionen
+# SEPPmail 15.0.6 und 15.0.6.1: Sicherheits-Fixes und neue Admin-Funktionen
 
 SEPPmail hat am 21. Juli 2026 das Patch-Release 15.0.6 und einen Tag später den Hotfix 15.0.6.1 veröffentlicht. Das Patch-Release schliesst mehrere Schwachstellen, aktualisiert OpenSSH und OpenSSL und bringt spürbare Verbesserungen für die Administration. Der Hotfix korrigiert zwei Fehler in der RuleEngine, die mit 15.0.6 eingeführt oder sichtbar wurden. Die Änderungen betreffen auch Appliances, die als HIN Mailgateway betrieben werden, da diese auf derselben SEPPmail-Firmware basieren.
 
@@ -30,9 +30,9 @@ Wer 15.0.6 bereits installiert hat oder das Update plant, sollte direkt auf 15.0
 
 Die HIN-Appliances haben den Hotfix offenbar ebenfalls erhalten: Ein HIN Mailgateway mit installierter Version 15.0.6-RC-42-g278c81f84 meldet inzwischen 15.0.6-RC-88-g916e513cc als nächste Version im 15.0-Branch. Die RC-Bezeichnungen der HIN-Firmware lassen sich nicht direkt einem SEPPmail-Release zuordnen, der Zeitpunkt des Angebots spricht aber für den Hotfix.
 
-## Sicherheitskorrekturen in 15.0.6
+## Sicherheits-Fixes in 15.0.6
 
-Der wichtigste Teil des Patch-Releases sind drei Korrekturen an der Sicherheitsarchitektur:
+Der wichtigste Teil des Patch-Releases sind drei Fixes an der Sicherheitsarchitektur:
 
 - Eine mögliche Path-Traversal-Schwachstelle in der PDF-Generierung wurde geschlossen. Gefunden wurde sie von InfoGuard.
 - Sämtlicher per PGP entschlüsselter Inhalt wird nun Base64-codiert, um MIME-Structure-Injection zu verhindern.
@@ -58,17 +58,17 @@ Im Webmail (GINA) wurden vier Fehler behoben: Die automatische Löschung nicht r
 
 ## REST-API, Cluster und Backup
 
-Die REST-API erhält Korrekturen an mehreren Endpunkten: /system/ifaliasconfig (Umgang mit null-Werten), /system/applySysconfig (Zugriffskonfiguration), /crypto/domain/{domainName} (Upload von Domänenzertifikaten) sowie GET und POST /ssl/csr. Der Timeout für REST-Aufrufe wurde von 300 auf 900 Sekunden erhöht, was langlaufende Anfragen wie grössere Konfigurationsänderungen zuverlässiger macht.
+Die REST-API erhält Fixes an mehreren Endpunkten: /system/ifaliasconfig (Umgang mit null-Werten), /system/applySysconfig (Zugriffskonfiguration), /crypto/domain/{domainName} (Upload von Domänenzertifikaten) sowie GET und POST /ssl/csr. Der Timeout für REST-Aufrufe wurde von 300 auf 900 Sekunden erhöht, was langlaufende Anfragen wie grössere Konfigurationsänderungen zuverlässiger macht.
 
 Im Cluster-Betrieb blockierte bisher eine bestehende CARP-IP die IP-Einstellungen eines neu aufgenommenen Mitglieds; das ist behoben. Vor der täglichen Snapshot-Erstellung prüft das Backup neu zusätzlich auf eine korrupte Datenbank, bevor der Snapshot geschrieben wird.
 
 ## Bezug zum Login-Ausfall unter 15.0.5
 
-Beim Update eines Clusters auf 15.0.5 konnte die Anmeldung auf beiden Knoten ausfallen. Das Fehlerbild und die Wiederherstellung sind im Artikel zum [Login-Ausfall nach dem 15.0.5-Update](/blog/hin-update-issue-version-15.0.5) beschrieben. Der Hersteller kannte das Problem damals bereits und stellte eine Korrektur für eine folgende Version in Aussicht.
+Beim Update eines Clusters auf 15.0.5 konnte die Anmeldung auf beiden Knoten ausfallen. Das Fehlerbild und die Wiederherstellung sind im Artikel zum [Login-Ausfall nach dem 15.0.5-Update](/blog/hin-update-issue-version-15.0.5) beschrieben. Der Hersteller kannte das Problem damals bereits und stellte einen Fix für eine folgende Version in Aussicht.
 
 In den Release Notes zu 15.0.6 findet sich nun genau ein Eintrag, der zu diesem Fehlerbild passt: «prevent password rehashing when cluster members use different firmware versions». Während eines Cluster-Updates laufen die Knoten zwangsläufig vorübergehend mit unterschiedlichen Firmware-Ständen. Berechnet ein Knoten in dieser Phase Passwort-Hashes neu und repliziert sie in den Cluster, passen die Hashes auf dem anderen Stand nicht mehr, und die Anmeldung scheitert auf beiden Knoten, genau wie beim damals beobachteten Ausfall. Die Release Notes nennen den Login-Ausfall nicht ausdrücklich, der Eintrag deckt aber exakt die Konstellation ab, die ihn ausgelöst hatte. Die Ursache ist damit in 15.0.6 adressiert; die in 15.0.5 nötige Notfallprozedur mit Cluster-Auflösung sollte sich bei künftigen Updates erübrigen.
 
-## Kleinere Korrekturen
+## Kleinere Fixes
 
 Im Mail-Log wurde die Datumssortierung korrigiert, die bisher alphabetisch statt chronologisch sortierte, und die angezeigte Grösse von LFT-Nachrichten stimmt wieder. Zugriffe auf nicht vorhandene X-Header werden nicht mehr protokolliert. Der CertCentral-Connector der MPKI geht robuster mit Eingabe- und REST-Fehlern um.
 

@@ -1,5 +1,5 @@
 ---
-title: "Kiteworks EPG 9.5.1: Vier öffentlich dokumentierte Sicherheitskorrekturen"
+title: "Kiteworks EPG 9.5.1: Vier öffentlich dokumentierte Sicherheits-Fixes"
 navTitle: "Kiteworks EPG 9.5.1"
 description: "Kiteworks Email Protection Gateway 9.5.1 behebt vier öffentlich dokumentierte Schwachstellen, darunter eine Kontoübernahme mit CVSS 9.4. Installationen vor 9.5.1 sollten auf diese oder eine spätere Version aktualisiert werden."
 date: "2026-11-06"
@@ -16,17 +16,17 @@ translationId: article-d4b9d984c72a54ea
 url: https://rafaelpfister.ch/blog/kiteworks-epg-releases-9-5-1
 ---
 
-# Kiteworks EPG 9.5.1: Vier öffentlich dokumentierte Sicherheitskorrekturen
+# Kiteworks EPG 9.5.1: Vier öffentlich dokumentierte Sicherheits-Fixes
 
-Kiteworks führt die frühere totemo-Technologie als Email Protection Gateway (EPG) weiter. Version 9.5.1 war spätestens am 25. September 2026 die aktuelle Kiteworks-Version; ein öffentliches Veröffentlichungsdatum nennt der Hersteller nicht. Die am 30. September veröffentlichten Hersteller-Advisories dokumentieren für EPG 9.5.1 vier Korrekturen: eine Kontoübernahme, zwei nicht authentifizierte Fehler zum Schreiben von Dateien beziehungsweise zum Auslösen eines Denial of Service sowie einen Fehler, der Administratoren das Schreiben beliebiger Dateien erlaubte. Die Einordnung für die gleichnamige totemomail-Version steht im Artikel zu [totemomail 9.5.1](/blog/totemomail-9-5-1-sicherheitsupdate).
+Kiteworks führt die frühere totemo-Technologie als Email Protection Gateway (EPG) weiter. Version 9.5.1 war spätestens am 25. September 2026 die aktuelle Kiteworks-Version; ein öffentliches Veröffentlichungsdatum nennt der Hersteller nicht. Die am 30. September veröffentlichten Hersteller-Advisories dokumentieren für EPG 9.5.1 vier Fixes: eine Kontoübernahme, zwei nicht authentifizierte Fehler zum Schreiben von Dateien beziehungsweise zum Auslösen eines Denial of Service sowie einen Fehler, der Administratoren das Schreiben beliebiger Dateien erlaubte. Die Einordnung für die gleichnamige totemomail-Version steht im Artikel zu [totemomail 9.5.1](/blog/totemomail-9-5-1-sicherheitsupdate).
 
 ## Die Versionen im Überblick
 
 | Version | Datum | Art | Kernpunkte |
 |---|---|---|---|
-| 9.5.1 | spätestens 25.09.2026 öffentlich bestätigt | Sicherheitsupdate | Vier öffentlich dokumentierte EPG-Korrekturen, darunter CVE-2026-102149 mit CVSS 9.4 |
+| 9.5.1 | spätestens 25.09.2026 öffentlich bestätigt | Sicherheitsupdate | Vier öffentlich dokumentierte EPG-Fixes, darunter CVE-2026-102149 mit CVSS 9.4 |
 
-## Sicherheitskorrekturen in 9.5.1
+## Sicherheits-Fixes in 9.5.1
 
 Alle vier Advisories betreffen laut Kiteworks sämtliche EPG-Versionen vor 9.5.1 und nennen 9.5.1 als korrigierte Version. Die Advisories wurden am 30. September 2026 veröffentlicht. Sie beschreiben nachträglich den Sicherheitsstand des Releases, nicht dessen genaues Veröffentlichungsdatum.
 
@@ -35,7 +35,7 @@ Alle vier Advisories betreffen laut Kiteworks sämtliche EPG-Versionen vor 9.5.1
 - **CVE-2026-102146, CVSS 6.5 (mittel):** Ein Administrator konnte beliebige Dateien schreiben. Kiteworks beschreibt einen Berechtigungsfehler; die CVSS-Metrik verlangt hohe Berechtigungen. Als Schwächen nennt der Hersteller CWE-73 (externe Steuerung von Dateiname oder Pfad) und CWE-1336 (unzureichende Neutralisierung in einer Template Engine).
 - **CVE-2026-102144, CVSS 5.3 (mittel):** Ein Angreifer im Netzwerk konnte einen Denial of Service auslösen. Das Advisory nennt fehlende Authentifizierung für kritische Funktionen und unkontrollierten Ressourcenverbrauch (CWE-306, CWE-400). Auch diese Bewertung setzt keine Berechtigungen und keine Benutzerinteraktion voraus.
 
-Für Betreiber ist die Kontoübernahme die vorrangige Korrektur, weil sie laut Advisory ohne vorhandenes Konto möglich ist. Die beiden weiteren Fehler ohne Anmeldung betreffen ebenfalls alle Versionen vor 9.5.1. Die Hersteller-Advisories veröffentlichen keine technischen Details zu Endpunkten, Konfigurationen oder Workarounds.
+Für Betreiber ist die Kontoübernahme der vorrangige Fix, weil sie laut Advisory ohne vorhandenes Konto möglich ist. Die beiden weiteren Fehler ohne Anmeldung betreffen ebenfalls alle Versionen vor 9.5.1. Die Hersteller-Advisories veröffentlichen keine technischen Details zu Endpunkten, Konfigurationen oder Workarounds.
 
 ## Empfohlenes Vorgehen
 

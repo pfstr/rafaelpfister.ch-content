@@ -99,7 +99,7 @@ Dazu passt der pauschale Hinweis in den Release Notes, es seien «multiple secur
 
 ## Die übrigen Bugfixes
 
-Der Vollständigkeit halber die restlichen Korrekturen:
+Der Vollständigkeit halber die restlichen Fixes:
 
 - **Metaverse-Suche im Synchronization Service Manager** repariert. Nach der Warnung, die Oberfläche in älteren Versionen gar nicht zu benutzen, wird sie jetzt offenbar wieder gepflegt.
 - **PowerShell-Diagnose-Report (HTML)** rendert wieder korrekt; relevant für alle, die `Invoke-ADSyncDiagnostics` für Support-Fälle nutzen.

@@ -174,7 +174,7 @@ reg add 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0' /v ClientAllowUnsigne
 
 </details>
 
-Laut Microsoft ist kein Neustart nötig. Der Wert gilt allerdings für alle NTLM-Verbindungen des Servers, nicht nur für den Mailversand, und hebt damit den Relay-Schutz des Updates für das ganze System auf. Microsoft beschreibt ihn als reine Kompatibilitätsmassnahme und behält sich vor, die Registry-Werte später zu entfernen. Er überbrückt höchstens die Zeit, bis Workaround 1 oder 2 umgesetzt ist. Das Deinstallieren von KB5131085 ist keine Alternative, weil damit alle Sicherheitskorrekturen des November-Patchdays fehlen.
+Laut Microsoft ist kein Neustart nötig. Der Wert gilt allerdings für alle NTLM-Verbindungen des Servers, nicht nur für den Mailversand, und hebt damit den Relay-Schutz des Updates für das ganze System auf. Microsoft beschreibt ihn als reine Kompatibilitätsmassnahme und behält sich vor, die Registry-Werte später zu entfernen. Er überbrückt höchstens die Zeit, bis Workaround 1 oder 2 umgesetzt ist. Das Deinstallieren von KB5131085 ist keine Alternative, weil damit alle Sicherheits-Fixes des November-Patchdays fehlen.
 
 ## Mittelfristig: Send-MailMessage ersetzen
 

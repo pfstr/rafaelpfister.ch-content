@@ -1,5 +1,5 @@
 ---
-title: "Zimbra Collaboration 10.1.22: Korrekturen für fünf NGINX-Schwachstellen im Proxy"
+title: "Zimbra Collaboration 10.1.22: Fixes für fünf NGINX-Schwachstellen im Proxy"
 navTitle: "Zimbra Collaboration 10.1.22"
 description: "Zimbra Collaboration 10.1.22 vom 2. Dezember 2026 behebt fünf Schwachstellen in der mitgelieferten NGINX-Komponente des Zimbra-Proxys, darunter drei mit CVSS 4.0 9.2. Aktualisiert wird nur das Proxy-Paket; Betreiber mit Proxy-Rolle sollten es zeitnah einspielen."
 date: "2026-12-02"
@@ -17,17 +17,17 @@ translationId: article-482f34aa133a431f
 url: https://rafaelpfister.ch/blog/zimbra-releases-10-1-22
 ---
 
-# Zimbra Collaboration 10.1.22: Korrekturen für fünf NGINX-Schwachstellen im Proxy
+# Zimbra Collaboration 10.1.22: Fixes für fünf NGINX-Schwachstellen im Proxy
 
-Zimbra hat am 2. Dezember 2026 das Patch-Release 10.1.22 von Zimbra Collaboration (Daffodil) veröffentlicht. Es ist ein reines Sicherheits-Release: Zimbra hat die anwendbaren Upstream-Korrekturen für fünf NGINX-Schwachstellen, die der Hersteller als „NGINX2Root vulnerabilities“ zusammenfasst, in die mitgelieferte NGINX-Komponente des Zimbra-Proxys zurückportiert. Drei der Lücken bewertet F5 als CNA mit CVSS 4.0 9.2, eine mit 8.7 und eine mit 8.3. Neue Funktionen, weitere Fehlerbehebungen oder Known Issues nennen die Release Notes nicht. Das Release richtet sich an alle Betreiber von Zimbra 10.1, auf deren Servern die Proxy-Rolle installiert ist. Zuletzt war Zimbra hier mit der ausgenutzten SNMP-Lücke ein Thema, siehe [CVE-2026-73570: Zimbra Command Injection über SNMP](/blog/zimbra-snmp-cve-2026-73570).
+Zimbra hat am 2. Dezember 2026 das Patch-Release 10.1.22 von Zimbra Collaboration (Daffodil) veröffentlicht. Es ist ein reines Sicherheits-Release: Zimbra hat die anwendbaren Upstream-Fixes für fünf NGINX-Schwachstellen, die der Hersteller als „NGINX2Root vulnerabilities“ zusammenfasst, in die mitgelieferte NGINX-Komponente des Zimbra-Proxys zurückportiert. Drei der Lücken bewertet F5 als CNA mit CVSS 4.0 9.2, eine mit 8.7 und eine mit 8.3. Neue Funktionen, weitere Fehlerbehebungen oder Known Issues nennen die Release Notes nicht. Das Release richtet sich an alle Betreiber von Zimbra 10.1, auf deren Servern die Proxy-Rolle installiert ist. Zuletzt war Zimbra hier mit der ausgenutzten SNMP-Lücke ein Thema, siehe [CVE-2026-73570: Zimbra Command Injection über SNMP](/blog/zimbra-snmp-cve-2026-73570).
 
 ## Die Versionen im Überblick
 
 | Version | Datum | Art | Kernpunkte |
 |---|---|---|---|
-| 10.1.22 | 02.12.2026 | Patch-Release | NGINX-Korrekturen im Proxy: CVE-2026-123007, CVE-2026-123633, CVE-2026-113425, CVE-2026-118899, CVE-2026-97629 |
+| 10.1.22 | 02.12.2026 | Patch-Release | NGINX-Fixes im Proxy: CVE-2026-123007, CVE-2026-123633, CVE-2026-113425, CVE-2026-118899, CVE-2026-97629 |
 
-## Sicherheitskorrekturen in 10.1.22
+## Sicherheits-Fixes in 10.1.22
 
 Die Release Notes führen die fünf CVE-Kennungen auf, lassen die Spalte für den CVSS-Wert aber leer. Die folgenden Angaben stammen aus den CVE-Einträgen, die F5 als CNA für NGINX veröffentlicht hat. Die dort genannten betroffenen Versionen beziehen sich auf NGINX Open Source und NGINX Plus, nicht auf Zimbra.
 
@@ -49,7 +49,7 @@ Laut Release Notes enthält 10.1.22 ausschliesslich Pakete für den Proxy:
 | `zimbra-proxy-components` | 1.0.17-1zimbra8.8b1 |
 | `zimbra-nginx` | 1.24.0-1zimbra8.8b9 |
 
-Die NGINX-Version im Paketnamen bleibt 1.24.0; die Korrekturen sind zurückportiert, die Änderung zeigt sich nur in der Build-Kennung. Schwachstellenscanner, die allein die NGINX-Versionsnummer auswerten, können die Lücken deshalb auch nach dem Update weiter melden. Prüfen Sie in diesem Fall die installierte Paketversion von `zimbra-nginx`.
+Die NGINX-Version im Paketnamen bleibt 1.24.0; die Fixes sind zurückportiert, die Änderung zeigt sich nur in der Build-Kennung. Schwachstellenscanner, die allein die NGINX-Versionsnummer auswerten, können die Lücken deshalb auch nach dem Update weiter melden. Prüfen Sie in diesem Fall die installierte Paketversion von `zimbra-nginx`.
 
 ## Installation des Patches
 
@@ -70,11 +70,11 @@ Unter Ubuntu ersetzt `apt-get update` die beiden `yum`-Befehle zur Aktualisierun
 
 ## Supportstand anderer Branches
 
-Auf der Seite Zimbra Releases ist für 10.0 das Ende des General Support am 30. Juni 2025 vermerkt (letzter Patch 10.0.18), für 9.0 das Ende der Technical Guidance am 30. Juni 2025 (letzter Patch 46). Ein Enddatum für den 10.1-Branch nennt die Seite nicht (Stand 2. Dezember 2026). Für die älteren Branches ist auf der Seite kein Patch mit den NGINX-Korrekturen aufgeführt.
+Auf der Seite Zimbra Releases ist für 10.0 das Ende des General Support am 30. Juni 2025 vermerkt (letzter Patch 10.0.18), für 9.0 das Ende der Technical Guidance am 30. Juni 2025 (letzter Patch 46). Ein Enddatum für den 10.1-Branch nennt die Seite nicht (Stand 2. Dezember 2026). Für die älteren Branches ist auf der Seite kein Patch mit den NGINX-Fixes aufgeführt.
 
 ## Empfohlenes Vorgehen
 
-Zielversion ist 10.1.22. Da das Release nur die Proxy-Pakete ändert, betrifft das Update die Server mit Proxy-Rolle; bei Installationen, die noch nicht auf 10.1.21 stehen, enthält der kumulative Patch auch die Korrekturen der Zwischenversionen, die dann auf allen Rollen in der genannten Reihenfolge einzuspielen sind. Erstellen Sie vorher ein vollständiges Backup, sichern Sie SAML- und andere Fremdkonfigurationen und starten Sie nach der Installation Proxy und Memcached neu. Bis das Update eingespielt ist, nennen die CVE-Einträge als Workarounds, Mail-Proxy-Listener auf vertrauenswürdige Netze zu beschränken (CVE-2026-113425) und für CVE-2026-97629 entweder `ssl_session_tickets off` zu setzen oder Ticket-Schlüssel aus einer Datei per `ssl_session_ticket_key` zu laden; ob und wie sich diese Einstellungen in der von Zimbra generierten Proxy-Konfiguration dauerhaft setzen lassen, beschreiben die Quellen nicht. Für 10.0 und 9.0 ist kein Patch mit diesen Korrekturen aufgeführt; beide Branches haben laut Releases-Seite das Supportende erreicht.
+Zielversion ist 10.1.22. Da das Release nur die Proxy-Pakete ändert, betrifft das Update die Server mit Proxy-Rolle; bei Installationen, die noch nicht auf 10.1.21 stehen, enthält der kumulative Patch auch die Fixes der Zwischenversionen, die dann auf allen Rollen in der genannten Reihenfolge einzuspielen sind. Erstellen Sie vorher ein vollständiges Backup, sichern Sie SAML- und andere Fremdkonfigurationen und starten Sie nach der Installation Proxy und Memcached neu. Bis das Update eingespielt ist, nennen die CVE-Einträge als Workarounds, Mail-Proxy-Listener auf vertrauenswürdige Netze zu beschränken (CVE-2026-113425) und für CVE-2026-97629 entweder `ssl_session_tickets off` zu setzen oder Ticket-Schlüssel aus einer Datei per `ssl_session_ticket_key` zu laden; ob und wie sich diese Einstellungen in der von Zimbra generierten Proxy-Konfiguration dauerhaft setzen lassen, beschreiben die Quellen nicht. Für 10.0 und 9.0 ist kein Patch mit diesen Fixes aufgeführt; beide Branches haben laut Releases-Seite das Supportende erreicht.
 
 ## Quellen
 
@@ -84,7 +84,7 @@ Zielversion ist 10.1.22. Da das Release nur die Proxy-Pakete ändert, betrifft d
 
 3.  [Zimbra Wiki: Patch Installation 10.1](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.0/patch_installation): Installationsschritte, Reihenfolge im Multi-Server-Betrieb, Hinweise zu Backup und GPG-Schlüssel.
 
-4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): Übersicht der Sicherheitskorrekturen; Einträge zu 10.1.22 fehlten am 2. Dezember 2026 noch.
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): Übersicht der Sicherheits-Fixes; Einträge zu 10.1.22 fehlten am 2. Dezember 2026 noch.
 
 5.  [CVE.org: CVE-2026-123007](https://www.cve.org/CVERecord?id=CVE-2026-123007): Integer Underflow in ngx_http_v2_module, CVSS 4.0 9.2.
 
