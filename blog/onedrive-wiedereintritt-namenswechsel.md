@@ -26,7 +26,7 @@ url: "https://rafaelpfister.ch/blog/onedrive-wiedereintritt-namenswechsel"
 
 Kurzfazit: OneDrive und SharePoint arbeiten intern mit der ID eines Kontos, nicht mit seinem Namen. Wird ein Konto gelöscht und mit demselben Benutzernamen neu angelegt, sieht Microsoft 365 eine neue Person. Ändert sich der Benutzername, ändert sich die OneDrive-URL. Beide Fälle führen zu Zugriffsfehlern, Duplikaten und ungültigen Links. Am wirksamsten ist ein Offboarding, das Konten sperrt statt löscht, und eine UPN-Änderung nur dort, wo sie nötig ist.
 
-Die Fragen dazu kommen in der Praxis regelmässig: Eine Mitarbeiterin kehrt nach einem Jahr zurück und hat auf keine Teams-Datei mehr Zugriff. Nach einer Heirat funktionieren im Teams-Client die Links auf das eigene OneDrive nicht mehr, im Browser jedoch schon. Dieser Leitfaden beschreibt die Ursachen, die Behebung und die Vorbeugung für die häufigsten Fälle.
+Die Fragen dazu kommen in der Praxis regelmässig: Eine Mitarbeiterin kehrt nach einem Jahr zurück und hat auf keine Teams-Datei mehr Zugriff. Nach einer Heirat öffnet die OneDrive-App in der linken Leiste von Teams noch das OneDrive unter dem alten Namen, während OneDrive im Browser und im Explorer bereits die neue Adresse verwendet. Dieser Leitfaden beschreibt die Ursachen, die Behebung und die Vorbeugung für die häufigsten Fälle.
 
 ## Welche Kennungen ein Konto hat
 
@@ -144,7 +144,7 @@ Folgen der neuen OneDrive-URL:
 | Bereich | Auswirkung | Massnahme |
 |---|---|---|
 | Geteilte OneDrive-Dateien | Links auf die alte URL sind ungültig | Dateien erneut teilen |
-| Teams | Die OneDrive-App in Teams zeigt «404 Files not found»; Dateien in alten Chats lassen sich nicht öffnen | Workaround unten, Dateien erneut teilen |
+| OneDrive-App in Teams (linke Leiste) | verweist weiter auf die alte OneDrive-URL und zeigt «404 Files not found» oder das OneDrive unter dem alten Namen | Workaround unten |
 | Sync-Client | stellt automatisch auf die neue URL um; vorübergehend Fehler «You don't have permission to sync this library» | Sync-App neu starten |
 | OneNote | Notizbücher im OneDrive sind nicht erreichbar | Notizbücher schliessen und neu öffnen |
 | Favoriten, Verknüpfungen, «Zuletzt verwendet» in Office | zeigen auf die alte URL | Dateien neu über OneDrive öffnen |
@@ -152,9 +152,9 @@ Folgen der neuen OneDrive-URL:
 | Power Automate, Power Apps, Workflows | Verweise auf die OneDrive-URL sind ungültig | URL anpassen |
 | Suche, Delve | verwenden für einige Zeit noch die alte URL | abwarten |
 
-In der Praxis lassen sich alte Links im Browser teilweise noch öffnen, im Teams-Client jedoch nicht. Darauf sollten Sie sich nicht verlassen: Microsoft beschreibt die alten Links als ungültig und sieht vor, dass die Person die Dateien neu teilt. Für alte Chat-Nachrichten gibt es keine Möglichkeit, Links gesammelt umzuschreiben.
+Microsoft beschreibt Links auf die alte URL als ungültig und sieht vor, dass die Person die betroffenen Dateien neu teilt. Für alte Chat-Nachrichten gibt es keine Möglichkeit, Links gesammelt umzuschreiben.
 
-Für die OneDrive-App in Teams dokumentiert Microsoft folgenden Workaround: Die betroffene Person öffnet einen 1:1-Chat, hängt über «Von diesem Gerät hochladen» eine Datei an, sendet sie und öffnet danach die OneDrive-App in Teams. Bleibt die Ansicht auf der alten URL, hilft das Leeren des Teams-Cache. Beenden Sie Teams vollständig und löschen Sie den Inhalt dieses Ordners:
+Die OneDrive-App in der linken Leiste von Teams (Tastenkürzel Ctrl+8) ist oft die einzige Stelle, die nach der Änderung noch auf die alte URL verweist. Microsoft dokumentiert dafür folgenden Workaround: Die betroffene Person öffnet einen 1:1-Chat, hängt über «Von diesem Gerät hochladen» eine Datei an, sendet sie und öffnet danach die OneDrive-App in Teams. Dabei wird der Speicherort des OneDrive neu ermittelt. Bleibt die App auf der alten URL, hilft das Leeren des Teams-Cache. Beenden Sie Teams vollständig und löschen Sie den Inhalt dieses Ordners:
 
 ```powershell
 $cache = "$env:LOCALAPPDATA\Packages\MSTeams_8wekyb3d8bbwe\LocalCache\Microsoft\MSTeams"
