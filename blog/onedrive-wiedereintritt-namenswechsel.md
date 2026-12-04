@@ -1,21 +1,20 @@
 ---
 title: "OneDrive, SharePoint und Teams bei Wiedereintritt, Namenswechsel und UPN-Änderung: Leitfaden für Admins"
-navTitle: "OneDrive und Identitäten"
+navTitle: "Wiedereintritt und Namenswechsel"
 description: "Warum OneDrive, SharePoint und Teams nach einem Wiedereintritt oder einer Namensänderung Zugriffsfehler, Duplikate und ungültige Links zeigen, wie Sie die Fälle beheben und wie ein Offboarding aussieht, das diese Probleme verhindert."
 date: "2026-12-04"
-kategorie: "Microsoft 365 / Exchange"
+kategorie: "OneDrive"
 timeToRead: "12 Min. Lesezeit"
 themen:
+  - "onedrive"
   - "microsoft-entra"
   - "microsoft-teams"
-  - "microsoft-365-exchange"
 produkte:
-  - "entra"
-  - "teams"
+  - "onedrive"
 protokolle:
   - "troubleshooting"
   - "powershell"
-hauptthema: "microsoft-entra"
+hauptthema: "onedrive"
 startseiteAb: "2026-12-25"
 slug: "onedrive-wiedereintritt-namenswechsel"
 translationId: "article-66982eba9dc63ce2"
