@@ -1,10 +1,10 @@
 ---
-title: "Multipath TCP (MPTCP) i Linux: funktion, historia och kontroll innan du stänger av det"
-navTitle: "MPTCP i Linux"
-description: "Multipath TCP fördelar en TCP-anslutning över flera nätverkssökvägar. Sedan Go 1.24 lyssnar många Go-tjänster i Linux via MPTCP utan att någon har konfigurerat det. Med CVE-2026-98432 har detta blivit relevant. Artikeln förklarar protokollet, dess historia och hur du kontrollerar om du kan stänga av MPTCP."
+title: "Multipath TCP (MPTCP) under Linux: How it works, its history, and how to check before disabling it"
+navTitle: "MPTCP under Linux"
+description: "Multipath TCP distributes a TCP connection across multiple network paths. Since Go 1.24, many Go services on Linux listen via MPTCP without anyone having configured it. With CVE-2026-98432, this has become relevant. This article explains the protocol, its history and how to check whether you can disable MPTCP."
 date: "2026-11-02"
-kategorie: "Linux-kärnan"
-timeToRead: "10 min läsning"
+kategorie: "Linux kernel"
+timeToRead: "10 min read"
 themen:
   - linux-kernel
   - sicherheitsluecken
@@ -18,95 +18,95 @@ hauptthema: "linux-kernel"
 slug: "multipath-tcp-mptcp-i-linux-funktion-historia-och-kontroll-innan-du-stanger-av-det"
 translationId: "article-1caab37cb0d7fce7"
 translationOf: multipath-tcp-mptcp-erklaert
-url: https://rafaelpfister.ch/sv/blog/multipath-tcp-mptcp-i-linux-funktion-historia-och-kontroll-innan-du-stanger-av-det
-translationSourceHash: 0c0b43321d6db2e6da54028fa5339a41dcd664ca8d2264fec44309b32d7809b1
+translationSourceHash: 5a2b73ecf7f3fb3fbb763f3da90549c12e66276076ba6d07605d6e5f0ddff03c
 translationModel: gpt-5.6-terra
-translatedAt: 2026-11-05T14:33:38.263Z
+translatedAt: 2026-12-04T03:25:17.301Z
 translationReview: automatic
+url: https://rafaelpfister.ch/sv/blog/multipath-tcp-mptcp-i-linux-funktion-historia-och-kontroll-innan-du-stanger-av-det
 ---
 
-När jag kontrollerade min hemserver för CVE-2026-98432 upptäckte jag att flera tjänster lyssnade via Multipath TCP, bland annat Prometheus-node-exporter, Pi-hole-exporter och `tailscaled`, alla skrivna i Go. Jag hade aldrig konfigurerat detta. Den hittills offentligt beskrivna root-exploiten för denna sårbarhet förutsätter just en sådan MPTCP-lyssnare.
+When checking my home server for CVE-2026-98432, I discovered that several services were listening via Multipath TCP, including the Prometheus node exporter, the Pi-hole exporter and `tailscaled`, all written in Go. I had never configured this. The root exploit publicly described so far for this vulnerability requires precisely such an MPTCP listener.
 
-Kort sammanfattning: MPTCP ingår i Linux officiella kärna sedan kärna 5.6 och är tillåtet som standard. Sedan Go 1.24 öppnar Go-program automatiskt sina lyssnare som MPTCP-sockets. Om du kan stänga av MPTCP kan avgöras med två kommandon och några räknare i kärnan. På de flesta servrar använder ingen klient protokollet, och efter avstängning faller Go automatiskt tillbaka till vanlig TCP.
+In short: MPTCP has been part of the official Linux kernel since kernel 5.6 and is allowed by default. Since Go 1.24, Go programs automatically open their listeners as MPTCP sockets. Whether you can disable MPTCP can be determined with two commands and a few kernel counters. On most servers, no client uses the protocol, and after disabling it, Go automatically falls back to regular TCP.
 
-## Vad Multipath TCP är
+## What Multipath TCP is
 
-En vanlig TCP-anslutning är bunden till exakt ett adresspar: käll-IP och port, mål-IP och port. När en smartphone byter från Wi-Fi till mobilnät ändras käll-IP-adressen och anslutningen bryts. Multipath TCP utökar TCP så att en anslutning kan använda flera sökvägar samtidigt eller efter varandra, exempelvis Wi-Fi och mobilnät.
+A normal TCP connection is bound to exactly one address pair: source IP and port, destination IP and port. If a smartphone switches from Wi-Fi to the mobile network, the source IP changes and the connection is interrupted. Multipath TCP extends TCP so that a connection can use several paths simultaneously or sequentially, such as Wi-Fi and mobile data.
 
-Tekniskt består en MPTCP-anslutning av flera `Subflows`. Varje subflow är för nätverket en vanlig TCP-anslutning över en sökväg. Applikationen märker inget av detta: den arbetar med en enda socket, och kärnan fördelar data över subflows. För att data ska komma fram i rätt ordning har MPTCP ett eget 64-bitars sekvensnummer på anslutningsnivå (Data Sequence Number), utöver sekvensnumren för de enskilda subflows.
+Technically, an MPTCP connection consists of several `Subflows`. Each subflow is an ordinary TCP connection over one path from the network's perspective. The application sees none of this: it works with a single socket, and the kernel distributes the data across the subflows. To ensure that data arrives in the correct order, MPTCP uses its own 64-bit connection-level sequence number (Data Sequence Number) in addition to the sequence numbers of individual subflows.
 
-MPTCP förhandlas fram i den vanliga TCP-handshake-processen. SYN, SYN/ACK och det första ACK innehåller TCP-alternativet `MP_CAPABLE` (Option Kind 30), där båda sidor anger att de talar MPTCP och utbyter nycklar. Ytterligare subflows ansluter senare till anslutningen med alternativet `MP_JOIN`. Om `MP_CAPABLE` saknas i svaret, eftersom motparten inte känner till MPTCP eller en middlebox tar bort alternativet, fortsätter anslutningen som vanlig TCP. Detta fallback ingår i standarden och är anledningen till att MPTCP-kompatibla servrar fungerar med alla TCP-klienter.
+MPTCP is negotiated in the regular TCP handshake. SYN, SYN/ACK and the first ACK carry the TCP option `MP_CAPABLE` (Option Kind 30), through which both sides declare that they speak MPTCP and exchange keys. Further subflows join the connection later using the `MP_JOIN` option. If `MP_CAPABLE` is absent from the response because the peer does not support MPTCP or a middlebox removes the option, the connection continues as ordinary TCP. This fallback is part of the standard and why MPTCP-capable servers work with all TCP clients.
 
-I Linux är MPTCP opt-in per socket: en applikation måste uttryckligen skapa socketen med protokollet `IPPROTO_MPTCP` (värde 262). Ett program som inte gör det fortsätter att använda vanlig TCP, även om MPTCP är aktivt i kärnan.
+Under Linux, MPTCP is opt-in per socket: an application must explicitly create the socket with the `IPPROTO_MPTCP` protocol (value 262). A program that does not do so continues to use regular TCP, even if MPTCP is active in the kernel.
 
-## Historien
+## History
 
-MPTCP uppstod vid universitet och togs i drift i stor skala via Apple. Linux-implementeringen låg utanför den officiella kärnan i över ett decennium innan den togs in i ny form.
+MPTCP originated at universities and entered large-scale use through Apple. The Linux implementation remained outside the official kernel for over a decade before being adopted in a new form.
 
-| Tidpunkt | Händelse |
+| Date | Event |
 |---|---|
-| från cirka 2009 | Forskare vid Université catholique de Louvain (UCLouvain) utvecklar den första Linux-implementeringen som en egen kärngren (multipath-tcp.org). |
-| mars 2011 | RFC 6182 beskriver arkitekturen för Multipath TCP (Informational). |
-| januari 2013 | RFC 6824 specificerar MPTCP version 0 som ett experimentellt protokoll. |
-| september 2013 | iOS 7 släpps med MPTCP, den första kommersiella användningen i stor skala. Apple använder bland annat MPTCP för Siri. |
-| juni 2015 | KT (Korea Telecom) startar en kommersiell tjänst som sammanför Wi-Fi och LTE med MPTCP och möjliggör upp till 1 Gbit/s för smartphones; presenterad vid IETF 93. |
-| 2017 | iOS 11 öppnar MPTCP för apputvecklare via `URLSession` (`multipathServiceType`). |
-| mars 2020 | RFC 8684 definierar MPTCP version 1 som Proposed Standard och ersätter RFC 6824. |
-| 29 mars 2020 | Linux 5.6 släpps med ett första MPTCP-stöd i den officiella kärnan, omskrivet och endast för version 1. Ytterligare subflows tillkom i följande versioner. |
-| 2020 | 3GPP specificerar ATSSS (Access Traffic Steering, Switching, Splitting) för 5G i Release 16; där fördelar MPTCP trafik över mobilnät och Wi-Fi. |
-| augusti 2023 | Go 1.21 introducerar `SetMultipathTCP` för dialers och lyssnare, avstängt som standard. |
-| februari 2025 | Go 1.24 aktiverar MPTCP som standard för lyssnare (`ListenConfig`), medan dialers fortsätter använda TCP. |
-| oktober 2026 | CVE-2026-98432: Use-after-free i IPv4-TCP-koden; den visade root-exploiten kräver en MPTCP-lyssnare. |
+| from around 2009 | Researchers at the Université catholique de Louvain (UCLouvain) develop the first Linux implementation as a separate kernel branch (multipath-tcp.org). |
+| March 2011 | RFC 6182 describes the architecture of Multipath TCP (Informational). |
+| January 2013 | RFC 6824 specifies MPTCP Version 0 as an experimental protocol. |
+| September 2013 | iOS 7 is released with MPTCP, the first commercial deployment at large scale. Apple uses MPTCP for Siri, among other things. |
+| June 2015 | KT (Korea Telecom) launches a commercial service that combines Wi-Fi and LTE via MPTCP and enables smartphones to reach up to 1 Gbit/s; presented at IETF 93. |
+| 2017 | iOS 11 opens MPTCP to app developers through `URLSession` (`multipathServiceType`). |
+| March 2020 | RFC 8684 defines MPTCP Version 1 as a Proposed Standard and replaces RFC 6824. |
+| 29 March 2020 | Linux 5.6 is released with initial MPTCP support in the official kernel, rewritten and only for Version 1. Additional subflows were added in subsequent versions. |
+| 2020 | In Release 16, 3GPP specifies ATSSS (Access Traffic Steering, Switching, Splitting) for 5G; MPTCP distributes traffic across mobile networks and Wi-Fi. |
+| August 2023 | Go 1.21 introduces `SetMultipathTCP` for dialers and listeners, disabled by default. |
+| February 2025 | Go 1.24 enables MPTCP for listeners by default (`ListenConfig`), while dialers remain on TCP. |
+| October 2026 | CVE-2026-98432: use-after-free in IPv4 TCP code; the demonstrated root exploit requires an MPTCP listener. |
 
-UCLouvains out-of-tree-gren stödde version 0 och 1. Den officiella kärnan känner endast till version 1; projektet rekommenderar numera enbart denna implementering.
+UCLouvain's out-of-tree branch supported Versions 0 and 1. The official kernel only supports Version 1; the project now recommends this implementation exclusively.
 
-## Varför MPTCP är aktivt på många servrar
+## Why MPTCP is active on many servers
 
-Två standardinställningar sammanfaller. Kärnan tillåter MPTCP-sockets som standard: sysctl-inställningen `net.mptcp.enabled` är satt till `1`. Och Go-program från version 1.24 skapar varje lyssnare som en MPTCP-socket, om kärnan tillåter det. Go-tjänster som Prometheus-exporter eller Tailscale lyssnar därför via MPTCP så snart de har byggts med Go 1.24 eller senare.
+Two default settings coincide. The kernel allows MPTCP sockets by default: the `net.mptcp.enabled` sysctl setting is set to `1`. And Go programs from Version 1.24 onwards create every listener as an MPTCP socket if the kernel permits it. Go services such as Prometheus exporters or Tailscale therefore listen via MPTCP as soon as they are built with Go 1.24 or newer.
 
-För vanliga klienter förändras inget: de skickar inget `MP_CAPABLE`, och anslutningen körs som TCP. Den extra attackytan uppstår dock på serversidan, eftersom varje klient som skickar med `MP_CAPABLE` når MPTCP-koden i kärnan.
+This changes nothing for regular clients: they do not send `MP_CAPABLE`, and the connection uses TCP. However, the additional attack surface exists on the server side because every client that includes `MP_CAPABLE` reaches the MPTCP code in the kernel.
 
 ## CVE-2026-98432
 
-CVE-2026-98432 är en use-after-free vid upprättande av IPv4-TCP-anslutningar med IP-alternativ (CVSS 3.1: 9.8). Enligt CVE-posten påverkas Linux från version 4.4. Felet i sig påverkar varje TCP-lyssnare, inte bara MPTCP. För exploatering till root-rättigheter har dock hittills endast en kedja via en MPTCP-lyssnare visats; enligt lilting.ch demonstrerade Anthropic den i en labbmiljö den 27 oktober 2026. Om root-rättigheter även kan nås utan MPTCP är oklart.
+CVE-2026-98432 is a use-after-free when establishing IPv4 TCP connections with IP options (CVSS 3.1: 9.8). According to the CVE entry, Linux from Version 4.4 onwards is affected. The flaw itself affects every TCP listener, not only MPTCP. However, so far, a chain leading to root privileges has only been demonstrated through an MPTCP listener; according to lilting.ch, Anthropic demonstrated it in a laboratory environment on 27 October 2026. Whether root privileges can also be obtained without MPTCP remains open.
 
-Uppströms är felet åtgärdat i de stabila kärnorna 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 och 7.2.10 samt i mainline 7.3 (commit ”ipv4: free inet_opt and ireq_opt after an RCU grace period"). Ubuntu angav den 30 oktober 2026 fortfarande LTS-versionerna 22.04, 24.04 och 26.04 som ”Vulnerable, work in progress”; för 26.04 är fixen planerad i `linux` 7.0.0-43.43. Distributioner bakportar fixar; därför är paketversionen i distributionens advisory avgörande, inte kärnans huvudversion.
+Upstream, the issue is fixed in stable kernels 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 and 7.2.10, as well as in mainline 7.3 (commit “ipv4: free inet_opt and ireq_opt after an RCU grace period”). On 30 October 2026, Ubuntu still listed LTS versions 22.04, 24.04 and 26.04 as “Vulnerable, work in progress”; for 26.04, the fix is planned in `linux` 7.0.0-43.43. Distributions backport fixes, so the relevant factor is the package version from the distribution advisory, not the kernel major version.
 
-Att stänga av MPTCP tar bort förutsättningen för den visade exploiten. Sårbarheten i IPv4-TCP-koden kvarstår tills den uppdaterade kärnan har installerats och startats.
+Disabling MPTCP removes the prerequisite for the demonstrated exploit. The vulnerability in the IPv4 TCP code remains until the updated kernel has been installed and booted.
 
-## Kontrollera om MPTCP är aktivt och används
+## Checking whether MPTCP is active and used
 
-### 1. Tillåter kärnan MPTCP?
+### 1. Does the kernel allow MPTCP?
 
 ```bash
 sysctl net.mptcp.enabled
 ```
 
-`1` betyder att applikationer får skapa MPTCP-sockets. Om `sysctl` meddelar att nyckeln är okänd är MPTCP inte kompilerat i kärnan och inte tillgängligt på denna värd.
+`1` means applications may create MPTCP sockets. If `sysctl` reports that the key is unknown, MPTCP is not compiled into the kernel and is unavailable on this host.
 
-### 2. Vilka tjänster lyssnar via MPTCP?
+### 2. Which services listen via MPTCP?
 
 ```bash
 sudo ss -Mlnp
 ```
 
 <details class="options-details">
-<summary>Förklaring av alternativ</summary>
+<summary>Explanation of options</summary>
 
-| Alternativ | Effekt |
+| Option | Effect |
 |---|---|
-| `-M` | visa endast MPTCP-sockets |
-| `-l` | visa endast lyssnande sockets (lyssnare) |
-| `-n` | adresser och portar numeriskt, utan namnuppslagning |
-| `-p` | visa processen för socketen; kräver root-rättigheter för andra användares processer |
+| `-M` | show only MPTCP sockets |
+| `-l` | show only listening sockets (listeners) |
+| `-n` | show addresses and ports numerically, without name resolution |
+| `-p` | show the process associated with the socket; requires root privileges for processes of other users |
 
 </details>
 
-Varje rad är en MPTCP-lyssnare. Samma port visas dessutom med `ss -tln` som TCP-lyssnare; det är normalt eftersom kärnan internt har en TCP-socket för varje MPTCP-lyssnare. Processnamnen visar vilka program som påverkas. Vanligtvis är det Go-program.
+Each line is an MPTCP listener. The same port also appears as a TCP listener with `ss -tln`; this is normal because the kernel internally maintains a TCP socket for every MPTCP listener. The process names show which programs are affected. They are usually Go programs.
 
-### 3. Har någon klient någonsin använt MPTCP?
+### 3. Has any client ever used MPTCP?
 
-Kärnan räknar MPTCP-handshakes sedan senaste starten. De relevanta räknarna:
+The kernel counts MPTCP handshakes since the last start. The relevant counters are:
 
 ```bash
 nstat -asz |
@@ -114,33 +114,33 @@ nstat -asz |
 ```
 
 <details class="options-details">
-<summary>Förklaring av alternativ</summary>
+<summary>Explanation of options</summary>
 
-| Alternativ | Effekt |
+| Option | Effect |
 |---|---|
-| `-a` | absoluta värden sedan systemstart i stället för skillnad sedan senaste anrop |
-| `-s` | uppdatera inte historikfilen från `nstat` |
-| `-z` | skriv även ut räknare med värdet 0 |
+| `-a` | show absolute values since system startup instead of the difference since the last call |
+| `-s` | do not update the history file of `nstat` |
+| `-z` | also output counters with a value of 0 |
 
 </details>
 
-| Räknare | Betydelse |
+| Counter | Meaning |
 |---|---|
-| `MPTcpExtMPCapableSYNRX` | inkommande SYN med `MP_CAPABLE` till en MPTCP-lyssnare |
-| `MPTcpExtMPCapableACKRX` | inkommande MPTCP-anslutningar vars handshake slutfördes |
-| `MPTcpExtMPCapableSYNTX` | utgående SYN med `MP_CAPABLE`, alltså anslutningar som denna värd ville upprätta via MPTCP |
-| `MPTcpExtMPCapableSYNACKRX` | utgående anslutningar där motparten bekräftade MPTCP |
-| `MPTcpExtMPCapableFallbackACK` | anslutningar som på serversidan föll tillbaka till TCP under handshaken |
-| `MPTcpExtMPCapableFallbackSYNACK` | anslutningar som på klientsidan föll tillbaka |
-| `MPTcpExtMPCurrEstab` | MPTCP-anslutningar som för närvarande finns |
+| `MPTcpExtMPCapableSYNRX` | incoming SYN with `MP_CAPABLE` at an MPTCP listener |
+| `MPTcpExtMPCapableACKRX` | incoming MPTCP connections whose handshake was completed |
+| `MPTcpExtMPCapableSYNTX` | outgoing SYN with `MP_CAPABLE`, i.e. connections that this host wanted to establish via MPTCP |
+| `MPTcpExtMPCapableSYNACKRX` | outgoing connections where the peer confirmed MPTCP |
+| `MPTcpExtMPCapableFallbackACK` | connections that fell back to TCP on the server side during the handshake |
+| `MPTcpExtMPCapableFallbackSYNACK` | connections that fell back on the client side |
+| `MPTcpExtMPCurrEstab` | currently established MPTCP connections |
 
-Om `MPCapableSYNRX` och `MPCapableACKRX` är 0 efter en representativ drifttid har ingen klient använt MPTCP. Om `MPCapableSYNTX` är större än 0 upprättar en applikation på värden själv utgående MPTCP-anslutningar; identifiera den applikationen innan avstängning. Befintliga MPTCP-anslutningar visas av `ss -Mani` med detaljer om subflows.
+If `MPCapableSYNRX` and `MPCapableACKRX` are 0 after a representative uptime, no client has used MPTCP. If `MPCapableSYNTX` is greater than 0, an application on the host itself establishes outgoing MPTCP connections; identify that application before disabling it. `ss -Mani` displays existing MPTCP connections with details about the subflows.
 
-Räknarna gäller sedan senaste omstarten. En server som startades för bara en timme sedan ger därför inget tillförlitligt resultat. Dessutom räknar kärnan per nätverksnamnområde, mer om detta i nästa avsnitt.
+The counters apply since the last reboot. A server that was booted only an hour ago therefore provides no reliable result. The kernel also counts per network namespace, more on this in the next section.
 
-### 4. Kontrollera containrar separat
+### 4. Check containers separately
 
-`net.mptcp.enabled` gäller per nätverksnamnområde. Varje container med eget nätverk (Docker-bridge, Podman, Kubernetes-pods) har ett eget värde, och ett nytt namnområde börjar med standardvärdet `1`, oberoende av inställningen på värden. På min hemserver stod alla bridge-containrar fortfarande på `1` efter avstängningen på värden; endast containrarna med `network_mode: host` övertog `0`.
+`net.mptcp.enabled` applies per network namespace. Every container with its own network (Docker bridge, Podman, Kubernetes pods) has its own value, and a new namespace starts with the default value `1`, regardless of the setting on the host. On my home server, after disabling it on the host, all bridge containers remained at `1`; only containers using `network_mode: host` inherited `0`.
 
 ```bash
 for c in $(docker ps -q); do
@@ -151,35 +151,35 @@ done
 ```
 
 <details class="options-details">
-<summary>Förklaring av alternativ</summary>
+<summary>Explanation of options</summary>
 
-| Alternativ | Effekt |
+| Option | Effect |
 |---|---|
-| `docker ps -q` | ID:n för alla körande containrar |
-| `docker inspect -f '{{.State.Pid}}'` | PID för huvudprocessen i containern, via vilken `nsenter` hittar namnområdet |
-| `nsenter -t <pid>` | gå in i den angivna processens namnområden |
-| `-n` | gå endast in i nätverksnamnområdet; filsystem och verktyg förblir värdens |
-| `sysctl -n` | skriv endast ut värdet, utan nyckelnamn |
+| `docker ps -q` | IDs of all running containers |
+| `docker inspect -f '{{.State.Pid}}'` | PID of the main process in the container, through which `nsenter` finds the namespace |
+| `nsenter -t <pid>` | enter namespaces of the specified process |
+| `-n` | enter only the network namespace; the filesystem and tools remain those of the host |
+| `sysctl -n` | output only the value, without the key name |
 
 </details>
 
-`nsenter` har fördelen att varken `sysctl` eller `cat` behöver finnas i containern; många images (distroless, scratch) innehåller inget skal. På samma sätt kan `ss -Mln` och räknarna från `nstat` frågas i en containers namnområde.
+`nsenter` has the advantage that neither `sysctl` nor `cat` need to be present in the container; many images (distroless, scratch) contain no shell. In the same way, `ss -Mln` and the `nstat` counters can be queried in a container's namespace.
 
-## När du kan stänga av MPTCP
+## When you can disable MPTCP
 
-Avstängning är oproblematisk om räknarna från steg 3 på värden och i containrarna inte visar någon MPTCP-användning. Lyssnande Go-program förlorar inget på detta: Go försöker skapa MPTCP-socketen, får ett fel från kärnan och skapar tyst en TCP-socket. Andra program som uttryckligen begär `IPPROTO_MPTCP` får felet `ENOPROTOOPT`. Om de sedan faller tillbaka till TCP eller avbryter beror på programvaran; testa sådana tjänster efter ändringen.
+Disabling it is unproblematic if the counters from step 3 show no MPTCP usage on the host and in containers. Listening Go programs lose nothing as a result: Go tries the MPTCP socket, receives an error from the kernel and silently creates a TCP socket. Other programs that explicitly request `IPPROTO_MPTCP` receive the `ENOPROTOOPT` error. Whether they then fall back to TCP or terminate depends on the software; test such services after the change.
 
-Försiktighet krävs i följande fall:
+Caution is warranted in these cases:
 
-- **Hybrid Access och länkbuntning:** Routrar eller proxyservrar som sammanför DSL, fiber och mobilnät via MPTCP (exempelvis OpenMPTCProuter eller Hybrid Access-gateways från leverantörer) är beroende av MPTCP.
-- **Servrar för mobilappar:** En egen iOS-app med `multipathServiceType` drar nytta av nätverksbyten endast om servern talar MPTCP. Räknaren `MPCapableACKRX` visar om sådana klienter förekommer.
-- **Utgående MPTCP:** Program som startas med `mptcpize` eller som körs i Go med `GODEBUG=multipathtcp=1` eller `3` upprättar utgående MPTCP. Detta syns genom att `MPCapableSYNTX` är större än 0.
+- **Hybrid access and link aggregation:** Routers or proxies that combine DSL, fibre and mobile networks via MPTCP (such as OpenMPTCProuter or providers' hybrid access gateways) depend on MPTCP.
+- **Servers for mobile apps:** A custom iOS app using `multipathServiceType` benefits during network changes only if the server speaks MPTCP. The `MPCapableACKRX` counters show whether such clients occur.
+- **Outgoing MPTCP:** Programs started with `mptcpize` or running in Go with `GODEBUG=multipathtcp=1` or `3` establish outgoing MPTCP connections. This is indicated by `MPCapableSYNTX` greater than 0.
 
-## Stänga av MPTCP
+## Disabling MPTCP
 
-Det finns tre möjligheter, beroende på önskad omfattning.
+There are three options, depending on the desired scope.
 
-### För hela värden
+### For the entire host
 
 ```bash
 echo "net.mptcp.enabled = 0" |
@@ -188,20 +188,20 @@ sudo sysctl --system
 ```
 
 <details class="options-details">
-<summary>Förklaring av alternativ</summary>
+<summary>Explanation of options</summary>
 
-| Alternativ | Effekt |
+| Option | Effect |
 |---|---|
-| `/etc/sysctl.d/99-no-mptcp.conf` | konfigurationsfil som läses vid uppstart; inställningen kvarstår efter omstarter |
-| `sysctl --system` | läs in alla filer under `/etc/sysctl.d/` och övriga standardsökvägar på nytt och tillämpa dem omedelbart |
+| `/etc/sysctl.d/99-no-mptcp.conf` | configuration file read during boot; the setting persists across reboots |
+| `sysctl --system` | reload all files under `/etc/sysctl.d/` and the other standard paths, and apply them immediately |
 
 </details>
 
-Inställningen förhindrar endast att nya MPTCP-sockets skapas. Redan öppna lyssnare förblir MPTCP-sockets tills tjänsten startas om. En omstart av värden är enklast; därefter måste `ss -Mln` ge en tom lista.
+The setting only prevents the creation of new MPTCP sockets. Already open listeners remain MPTCP sockets until the service restarts. Restarting the host is the simplest option; after that, `ss -Mln` must return an empty list.
 
-### För containrar
+### For containers
 
-I containrar med eget nätverk anger du värdet per container. Docker tillåter sysctls från området `net.*`, så länge containern inte använder värdnätverket:
+For containers with their own network, set the value per container. Docker allows sysctls in the `net.*` range as long as the container does not use the host network:
 
 ```yaml
 services:
@@ -210,11 +210,11 @@ services:
       net.mptcp.enabled: 0
 ```
 
-Vid direkt anrop motsvarar det `docker run --sysctl net.mptcp.enabled=0 …`. Ändringen träder i kraft nästa gång containern skapas om (`docker compose up -d`).
+For direct invocation, this corresponds to `docker run --sysctl net.mptcp.enabled=0 …`. The change takes effect the next time the container is recreated (`docker compose up -d`).
 
-### Endast för enskilda Go-program
+### Only for individual Go programs
 
-I stället för att stänga av MPTCP i kärnan kan Go-standardbeteendet återställas per tjänst. Miljövariabeln `GODEBUG=multipathtcp=0` stänger av MPTCP för lyssnare och dialers. För en systemd-tjänst görs detta via en drop-in:
+Rather than disabling MPTCP in the kernel, Go's default behaviour can be reset per service. The `GODEBUG=multipathtcp=0` environment variable disables MPTCP for listeners and dialers. For a systemd service, this is done with a drop-in:
 
 ```bash
 sudo systemctl edit node_exporter
@@ -225,41 +225,41 @@ sudo systemctl edit node_exporter
 Environment=GODEBUG=multipathtcp=0
 ```
 
-Om tjänsten redan sätter en `GODEBUG`-variabel kombineras posterna med kommatecken i en variabel. Denna möjlighet fungerar endast för Go-program och endast om koden inte själv anropar `SetMultipathTCP`; ett uttryckligt anrop i programmet har företräde framför `GODEBUG`. För egna Go-projekt finns samma inställning som `godebug multipathtcp=0` i `go.mod` eller som `//go:debug multipathtcp=0` i huvudpaketet.
+If the service already sets a `GODEBUG` variable, the entries are combined in one variable separated by commas. This option only affects Go programs and only if the code does not call `SetMultipathTCP` itself; an explicit call in the program takes precedence over `GODEBUG`. For your own Go projects, the same setting is available as `godebug multipathtcp=0` in `go.mod` or as `//go:debug multipathtcp=0` in the main package.
 
-## Kontroll efter ändringen
+## Verification after the change
 
 ```bash
 sysctl net.mptcp.enabled
 ss -Mln
 ```
 
-Det förväntade resultatet är `0` och ingen rad under tabellhuvudet i `ss`. Tjänsterna lyssnar därefter fortfarande på samma portar, synliga med `ss -tln`. Ändringen kan återställas genom att ta bort filen under `/etc/sysctl.d/` och starta om värden.
+The expected result is `0` and no line below the table header of `ss`. The services then continue listening on the same ports, visible with `ss -tln`. You can revert the change by deleting the file under `/etc/sysctl.d/` and restarting the host.
 
-## Källor
+## Sources
 
-1.  [RFC 8684: TCP Extensions for Multipath Operation with Multiple Addresses](https://datatracker.ietf.org/doc/html/rfc8684): Specifikation av MPTCP version 1 (mars 2020) med subflows, `MP_CAPABLE`, Data Sequence Number och fallback.
+1.  [RFC 8684: TCP Extensions for Multipath Operation with Multiple Addresses](https://datatracker.ietf.org/doc/html/rfc8684): specification of MPTCP Version 1 (March 2020), with subflows, `MP_CAPABLE`, Data Sequence Number and fallback.
 
-2.  [RFC 6824](https://datatracker.ietf.org/doc/rfc6824/): MPTCP version 0, experimentell (januari 2013), ersatt av RFC 8684.
+2.  [RFC 6824](https://datatracker.ietf.org/doc/rfc6824/): MPTCP Version 0, experimental (January 2013), replaced by RFC 8684.
 
-3.  [RFC 6182: Architectural Guidelines for Multipath TCP Development](https://datatracker.ietf.org/doc/rfc6182/): Arkitekturdokument från mars 2011.
+3.  [RFC 6182: Architectural Guidelines for Multipath TCP Development](https://datatracker.ietf.org/doc/rfc6182/): architecture document from March 2011.
 
-4.  [Linux Kernel Documentation: Multipath TCP](https://docs.kernel.org/networking/mptcp.html): Opt-in via `IPPROTO_MPTCP`, felkoder vid skapande av sockets, Path Manager.
+4.  [Linux Kernel Documentation: Multipath TCP](https://docs.kernel.org/networking/mptcp.html): opt-in through `IPPROTO_MPTCP`, error codes when creating sockets, Path Manager.
 
-5.  [Linux Kernel Documentation: MPTCP Sysfs variables](https://docs.kernel.org/networking/mptcp-sysctl.html): Betydelse och standardvärde för `net.mptcp.enabled` och övriga MPTCP-sysctls.
+5.  [Linux Kernel Documentation: MPTCP Sysfs variables](https://docs.kernel.org/networking/mptcp-sysctl.html): meaning and default value of `net.mptcp.enabled` and the other MPTCP sysctls.
 
-6.  [mptcp.dev](https://www.mptcp.dev/): Upstream-projektets webbplats med FAQ, felsökningsguide (`ss -Mani`, `nstat`) och information om macOS och iOS.
+6.  [mptcp.dev](https://www.mptcp.dev/): upstream project website with FAQ, debugging guide (`ss -Mani`, `nstat`) and notes on macOS and iOS.
 
-7.  [KernelNewbies: Linux 5.6](https://kernelnewbies.org/Linux_5.6): Releaseöversikt med det första MPTCP-stödet i den officiella kärnan.
+7.  [KernelNewbies: Linux 5.6](https://kernelnewbies.org/Linux_5.6): release overview with the first MPTCP support in the official kernel.
 
-8.  [Go 1.21 Release Notes](https://go.dev/doc/go1.21): Introduktion av MPTCP-stöd i paketet `net`, avstängt som standard, med tyst fallback till TCP.
+8.  [Go 1.21 Release Notes](https://go.dev/doc/go1.21): introduction of MPTCP support in the `net` package, disabled by default, with silent fallback to TCP.
 
-9.  [Go 1.24 Release Notes](https://go.dev/doc/go1.24): MPTCP som standard för `ListenConfig` under Linux.
+9.  [Go 1.24 Release Notes](https://go.dev/doc/go1.24): MPTCP enabled by default for `ListenConfig` under Linux.
 
-10.  [Go: GODEBUG-inställningar](https://go.dev/doc/godebug): Värdena 0 till 3 för `multipathtcp` samt `godebug` i `go.mod` och `//go:debug`.
+10.  [Go: GODEBUG settings](https://go.dev/doc/godebug): values 0 to 3 of `multipathtcp`, as well as `godebug` in `go.mod` and `//go:debug`.
 
-11.  [Wikipedia: Multipath TCP](https://en.wikipedia.org/wiki/Multipath_TCP): Översikt över implementeringar och användningar (UCLouvain, Apple, KT, 3GPP ATSSS).
+11.  [Wikipedia: Multipath TCP](https://en.wikipedia.org/wiki/Multipath_TCP): overview of implementations and deployments (UCLouvain, Apple, KT, 3GPP ATSSS).
 
-12.  [Ubuntu Security: CVE-2026-98432](https://ubuntu.com/security/CVE-2026-98432): Status för Ubuntu-kärnor per release och planerade fixversioner.
+12.  [Ubuntu Security: CVE-2026-98432](https://ubuntu.com/security/CVE-2026-98432): status of Ubuntu kernels by release and planned fix versions.
 
-13.  [lilting.ch: CVE-2026-98432 Linux TCP Use-After-Free](https://lilting.ch/en/articles/linux-ipv4-tcp-options-uaf-mptcp-rce): Bedömning av exploaterbarheten, MPTCP:s roll och fixversioner för stabila kärnor.
+13.  [lilting.ch: CVE-2026-98432 Linux TCP Use-After-Free](https://lilting.ch/en/articles/linux-ipv4-tcp-options-uaf-mptcp-rce): assessment of exploitability, the role of MPTCP and fixed versions of stable kernels.

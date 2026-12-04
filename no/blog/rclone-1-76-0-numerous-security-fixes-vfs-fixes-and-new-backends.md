@@ -1,10 +1,10 @@
 ---
-title: "Rclone 1.76.0: numerous security fixes, VFS fixes and new backends"
+title: "Rclone 1.76.0: en rekke sikkerhetsfikser, VFS-fikser og nye backender"
 navTitle: "Rclone 1.76.0"
-description: "Rclone 1.76.0 of 6 November 2026 closes security vulnerabilities in serve, rc and several backends, including an auth proxy vulnerability in serve sftp with CVSS 8.1, fixes five errors in the VFS layer and blocks HTTPS-to-HTTP redirects by default. Operators of mounts, serve services and rc should update and review the changed defaults."
+description: "Rclone 1.76.0 fra 6. november 2026 lukker sikkerhetshull i serve, rc og flere backender, inkludert et Auth-Proxy-hull i serve sftp med CVSS 8.1, retter fem feil i VFS-laget og blokkerer HTTPS-til-HTTP-omdirigeringer som standard. Operatører av monteringer, serve-tjenester og rc bør oppdatere og kontrollere de endrede standardinnstillingene."
 date: "2026-11-11"
 kategorie: "Rclone"
-timeToRead: "7 min read"
+timeToRead: "7 min. lesetid"
 themen:
   - rclone
 produkte:
@@ -15,111 +15,111 @@ protokolle:
 slug: "rclone-1-76-0-numerous-security-fixes-vfs-fixes-and-new-backends"
 translationId: article-aa7be1fdff77b8cc
 translationOf: rclone-1-76-0
-url: https://rafaelpfister.ch/no/blog/rclone-1-76-0-numerous-security-fixes-vfs-fixes-and-new-backends
-translationSourceHash: 79bd08de9bbf74eb195b3bdc4093b8e92f84cd358eb2a4b0a950ad3109a08e56
+translationSourceHash: 656ec69634638a0e21e69f2fbabe362ea68c2f0c24f793223bf6218d16ad132a
 translationModel: gpt-5.6-terra
-translatedAt: 2026-11-12T03:31:34.077Z
+translatedAt: 2026-12-03T03:34:52.437Z
 translationReview: automatic
+url: https://rafaelpfister.ch/no/blog/rclone-1-76-0-numerous-security-fixes-vfs-fixes-and-new-backends
 ---
 
-# Rclone 1.76.0: numerous security fixes, VFS fixes and new backends
+# Rclone 1.76.0: en rekke sikkerhetsfikser, VFS-fikser og nye backender
 
-Rclone 1.76.0 was released on 6 November 2026, around four weeks after 1.75.2 (9 October 2026). The changelog lists twenty entries in the Security section, including a vulnerability in the auth proxy of `rclone serve sftp` with CVSS 8.1, credential leaks during redirects in the Swift, NetStorage, Seafile and Ulozto backends, as well as several symlink escapes in the `local` backend. There are also five fixes in the VFS layer, which powers `rclone mount` and the serve commands, enhancements to the S3 backend, two new backends (Dosya and Infomaniak kDrive) and the new `index` command. Some defaults are changing: HTTPS-to-HTTP redirects are rejected, Multipath TCP listeners are disabled, and glob patterns in filters are evaluated more strictly. The release is aimed at everyone running Rclone for mounts, synchronisation, backups or as a server with `rclone serve` and `rclone rcd`. Background information on mounts in containers is available in the article [Running Rclone mounts reliably in Docker](/blog/rclone-mount-in-docker-container).
+Rclone 1.76.0 ble lansert 6. november 2026, omtrent fire uker etter 1.75.2 (9. oktober 2026). Changeloggen har tjue oppføringer i seksjonen Security, inkludert et hull i Auth-Proxyen til `rclone serve sftp` med CVSS 8.1, lekkasjer av påloggingsopplysninger ved omdirigeringer i backendene Swift, NetStorage, Seafile og Ulozto samt flere symlink-utbrudd i backenden `local`. I tillegg kommer fem fikser i VFS-laget, som brukes av `rclone mount` og serve-kommandoene, utvidelser av S3-backenden, to nye backender (Dosya og Infomaniak kDrive) og den nye kommandoen `index`. Enkelte standardinnstillinger endres: HTTPS-til-HTTP-omdirigeringer avvises, Multipath-TCP-lyttere er deaktivert, og glob-mønstre i filtre evalueres strengere. Utgivelsen er relevant for alle som bruker Rclone til monteringer, synkronisering, sikkerhetskopiering eller som server med `rclone serve` og `rclone rcd`. Bakgrunn om monteringer i containere finnes i artikkelen [Drift av Rclone-monteringer i Docker på en pålitelig måte](/blog/rclone-mount-in-docker-container).
 
-## Versions at a glance
+## Versjonene i oversikt
 
-| Version | Date | Type | Key points |
+| Versjon | Dato | Type | Hovedpunkter |
 |---|---|---|---|
-| 1.76.0 | 06.11.2026 | Feature release | Security fixes in serve sftp (CVSS 8.1), rc, lib/http, local and four backends; Go 1.27.3; five VFS fixes; redirect protection `--allow-https-downgrade`; new Dosya and Infomaniak kDrive backends; `index` command |
+| 1.76.0 | 06.11.2026 | Feature-utgivelse | Sikkerhetsfikser i serve sftp (CVSS 8.1), rc, lib/http, local og fire backender; Go 1.27.3; fem VFS-fikser; omdirigeringsbeskyttelse `--allow-https-downgrade`; nye backender Dosya og Infomaniak kDrive; kommandoen `index` |
 
-The previous latest version was 1.75.2. No 1.76.x patch release had been issued as of 11 November 2026.
+Den hittil høyeste versjonen var 1.75.2. Det fantes ingen patch-utgivelse 1.76.x frem til 11. november 2026.
 
-## Security fixes with advisories
+## Sikkerhetsfikser med advisory
 
-The following vulnerabilities were published by the Rclone project as GitHub Security Advisories on 6 November 2026. All name 1.76.0 as the patched version; none has a CVE ID assigned (as of 11 November 2026, marked as “CVE-PENDING” in the changelog).
+Følgende sårbarheter publiserte Rclone-prosjektet 6. november 2026 som GitHub Security Advisory. Alle oppgir 1.76.0 som patchet versjon, og ingen har fått CVE-ID (per 11. november 2026, markert som «CVE-PENDING» i changeloggen).
 
-- **GHSA-66qv-66mg-9h74, CVSS 8.1 (High):** With `rclone serve sftp` and `--auth-proxy`, the auth proxy cache key did not include the authentication method. A known public key could therefore be reused as a password if the auth proxy handles key and password authentication differently, the attacker and victim use the same user name and client IP, and the cache entry is still valid (default: 300 seconds of inactivity). Identical client IPs can occur behind NAT, a bastion host or a load balancer. According to the advisory, other serve protocols are not affected. The affected-version field says “>= 1.51.0, <= 1.76.0”, while the patched-version field says 1.76.0; the fix entry in the 1.76.0 changelog is authoritative.
-- **GHSA-vmgx-g9c5-669p, CVSS 4.2:** With `serve sftp`, `serve ftp`, `serve http` and `serve webdav` using `--auth-proxy`, revocation in the auth proxy had no effect as long as a cached response existed. From 1.76.0, revocation takes effect within five minutes. `serve s3` is not affected.
-- **GHSA-hwj7-wp9g-wrv9, CVSS 5.3:** The response time of bcrypt verification could distinguish valid from invalid user names with `--htpasswd` and `--user`. Affected components include `serve http`, `serve webdav`, `serve restic`, `serve s3`, `rcd` with `--rc-htpasswd` and the metrics endpoint with `--metrics-htpasswd`, in versions 1.56.0 through 1.75.2. Passwords are not disclosed.
-- **GHSA-f8p4-8g4j-q3m2, CVSS 5.5:** If the rc server ran without HTTP authentication, a client with access to the port could exhaust process memory with a large JSON request to an unauthorised method (denial of service, versions 1.46.0 through 1.75.2). Version 1.76.0 limits request size and rejects unauthorised calls before reading the body. The advisory names HTTP authentication for rc and a body limit at the reverse proxy as workarounds; according to the advisory, binding to localhost does not isolate local user accounts from each other.
-- **GHSA-m97j-7x65-wh93, CVSS 4.8:** The Swift, NetStorage and Seafile backends forwarded credentials on redirects to another host or from HTTPS to HTTP. Exploitation is only possible if the configured endpoint itself redirects, for example through a proxy. The advisory recommends exclusively `https://` endpoints and no proxy that downgrades to HTTP.
-- **GHSA-3xpx-hjg2-vrjh, CVSS 4.8:** The Ulozto backend sent the `X-Auth-Token` and `X-User-Token` headers on redirects from download links. An attacker requires a network position from which they can redirect CDN traffic.
-- **GHSA-r5wv-vqqh-2r9c, CVSS 4.0:** With `--links` and `--metadata`, the `local` backend could write `user.*` attributes outside the target directory through an injected symlink. Until updating, the advisory recommends not using both options together if third parties can influence the destination.
+- **GHSA-66qv-66mg-9h74, CVSS 8.1 (High):** Ved `rclone serve sftp` med `--auth-proxy` inneholdt cache-nøkkelen til Auth-Proxyen ikke typen autentisering. En kjent Public Key kunne dermed gjenbrukes som passord dersom Auth-Proxyen behandler nøkkel- og passordautentisering forskjellig, angriper og offer bruker samme brukernavn og samme klient-IP, og cache-oppføringen fortsatt er gyldig (standard er 300 sekunders inaktivitet). Samme klient-IP-er forekommer for eksempel bak NAT, en bastion-host eller en load balancer. Andre serve-protokoller er ifølge advisoryet ikke berørt. Feltet for berørte versjoner oppgir «>= 1.51.0, <= 1.76.0», mens feltet for patchet versjon oppgir 1.76.0; avgjørende er fiksoppføringen i changeloggen for 1.76.0.
+- **GHSA-vmgx-g9c5-669p, CVSS 4.2:** Ved `serve sftp`, `serve ftp`, `serve http` og `serve webdav` med `--auth-proxy` virket ikke en tilbakekalling i Auth-Proxyen så lenge et bufret svar eksisterte. Fra 1.76.0 trer en tilbakekalling i kraft innen fem minutter. `serve s3` er ikke berørt.
+- **GHSA-hwj7-wp9g-wrv9, CVSS 5.3:** Responstiden for bcrypt-kontrollen kunne brukes til å skille gyldige fra ugyldige brukernavn ved `--htpasswd` og `--user`. Blant annet berøres `serve http`, `serve webdav`, `serve restic`, `serve s3`, `rcd` med `--rc-htpasswd` og Metrics-endepunktet med `--metrics-htpasswd`, versjoner 1.56.0 til 1.75.2. Passord blir ikke avslørt.
+- **GHSA-f8p4-8g4j-q3m2, CVSS 5.5:** Dersom rc-serveren kjører uten HTTP-autentisering, kunne en klient med tilgang til porten tømme prosessens minne med en stor JSON-forespørsel til en ikke-autorisert metode (Denial of Service, versjoner 1.46.0 til 1.75.2). 1.76.0 begrenser forespørselsstørrelsen og avviser ikke-autoriserte kall før bodyen leses. Som midlertidig løsning nevner advisoryet HTTP-autentisering for rc og en body-grense i reverse proxyen; binding til localhost skiller ifølge advisoryet ikke lokale brukerkontoer fra hverandre.
+- **GHSA-m97j-7x65-wh93, CVSS 4.8:** Backendene Swift, NetStorage og Seafile sendte videre påloggingsopplysninger ved omdirigeringer til en annen host eller fra HTTPS til HTTP. Dette kan bare utnyttes dersom det konfigurerte endepunktet selv omdirigerer, for eksempel via en proxy. Som midlertidig løsning nevner advisoryet utelukkende `https://`-endepunkter og ingen proxy som nedgraderer til HTTP.
+- **GHSA-3xpx-hjg2-vrjh, CVSS 4.8:** Backenden Ulozto sendte headerne `X-Auth-Token` og `X-User-Token` ved omdirigeringer fra nedlastingslenker. En angriper trenger da en nettverksposisjon der vedkommende kan omdirigere CDN-trafikken.
+- **GHSA-r5wv-vqqh-2r9c, CVSS 4.0:** Med `--links` og `--metadata` kunne backenden `local` skrive `user.*`-attributter utenfor målkatalogen via en innsatt symlink. Frem til oppdateringen anbefaler advisoryet å ikke bruke begge alternativene sammen dersom tredjeparter kan påvirke målet.
 
-Additionally, version 1.76.0 fixes further cases in the `local` backend without separate advisories, where `MkdirMetadata`, `Remove`, `Rmdir` and `DirMove` could act outside the root directory through symlinks.
+I tillegg retter 1.76.0 ytterligere tilfeller i backenden `local` uten eget advisory, der `MkdirMetadata`, `Remove`, `Rmdir` og `DirMove` kunne virke via symlinker utenfor rotkatalogen.
 
-## Dependencies and changed defaults
+## Avhengigheter og endrede standardinnstillinger
 
-Rclone 1.76.0 is built with Go 1.27.3. The changelog cites CVE-2026-111943: Go adds a blocklist for compromised intermediate certificates in `crypto/x509` (CVSS 6.8 according to the CISA-ADP assessment, affecting Go prior to 1.26.10 and 1.27.0 through before 1.27.3). In addition, `golang.org/x/net` was updated to v0.62.0 and `github.com/andybalholm/brotli` to v1.2.7, the latter because of CVE-2026-111497; background on this vulnerability is available in the article on [CVE-2026-111497 in the Brotli decoder](/blog/brotli-cve-2026-111497).
+Rclone 1.76.0 er bygget med Go 1.27.3. Changeloggen nevner CVE-2026-111943: Go legger til en blokkeringsliste for kompromitterte mellomsertifikater i `crypto/x509` (CVSS 6.8 ifølge CISA-ADP-vurderingen, berørt er Go før 1.26.10 og 1.27.0 til før 1.27.3). I tillegg ble `golang.org/x/net` oppdatert til v0.62.0 og `github.com/andybalholm/brotli` til v1.2.7, sistnevnte på grunn av CVE-2026-111497; bakgrunn om denne sårbarheten finnes i artikkelen om [CVE-2026-111497 i Brotli-dekoderen](/blog/brotli-cve-2026-111497).
 
-Multipath TCP listeners are disabled by default from 1.76.0. The changelog attributes this to CVE-2026-98432; the CVE entry describes a use-after-free in the Linux kernel TCP stack (CVSS 9.8, fixed among others in 6.1.190, 6.6.159, 6.12.113 and 6.18.56). The fix itself is delivered through distribution kernel updates; Rclone merely reduces its own attack surface. The changelog does not name a flag to re-enable it.
+Multipath-TCP-lyttere er deaktivert som standard fra 1.76.0. Changeloggen begrunner dette med CVE-2026-98432; CVE-oppføringen beskriver en use-after-free i TCP-stacken i Linux-kjernen (CVSS 9.8, blant annet rettet i 6.1.190, 6.6.159, 6.12.113 og 6.18.56). Selve fiksen leveres av distribusjonens kjerneoppdateringer; Rclone reduserer bare sin egen angrepsflate. Changeloggen nevner ikke noe flagg for å aktivere dette igjen.
 
-The changes to default behaviour at a glance:
+Endringene i standardatferd i oversikt:
 
-- **Redirects:** Rclone rejects redirects from HTTPS to HTTP. The new `--allow-https-downgrade` flag allows them again.
-- **Filters:** `[!...]` in glob patterns is now a negated character class, `[^...]` excludes `/`. Check filter files and `--include`/`--exclude` rules that use such classes with `--dry-run` before production use.
-- **local:** `--copy-links` no longer follows symlink loops. Without root permissions, Rclone now only sets ownership that a normal user is permitted to set. Insufficient disk space now aborts multi-thread transfers with a fatal error.
-- **Parameter validation:** Oversized size specifications, NaN and overflowing durations are rejected, as are `--bwlimit` time specifications without a colon or with a sign.
-- **bisync:** `--max-delete` takes `--track-renames` into account; values above 100 are rejected.
-- **operations:** `--immutable` now also applies to `copyto`, `moveto` and copying individual files.
-- **Deprecated:** `--rc-web-gui` and, for `serve s3`, the `--no-cleanup` option, which is now an alias of the new `--directory-markers`.
+- **Omdirigeringer:** Rclone avviser omdirigeringer fra HTTPS til HTTP. Det nye flagget `--allow-https-downgrade` tillater dem igjen.
+- **Filtre:** `[!...]` i glob-mønstre er nå en negert tegnklasse, `[^...]` utelukker `/`. Kontroller filterfiler og `--include`/`--exclude`-regler som bruker slike klasser, før produksjonsbruk med `--dry-run`.
+- **local:** `--copy-links` følger ikke lenger symlink-løkker. Uten root-rettigheter setter Rclone nå bare eierforhold som en vanlig bruker har lov til å sette. Manglende diskplass avbryter nå flertrådede overføringer med en fatal feil.
+- **Parameterkontroll:** For store størrelsesangivelser, NaN og overflytende varigheter avvises, det samme gjelder tidsangivelser for `--bwlimit` uten kolon eller med fortegn.
+- **bisync:** `--max-delete` tar hensyn til `--track-renames`; verdier over 100 avvises.
+- **operations:** `--immutable` virker nå også ved `copyto`, `moveto` og ved kopiering av enkeltfiler.
+- **Utdatert:** `--rc-web-gui` samt alternativet `serve s3` `--no-cleanup`, som nå er et alias for det nye `--directory-markers`.
 
-Scripts and units that call Rclone with fixed parameters should be run once after the update and checked for error messages about rejected values.
+Skript og units som kaller Rclone med faste parametere, bør kjøres én gang etter oppdateringen for å kontrollere feilmeldinger om avviste verdier.
 
-## Mount and VFS cache
+## Mount og VFS-cache
 
-For `rclone mount`, the changelog lists one fix: VFS instances were not released after failed mounts or during unmounting. In the VFS layer shared by Mount and the serve commands, version 1.76.0 fixes five errors:
+For `rclone mount` nevner changeloggen en fiks: VFS-instanser ble ikke frigitt ved mislykkede monteringer og ved avmontering. I VFS-laget, som deles av Mount og serve-kommandoene, retter 1.76.0 fem feil:
 
-- A shrinking truncate on a non-cached file was lost.
-- Renaming a directory while the directory cache expired caused a crash.
-- Virtual entries remained in deleted directories.
-- After a rename differing only in upper/lower case or Unicode normalisation, entries appeared twice.
-- Uploads of a modified file did not start while the file was still being read.
+- En reduserende truncate på en fil som ikke var bufret, gikk tapt.
+- Omdøping av en katalog mens katalogcachen utløp, førte til krasj.
+- Virtuelle oppføringer ble værende i slettede kataloger.
+- Etter en omdøping som bare skilte seg i store/små bokstaver eller Unicode-normalisering, dukket oppføringer opp to ganger.
+- Opplastinger av en endret fil startet ikke så lenge filen fortsatt ble lest.
 
-The last point affects mounts with a VFS cache where a modified file continues to be read while it is to be uploaded. In such setups, monitor the upload queue after the update and perform a write and read test as described in the [test plan for Rclone mounts](/blog/cloud-mount-testen-dummy-pdfs).
+Det siste punktet berører monteringer med VFS-cache der en endret fil fortsatt leses mens den skal lastes opp. Følg med på opplastingskøen i slike oppsett etter oppdateringen, og gjennomfør en skrive- og lesetest som beskrevet i [Testplan for Rclone-monteringer](/blog/cloud-mount-testen-dummy-pdfs).
 
-## S3 backend and Proton Drive
+## S3-backend og Proton Drive
 
-In the S3 backend, Rclone no longer buffers uploads with Object Lock if the source MD5 value is known. New is the `link` backend command with signed overrides for response headers. Added are the Fastly EU Central 1 and Scaleway IT-MIL regions, several Huawei OBS regions, and the Autonomys Auto Drive, Clever Cloud Cellar, Infomaniak Swiss Backup, Neon Object Storage and RelAix.Storage providers. Multi-thread uploads calculate checksums in 1 MiB read operations, and the actual storage class is displayed after a restore. Fixed issues include `rmdir` at root level with `--s3-directory-markers` and presigned URLs for GCS, Linode and Ceph.
+I S3-backenden mellomlagrer Rclone ikke lenger opplastinger med Object Lock når MD5-verdien til kilden er kjent. Nytt er backend-kommandoen `link` med signerte overstyringer for response-headere. I tillegg kommer regionene Fastly EU Central 1 og Scaleway IT-MIL, flere Huawei-OBS-regioner samt leverandørene Autonomys Auto Drive, Clever Cloud Cellar, Infomaniak Swiss Backup, Neon Object Storage og RelAix.Storage. Flertrådede opplastinger beregner sjekksummer i leseoperasjoner på 1 MiB, og etter en restore vises den faktiske Storage Class. Rettet er `rmdir` på rotnivå med `--s3-directory-markers` og presigned URLs for GCS, Linode og Ceph.
 
-For `rclone serve s3`, version 1.76.0 brings the `--directory-markers` flag as well as changes to tags, ETags, multipart ETags and conditional writes. It also fixes the inability to delete buckets after an aborted multipart upload.
+For `rclone serve s3` gir 1.76.0 flagget `--directory-markers` samt endringer i tags, ETags, Multipart-ETags og Conditional Writes. Det er også rettet at buckets ikke kunne slettes etter en avbrutt Multipart-upload.
 
-The changelog for 1.76.0 contains no entry for the Proton Drive backend. The latest fixes for it are from 1.75.0 (retry logic, hangs on validation errors, incorrect modification times) and 1.75.1 (files uploaded with 1.75.0 could not be read in Proton apps). The article [Proton Drive on Linux](/blog/proton-drive-linux-status) describes the status of Proton Drive support on Linux.
+Changeloggen for 1.76.0 inneholder ingen oppføring om backenden Proton Drive. De siste fiksene der stammer fra 1.75.0 (retry-logikk, heng ved valideringsfeil, feil endringstidspunkter) og 1.75.1 (filer lastet opp med 1.75.0 kunne ikke leses i Proton-appene). Statusen for Linux-støtte for Proton Drive beskrives i artikkelen [Proton Drive under Linux](/blog/proton-drive-linux-status).
 
-## Further additions
+## Flere nyheter
 
-The two new backends are Dosya (Kaya) and Infomaniak kDrive. The new `index` command writes static directory listings to a remote and can re-index only changed directories on subsequent runs. Rclone supports CRC-32C as a hash, `sync` can control the order of transfers by pattern, and the directory view of `serve http` and `serve webdav` is sorted and redesigned. According to the changelog, the GUI is no longer considered beta. Statistics no longer count `totalBytes` twice for server-side copies, and `serve sftp` returns an error for `rmdir` on a file instead of deleting it.
+De to nye backendene er Dosya (Kaya) og Infomaniak kDrive. Den nye kommandoen `index` skriver statiske kataloglister til en remote og kan ved senere kjøringer reindeksere bare endrede kataloger. Rclone støtter CRC-32C som hash, `sync` kan styre rekkefølgen på overføringer etter mønstre, og katalogvisningen i `serve http` og `serve webdav` er sortert og redesignet. GUI-en regnes ifølge changeloggen ikke lenger som beta. Statistikken teller ikke lenger `totalBytes` dobbelt ved kopier på serversiden, og `serve sftp` rapporterer feil ved `rmdir` mot en fil i stedet for å slette filen.
 
-## Recommended approach
+## Anbefalt fremgangsmåte
 
-The target version is 1.76.0. Updating is particularly urgent on systems with `rclone serve sftp --auth-proxy`, with `rclone rcd` or `--rc` without HTTP authentication, with `--htpasswd`-protected serve services, and for remotes of the Swift, NetStorage, Seafile or Ulozto type. For installations from official binaries, `rclone selfupdate` updates the executable and verifies the download by hash and signature; with `rclone selfupdate --check`, Rclone shows beforehand which version would be installed. For installations from deb or rpm packages, the documentation specifies `--package deb` and `--package rpm`, respectively. Running mounts and serve processes use the new version only after a restart. Afterwards, check filter rules with character classes, `--bwlimit` schedules and setups that depend on HTTP redirects. The changelog and release page do not list any known issues for 1.76.0 (as of 11 November 2026).
+Målversjonen er 1.76.0. Oppdateringen er særlig presserende på systemer med `rclone serve sftp --auth-proxy`, med `rclone rcd` eller `--rc` uten HTTP-autentisering, med serve-tjenester beskyttet av `--htpasswd` samt med remotes av typen Swift, NetStorage, Seafile eller Ulozto. For installasjoner fra de offisielle binærfilene oppdaterer `rclone selfupdate` den kjørbare filen og kontrollerer nedlastingen med hash og signatur; med `rclone selfupdate --check` viser Rclone på forhånd hvilken versjon som ville blitt installert. For installasjoner fra deb- eller rpm-pakker nevner dokumentasjonen `--package deb` og `--package rpm`. Aktive monteringer og serve-prosesser bruker den nye versjonen først etter en omstart. Kontroller deretter filterregler med tegnklasser, tidsplaner for `--bwlimit` og oppsett som er avhengige av HTTP-omdirigeringer. Changeloggen og releasesiden nevner ingen kjente problemer for 1.76.0 (per 11. november 2026).
 
 ## Kilder
 
-1.  [Rclone: Changelog](https://rclone.org/changelog/): Entries for 1.76.0 (6 November 2026) and 1.75.0 through 1.75.2 with security fixes, Mount, VFS, S3 and Proton Drive changes.
+1.  [Rclone: Changelog](https://rclone.org/changelog/): Oppføringer om 1.76.0 (6. november 2026) samt 1.75.0 til 1.75.2 med sikkerhetsfikser og endringer i Mount, VFS, S3 og Proton Drive.
 
-2.  [GitHub: rclone v1.76.0](https://github.com/rclone/rclone/releases/tag/v1.76.0): Release page with binaries and a link to the changelog.
+2.  [GitHub: rclone v1.76.0](https://github.com/rclone/rclone/releases/tag/v1.76.0): Releaseside med binærfiler og henvisning til changeloggen.
 
-3.  [GitHub: Security Advisories for rclone](https://github.com/rclone/rclone/security/advisories): Overview of the advisories published on 6 November 2026.
+3.  [GitHub: Security Advisories fra rclone](https://github.com/rclone/rclone/security/advisories): Oversikt over advisoryene publisert 6. november 2026.
 
-4.  [GHSA-66qv-66mg-9h74](https://github.com/rclone/rclone/security/advisories/GHSA-66qv-66mg-9h74): serve sftp, auth proxy cache without authentication method, CVSS 8.1.
+4.  [GHSA-66qv-66mg-9h74](https://github.com/rclone/rclone/security/advisories/GHSA-66qv-66mg-9h74): serve sftp, Auth-Proxy-cache uten type autentisering, CVSS 8.1.
 
-5.  [GHSA-vmgx-g9c5-669p](https://github.com/rclone/rclone/security/advisories/GHSA-vmgx-g9c5-669p): Revocation in the auth proxy has no effect with a cached response, CVSS 4.2.
+5.  [GHSA-vmgx-g9c5-669p](https://github.com/rclone/rclone/security/advisories/GHSA-vmgx-g9c5-669p): Tilbakekalling i Auth-Proxyen virker ikke ved bufret svar, CVSS 4.2.
 
-6.  [GHSA-hwj7-wp9g-wrv9](https://github.com/rclone/rclone/security/advisories/GHSA-hwj7-wp9g-wrv9): User name detection through bcrypt timing with `--htpasswd`, CVSS 5.3.
+6.  [GHSA-hwj7-wp9g-wrv9](https://github.com/rclone/rclone/security/advisories/GHSA-hwj7-wp9g-wrv9): Gjenkjenning av brukernavn via bcrypt-timing ved `--htpasswd`, CVSS 5.3.
 
-7.  [GHSA-f8p4-8g4j-q3m2](https://github.com/rclone/rclone/security/advisories/GHSA-f8p4-8g4j-q3m2): Memory exhaustion in the rc server through oversized JSON requests, CVSS 5.5.
+7.  [GHSA-f8p4-8g4j-q3m2](https://github.com/rclone/rclone/security/advisories/GHSA-f8p4-8g4j-q3m2): Minnetømming i rc-serveren gjennom for store JSON-forespørsler, CVSS 5.5.
 
-8.  [GHSA-m97j-7x65-wh93](https://github.com/rclone/rclone/security/advisories/GHSA-m97j-7x65-wh93): Credential leaks during redirects in Swift, NetStorage and Seafile, CVSS 4.8.
+8.  [GHSA-m97j-7x65-wh93](https://github.com/rclone/rclone/security/advisories/GHSA-m97j-7x65-wh93): Lekkasjer av påloggingsopplysninger ved omdirigeringer i Swift, NetStorage og Seafile, CVSS 4.8.
 
-9.  [GHSA-3xpx-hjg2-vrjh](https://github.com/rclone/rclone/security/advisories/GHSA-3xpx-hjg2-vrjh): Token leak during redirects in the Ulozto backend, CVSS 4.8.
+9.  [GHSA-3xpx-hjg2-vrjh](https://github.com/rclone/rclone/security/advisories/GHSA-3xpx-hjg2-vrjh): Token-lekkasje ved omdirigeringer i backenden Ulozto, CVSS 4.8.
 
-10.  [GHSA-r5wv-vqqh-2r9c](https://github.com/rclone/rclone/security/advisories/GHSA-r5wv-vqqh-2r9c): Symlink escape with `--links --metadata` in the local backend, CVSS 4.0.
+10.  [GHSA-r5wv-vqqh-2r9c](https://github.com/rclone/rclone/security/advisories/GHSA-r5wv-vqqh-2r9c): Symlink-utbrudd ved `--links --metadata` i backenden local, CVSS 4.0.
 
-11.  [CVE.org: CVE-2026-111943](https://www.cve.org/CVERecord?id=CVE-2026-111943): Blocklist for compromised intermediate certificates in Go `crypto/x509`, fixed in Go 1.27.3.
+11.  [CVE.org: CVE-2026-111943](https://www.cve.org/CVERecord?id=CVE-2026-111943): Blokkeringsliste for kompromitterte mellomsertifikater i Go `crypto/x509`, rettet i Go 1.27.3.
 
-12.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): Use-after-free in the Linux kernel TCP stack, CVSS 9.8, reason for disabled Multipath TCP listeners.
+12.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): Use-after-free i TCP-stacken i Linux-kjernen, CVSS 9.8, bakgrunnen for de deaktiverte Multipath-TCP-lytterne.
 
-13.  [Rclone: rclone selfupdate](https://rclone.org/commands/rclone_selfupdate/): Documentation on self-updating, `--check` and `--package`.
+13.  [Rclone: rclone selfupdate](https://rclone.org/commands/rclone_selfupdate/): Dokumentasjon om selvoppdatering, `--check` og `--package`.
 
-14.  [CVE-2026-111497: Vulnerability in the Brotli decoder](/blog/brotli-cve-2026-111497): Background on the Brotli vulnerability addressed by 1.76.0 through the dependency update.
+14.  [CVE-2026-111497: Sårbarhet i Brotli-dekoderen](/blog/brotli-cve-2026-111497): Bakgrunn om Brotli-sårbarheten som 1.76.0 adresserer gjennom avhengighetsoppdateringen.
