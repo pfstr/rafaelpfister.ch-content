@@ -2,7 +2,7 @@
 title: "Store and retrieve shared mailbox owners in Active Directory"
 navTitle: "Shared mailbox owners"
 description: "When a message from a shared mailbox is blocked, DLP solutions need to know whom to notify. Which AD attributes are suitable, which merely represent access permissions, why Exchange Online permissions do not reach on-premises AD, and how a vendor can retrieve the mapping automatically through LDAP or Microsoft Graph."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Active Directory / Entra"
 timeToRead: "8 min read"
 themen:

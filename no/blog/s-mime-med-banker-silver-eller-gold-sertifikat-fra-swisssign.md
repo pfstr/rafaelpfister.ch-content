@@ -2,7 +2,7 @@
 title: "S/MIME i banker: Rettslig situasjon i Sveits og valget mellom Silver og Gold"
 navTitle: "S/MIME Silver/Gold"
 description: "Hvilke rettslige krav gjelder når en sveitsisk bank signerer og krypterer e-poster til kunder: bankkundekonfidensialitet, FINMA-rundskriv 2023/1, DSG, ZertES, bevisrett og oppbevaring. I tillegg: hvilken SwissSign-sertifikatnivå som følger av dette."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "E-postkryptering"
 timeToRead: "12 min lesetid"
 themen:

@@ -2,7 +2,7 @@
 title: "Ange och läsa ansvariga för delade postlådor i Active Directory"
 navTitle: "Ansvariga för delade postlådor"
 description: "DLP-lösningar måste veta vem de ska informera när ett meddelande från en delad postlåda blockeras. Vilka AD-attribut som lämpar sig för detta, vilka som bara återspeglar åtkomsträttigheter, varför Exchange Online-behörigheter inte hamnar i det lokala AD och hur en leverantör automatiskt läser ut kopplingen via LDAP eller Microsoft Graph."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Active Directory / Entra"
 timeToRead: "8 min. lästid"
 themen:

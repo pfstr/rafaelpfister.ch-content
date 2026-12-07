@@ -2,7 +2,7 @@
 title: "S/MIME for Banks: Legal Framework in Switzerland and the Choice Between Silver and Gold"
 navTitle: "S/MIME Silver/Gold"
 description: "Which legal requirements apply when a Swiss bank signs and encrypts emails to customers: banking secrecy, FINMA Circular 2023/1, the Data Protection Act, ZertES, rules of evidence, and retention. Also, which SwissSign certificate level follows from these requirements."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Email Encryption"
 timeToRead: "12 min read"
 themen:

@@ -2,7 +2,7 @@
 title: "S/MIME dans les banques : cadre juridique en Suisse et choix entre Silver et Gold"
 navTitle: "S/MIME Silver/Gold"
 description: "Quelles exigences légales s’appliquent lorsqu’une banque suisse signe et chiffre des e-mails adressés à ses clients : secret bancaire, circulaire FINMA 2023/1, LPD, ZertES, droit de la preuve et conservation. Et quel niveau de certificat SwissSign en découle."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Chiffrement des e-mails"
 timeToRead: "12 min de lecture"
 themen:

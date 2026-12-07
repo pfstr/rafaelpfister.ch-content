@@ -2,7 +2,7 @@
 title: "Memorizzare e leggere i responsabili delle cassette postali condivise in Active Directory"
 navTitle: "Responsabili delle cassette postali condivise"
 description: "In caso di messaggio bloccato da una cassetta postale condivisa, le soluzioni DLP devono sapere chi informare. Quali attributi AD sono adatti, quali rappresentano solo diritti di accesso, perché le autorizzazioni di Exchange Online non arrivano nell'AD locale e come un fornitore legge automaticamente l'associazione tramite LDAP o Microsoft Graph."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Active Directory / Entra"
 timeToRead: "8 min di lettura"
 themen:

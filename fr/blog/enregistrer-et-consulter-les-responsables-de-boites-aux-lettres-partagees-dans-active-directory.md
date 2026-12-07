@@ -2,7 +2,7 @@
 title: "Enregistrer et consulter les responsables de boîtes aux lettres partagées dans Active Directory"
 navTitle: "Responsables de boîtes aux lettres partagées"
 description: "En cas de message bloqué provenant d’une boîte aux lettres partagée, les solutions DLP doivent savoir qui informer. Quels attributs AD conviennent, lesquels ne représentent que des droits d’accès, pourquoi les autorisations Exchange Online ne remontent pas dans l’AD local et comment un fournisseur consulte automatiquement l’attribution via LDAP ou Microsoft Graph."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Active Directory / Entra"
 timeToRead: "8 min de lecture"
 themen:

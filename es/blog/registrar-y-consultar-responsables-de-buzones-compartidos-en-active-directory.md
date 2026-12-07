@@ -2,7 +2,7 @@
 title: "Registrar y consultar responsables de buzones compartidos en Active Directory"
 navTitle: "Responsables de buzones compartidos"
 description: "Las soluciones DLP deben saber a quién informar cuando bloquean un mensaje procedente de un buzón compartido. Qué atributos de AD son adecuados, cuáles solo reflejan permisos de acceso, por qué los permisos de Exchange Online no llegan al AD local y cómo un proveedor consulta automáticamente la asignación mediante LDAP o Microsoft Graph."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Active Directory / Entra"
 timeToRead: "8 min de lectura"
 themen:

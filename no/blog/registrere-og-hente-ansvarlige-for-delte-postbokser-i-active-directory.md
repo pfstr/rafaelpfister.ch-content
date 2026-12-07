@@ -2,7 +2,7 @@
 title: "Registrere og hente ansvarlige for delte postbokser i Active Directory"
 navTitle: "Ansvarlige for delte postbokser"
 description: "DLP-løsninger må vite hvem de skal varsle når en melding fra en delt postboks blokkeres. Hvilke AD-attributter som egner seg, hvilke som kun avbilder tilgangsrettigheter, hvorfor Exchange Online-tillatelser ikke kommer til det lokale AD, og hvordan en leverandør automatisk henter tilordningen via LDAP eller Microsoft Graph."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Active Directory / Entra"
 timeToRead: "8 min lesetid"
 themen:
