@@ -314,6 +314,385 @@ Der eigenhändigen Unterschrift gleichgestellt ist nach Art. 14 Abs. 2bis OR nur
 
 ----
 
+# S/MIME bei Banken: Rechtslage in der Schweiz und die Wahl zwischen Silver und Gold
+
+URL: https://rafaelpfister.ch/blog/smime-silver-gold-schweiz
+Datum: 2026-12-07
+
+# S/MIME bei Banken: Rechtslage in der Schweiz und die Wahl zwischen Silver und Gold
+
+Kurzfazit: Kein Schweizer Erlass schreibt einer Bank S/MIME oder eine bestimmte Zertifikatsstufe vor. Das Bankkundengeheimnis, das FINMA-Rundschreiben 2023/1 und das Datenschutzgesetz verlangen aber, dass Kundendaten beim Versand angemessen geschützt sind, und die Bank muss ihre Lösung begründen und dokumentieren können. Eine S/MIME-Signatur ersetzt keine Unterschrift, auch nicht mit einem Gold-Zertifikat. Als Beweismittel und als Nachweis der Herkunft ist Gold dem Silver-Zertifikat klar überlegen, weil nur Gold den geprüften Namen der Bank enthält.
+
+Die Frage, welches SwissSign-Zertifikat eine Bank für den Mailversand braucht, kommt in meinen Projekten mit Finanzinstituten regelmässig auf. Hinter der technischen Frage steht meist eine rechtliche: Was muss die Bank tun, um ihre Pflichten beim Versand von Kundendaten per Mail zu erfüllen, und welche Wirkung hat eine signierte Mail?
+
+**Schweiz-Fokus:** Dieser Artikel behandelt die Rechtslage in der Schweiz. Wo die EU-Regeln abweichen, steht ein gekennzeichneter Hinweis. Er ersetzt keine Rechtsberatung im Einzelfall.
+
+## Die Rechtsgrundlagen im Überblick
+
+| Regelung | Inhalt | Bedeutung für den Mailversand |
+|---|---|---|
+| BankG Art. 47 | Bankkundengeheimnis, strafbewehrt auch bei Fahrlässigkeit | Kundendaten dürfen nicht unbefugt offenbart werden |
+| FINMA-RS 2023/1, Rz 73 bis 82 | Schutz kritischer Daten über den ganzen Lebenszyklus | Schutz auch beim Versand, technologieneutral |
+| DSG Art. 8 und 24, DSV Art. 1 bis 6 | Datensicherheit, Meldung von Verletzungen | angemessene Massnahmen, Meldung an den EDÖB bei hohem Risiko |
+| ZertES und OR Art. 14 Abs. 2bis | Arten elektronischer Signaturen, Formgültigkeit | S/MIME-Signaturen ersetzen keine Unterschrift |
+| ZPO Art. 157 und 177 | Beweismittel und freie Beweiswürdigung | signierte Mails sind Urkunden mit frei zu würdigender Beweiskraft |
+| OR Art. 958f, GeBüV | Aufbewahrung von Geschäftsunterlagen | verschlüsselte Mails müssen lesbar bleiben |
+
+Keiner dieser Erlasse nennt S/MIME oder eine Zertifikatsstufe. Sie legen Schutzziele und Rechtsfolgen fest; wie die Bank sie erreicht, entscheidet sie selbst.
+
+## Bankkundengeheimnis
+
+Art. 47 BankG bestraft, wer als Organ, Angestellter oder Beauftragter einer Bank ein Geheimnis offenbart, das ihm in dieser Eigenschaft anvertraut wurde. Strafbar ist auch die fahrlässige Begehung. Die Norm richtet sich an natürliche Personen; zugrunde liegt aber das vertragliche Verhältnis zwischen der Kundin oder dem Kunden als Geheimnisherr und der Bank.
+
+Für den Mailversand bedeutet das: Eine unverschlüsselte Mail mit Kundendaten, die an eine falsche Adresse geht oder unterwegs mitgelesen wird, kann eine fahrlässige Offenbarung sein. Die Bank muss deshalb organisatorisch und technisch dafür sorgen, dass Mitarbeitende Kundendaten nur geschützt verschicken.
+
+Der Kunde kann als Geheimnisherr in die Offenbarung einwilligen. Viele Banken lassen sich deshalb in den AGB oder in einer separaten Vereinbarung bestätigen, dass der Kunde die Risiken der unverschlüsselten Kommunikation per Mail kennt und sie wünscht. Eine solche Einwilligung deckt nur die Kommunikation mit diesem Kunden und nur im vereinbarten Umfang. Für Unterlagen, die Dritte betreffen, oder für die Kommunikation mit Geschäftspartnern ersetzt sie die Verschlüsselung nicht.
+
+## FINMA-Rundschreiben 2023/1: kritische Daten
+
+Das FINMA-Rundschreiben 2023/1 «Operationelle Risiken und Resilienz: Banken» ist seit dem 1. Januar 2024 in Kraft und hat das Rundschreiben 2008/21 abgelöst. Den früheren Fokus auf die Vertraulichkeit von Kundenidentifikationsdaten (CID) hat die FINMA auf kritische Daten allgemein erweitert. Was kritisch ist, legt jede Bank risikobasiert selbst fest; Kundendaten zählen in Bezug auf die Vertraulichkeit in aller Regel dazu.
+
+Für den Mailversand sind vor allem diese Randziffern relevant:
+
+| Rz | Inhalt | Bezug zum Mailversand |
+|---|---|---|
+| 73 | kritische Daten identifizieren und nach Kritikalität kategorisieren | festlegen, welche Daten nur geschützt verschickt werden dürfen |
+| 74, 75 | Vertraulichkeit, Integrität und Verfügbarkeit über den gesamten Lebenszyklus gewährleisten | der Versand ist Teil des Lebenszyklus |
+| 76 | kritische Daten vor Zugriff durch Unberechtigte schützen | Schutz der Mail auf dem Transportweg und beim Empfänger |
+| 79 | erhöhte Risiken bei Speicherung im oder Zugriff aus dem Ausland begrenzen | betrifft Gateways und Mailplattformen mit Standort im Ausland |
+| 81 | wesentliche Vorfälle unverzüglich der FINMA melden | etwa ein Massenversand von Kundendaten an falsche Empfänger |
+| 82 | Dienstleister, die kritische Daten bearbeiten, sorgfältig auswählen und überwachen | betrifft Anbieter von Verschlüsselungs-Gateways und Zertifizierungsstellen mit Managed PKI |
+
+Das Rundschreiben ist technologieneutral und nennt weder S/MIME noch Zertifikatsstufen. In ihren Erläuterungen zur Anhörung führt die FINMA Datenverschlüsselung als Beispiel für die besonderen Massnahmen an, mit denen kritische Daten gesichert werden. Die Bank muss ihre Lösung in eigenen Weisungen festlegen und dort auch angeben, welche Zertifikatsstufe sie einsetzt und warum.
+
+## Datenschutz: DSG und DSV
+
+Art. 8 DSG verpflichtet Verantwortliche, eine dem Risiko angemessene Datensicherheit zu gewährleisten. Die Datenschutzverordnung konkretisiert das mit Schutzzielen wie Vertraulichkeit, Integrität und Nachvollziehbarkeit, schreibt aber kein Verfahren vor. S/MIME, ein Gateway mit Zustellung über ein Webportal oder eine Austauschplattform erfüllen die Anforderung gleichermassen, wenn sie dem Risiko angemessen eingesetzt werden.
+
+Führt eine Verletzung der Datensicherheit voraussichtlich zu einem hohen Risiko für die Persönlichkeit oder die Grundrechte der betroffenen Personen, muss die Bank sie nach Art. 24 DSG so rasch wie möglich dem EDÖB melden. Diese Meldepflicht besteht neben der Meldepflicht gegenüber der FINMA. War die Mail verschlüsselt, ist das Risiko bei einem Fehlversand in der Regel gering, und eine Meldung entfällt.
+
+## Was eine S/MIME-Signatur rechtlich bewirkt
+
+### Keine Unterschrift im Sinne des OR
+
+Das ZertES unterscheidet die elektronische, die fortgeschrittene, die geregelte und die qualifizierte elektronische Signatur sowie für Unternehmen das geregelte elektronische Siegel. Nach Art. 14 Abs. 2bis OR ist nur die qualifizierte elektronische Signatur mit qualifiziertem Zeitstempel der eigenhändigen Unterschrift gleichgestellt.
+
+Die S/MIME-Zertifikate von SwissSign werden nach den Regeln des CA/Browser Forum und den ETSI-Policies LCP (Silver) bzw. NCP (Gold) ausgestellt. Sie sind keine qualifizierten Zertifikate nach ZertES. Erklärungen, für die das Gesetz oder ein Vertrag die Schriftform verlangt, kann eine Bank deshalb nicht formgültig per S/MIME-signierter Mail abgeben, auch nicht mit Gold.
+
+### Persönliche Signatur und Gateway-Signatur
+
+Eine fortgeschrittene Signatur setzt unter anderem voraus, dass der Signaturschlüssel unter der alleinigen Kontrolle der unterzeichnenden Person steht. Signiert ein Gateway alle ausgehenden Mails zentral mit Schlüsseln, die auf dem Gateway liegen, ist diese Voraussetzung nicht erfüllt. Die Signatur belegt dann, dass die Mail aus dem System der Bank stammt und nicht verändert wurde, aber nicht, dass eine bestimmte Person sie freigegeben hat. Sie entspricht damit inhaltlich eher einem Siegel der Organisation, ohne die Anforderungen an ein geregeltes Siegel nach ZertES zu erfüllen.
+
+### Beweiswert
+
+Eine Mail ist nach Art. 177 ZPO eine Urkunde, und das Gericht würdigt ihre Beweiskraft nach Art. 157 ZPO frei. Eine gültige S/MIME-Signatur zeigt, dass die Mail seit dem Signieren nicht verändert wurde und mit dem Schlüssel eines bestimmten Zertifikats signiert ist. Wie viel das über den Absender aussagt, hängt davon ab, was die Zertifizierungsstelle vor der Ausstellung geprüft hat. Hier liegt der rechtlich relevante Unterschied zwischen Silver und Gold.
+
+## Silver oder Gold aus rechtlicher Sicht
+
+Seit dem 1. September 2023 gelten für öffentlich vertrauenswürdige S/MIME-Zertifikate die `S/MIME Baseline Requirements` des CA/Browser Forum. SwissSign ordnet seine Produkte in den Zertifikatsprofilen (CPR S/MIME) diesen Validierungstypen zu:
+
+| Produkt | Typ nach CA/B Forum | Was SwissSign prüft | Was im Zertifikat steht | Aussage der Signatur |
+|---|---|---|---|---|
+| E-Mail ID Silver | `Mailbox-validated` | Kontrolle über das Postfach | nur die E-Mail-Adresse | jemand mit Zugriff auf dieses Postfach |
+| E-Mail ID Gold | `Sponsor-validated` | Organisation und Person | Name, Organisation, Organisationskennung, Land, E-Mail-Adresse | eine geprüfte Person dieser Bank |
+| Organization Validated | `Organization-validated` | Organisation | Name der Organisation, keine Person | ein Postfach dieser Bank |
+
+Kryptografisch sind die Stufen gleichwertig. Für die Verschlüsselung und damit für die Schutzpflichten aus Bankkundengeheimnis, FINMA-Rundschreiben und DSG spielt die Stufe deshalb keine Rolle.
+
+Für die Signatur ist der Unterschied erheblich. Ein Silver-Zertifikat erhält jeder, der Mails an eine Adresse empfangen kann. Wer eine ähnlich lautende Domain registriert, etwa `musterbank-ch.com` statt `musterbank.ch`, kann damit Mails verschicken, die genauso gültig signiert sind wie die echten Mails der Bank. In einem Streit darüber, ob eine Mail von der Bank stammt, belegt eine Silver-Signatur deshalb wenig. Ein Gold- oder Organization-Validated-Zertifikat enthält dagegen den von SwissSign geprüften Namen der Bank. Bei Gold kommt die Zuordnung zu einer Person hinzu, deren Identität die Bank im Rahmen der Managed PKI als registrierende Stelle bestätigt.
+
+## Aufbewahrung: OR und GeBüV
+
+Nach Art. 958f OR sind Geschäftsbücher und Buchungsbelege zehn Jahre aufzubewahren, und die Geschäftsbücherverordnung (GeBüV) verlangt, dass elektronisch aufbewahrte Unterlagen während dieser Zeit lesbar gemacht werden können. Für Banken kommen aufsichtsrechtliche und vertragliche Aufbewahrungspflichten hinzu. Daraus ergeben sich zwei Anforderungen an den S/MIME-Betrieb:
+
+- Verschlüsselte Mails müssen über die gesamte Aufbewahrungsfrist entschlüsselt werden können. Die Bank muss die privaten Schlüssel abgelaufener Zertifikate deshalb sicher aufbewahren oder die Mails vor der Archivierung entschlüsseln.
+- Soll eine Signatur noch nach Jahren als Beweis dienen, muss nachvollziehbar bleiben, dass das Zertifikat zum Zeitpunkt des Signierens gültig war. Dafür sind die Prüfergebnisse oder die Sperrinformationen zum Signaturzeitpunkt mit zu archivieren.
+
+**EU-Hinweis:** In der EU ist nach Art. 25 Abs. 2 eIDAS ebenfalls nur die qualifizierte elektronische Signatur der handschriftlichen Unterschrift gleichgestellt. Für Finanzunternehmen in der EU gilt seit dem 17. Januar 2025 zusätzlich die DORA-Verordnung mit eigenen Anforderungen an das IKT-Risikomanagement.
+
+## Beispiel: Ein Gateway für alle Mitarbeitenden
+
+Viele Banken setzen ein zentrales Verschlüsselungs-Gateway ein, etwa PrivaSphere, SEPPmail oder Totemomail, damit alle Mitarbeitenden Mails verschlüsseln und signieren können, ohne selbst Zertifikate zu verwalten. Die Schlüssel liegen auf dem Gateway, und das Gateway signiert und verschlüsselt stellvertretend für die einzelnen Postfächer. Für diesen Aufbau ergibt sich aus den vorangehenden Abschnitten folgende Wahl:
+
+| Postfach | Stufe | Grund |
+|---|---|---|
+| persönliche Postfächer | E-Mail ID Gold | weist die Bank mit geprüftem Namen und Organisationskennung als Absender aus |
+| Funktionspostfächer (Kundendienst, Zahlungsverkehr) | Organization Validated | weist die Bank aus, ohne eine einzelne Person zu nennen |
+| keine | E-Mail ID Silver | belegt nur den Zugriff auf ein Postfach; Mails von ähnlich lautenden Domains sind genauso gültig signiert |
+
+Weil das Gateway signiert und nicht die einzelne Person, stehen die Schlüssel nicht unter der alleinigen Kontrolle der Mitarbeitenden. Die Signatur wirkt rechtlich wie ein Siegel der Bank und nicht wie eine persönliche Signatur. Entscheidend ist darum, dass die Organisation im Zertifikat geprüft ausgewiesen ist, und das leisten nur Gold und Organization Validated. Für die Verschlüsselung selbst ist die Stufe ohne Bedeutung.
+
+Vor der Einführung sind mit dem Gateway-Anbieter und der Zertifizierungsstelle folgende Punkte zu klären:
+
+- **Ausstellung und Erneuerung:** Ob das Gateway Gold-Zertifikate automatisiert über die Managed PKI der Zertifizierungsstelle bezieht und erneuert. Bei Gold bestätigt die Bank als registrierende Stelle die Identität jeder Person; dafür braucht es einen Prozess für Ein- und Austritte, Namensänderungen und Sperrungen.
+- **Dienstleisterprüfung:** Gateway-Anbieter und Managed PKI bearbeiten kritische Daten im Sinne von Rz 82 des FINMA-Rundschreibens 2023/1. Der Standort von Schlüsseln und Daten ist zu dokumentieren; bei Speicherung im Ausland oder Zugriff von dort gilt zusätzlich Rz 79.
+- **Archivierung:** Die privaten Schlüssel abgelaufener Zertifikate und die Prüfdaten zum Signaturzeitpunkt müssen über die gesamte Aufbewahrungsfrist verfügbar bleiben.
+- **Weisung:** Die gewählten Stufen und die zugelassenen Verfahren gehören in die interne Weisung, die gegenüber FINMA und Revision als Nachweis dient.
+
+## Empfehlung
+
+- **Weisung festlegen:** Die Bank legt in einer internen Weisung fest, welche Daten nur verschlüsselt verschickt werden dürfen, welche Verfahren dafür zugelassen sind und welche Zertifikatsstufen sie einsetzt. Das ist die Grundlage, um die Anforderungen aus dem FINMA-Rundschreiben und dem DSG nachzuweisen.
+- **Gold für persönliche Postfächer, Organization Validated für Funktionspostfächer:** Nur diese Stufen weisen die Bank im Zertifikat als Absender aus und haben damit einen Beweiswert, der über den Zugriff auf ein Postfach hinausgeht. Silver eignet sich nicht für die Kommunikation mit Kunden.
+- **Einwilligungen klären:** Wer mit Kunden unverschlüsselt per Mail kommuniziert, braucht deren dokumentierte Einwilligung. Sie ersetzt die Verschlüsselung gegenüber Dritten und Geschäftspartnern nicht.
+- **Formgebundene Erklärungen nicht per Mail:** Für Erklärungen, die Schriftform verlangen, braucht es eine qualifizierte elektronische Signatur oder eine eigenhändige Unterschrift.
+- **Dienstleister prüfen:** Gateway-Anbieter und die Managed PKI der Zertifizierungsstelle fallen unter Rz 82 des FINMA-Rundschreibens, bei Standorten im Ausland zusätzlich unter Rz 79.
+- **Schlüssel und Prüfdaten archivieren:** Private Schlüssel für die Entschlüsselung und die Daten zur Signaturprüfung müssen über die Aufbewahrungsfrist verfügbar bleiben.
+- **Meldeprozesse verbinden:** Ein Fehlversand von Kundendaten kann gleichzeitig eine Meldung an die FINMA (Rz 81) und an den EDÖB (Art. 24 DSG) auslösen. Beide Pflichten lassen sich in einem gemeinsamen Vorfallprozess abbilden.
+
+## Quellen
+
+1.  [FINMA-Rundschreiben 2023/1 «Operationelle Risiken und Resilienz: Banken»](https://www.finma.ch/de/~/media/finma/dokumente/dokumentencenter/myfinma/rundschreiben/finma-rs-2023-01-20221207.pdf): Rz 73 bis 82 zu kritischen Daten, in Kraft seit 1. Januar 2024.
+
+2.  [datenrecht.ch: FINMA-RS 2023/1 mit Erläuterungen](https://datenrecht.ch/wp-content/uploads/FINMA-RS-OpRisk-%E2%80%93-Text-revidiert-1.1.2024.pdf): revidierter Text mit den Ausführungen der FINMA aus der Anhörung, unter anderem zur Datenverschlüsselung als Schutzmassnahme.
+
+3.  [Bankengesetz (BankG)](https://www.fedlex.admin.ch/eli/cc/51/117_121_129/de): Art. 47 zum Bankkundengeheimnis.
+
+4.  [Swissbanking: Bankgeheimnis und Cloud, Gutachten 2019](https://www.swissbanking.ch/_Resources/Persistent/b/1/3/3/b13339fe5dcd344e715dbe0a899afe3c8c56ed0b/SBVg_Bankgeheimnis_und_Cloud_Gutachten_LLAG_2019_DE.pdf): Rechtsgutachten zur Auslegung von Art. 47 BankG, unter anderem zur Einwilligung des Kunden.
+
+5.  [Bundesgesetz über den Datenschutz (DSG)](https://www.fedlex.admin.ch/eli/cc/2022/491/de): Art. 8 zur Datensicherheit, Art. 24 zur Meldung von Verletzungen der Datensicherheit.
+
+6.  [Datenschutzverordnung (DSV)](https://www.fedlex.admin.ch/eli/cc/2022/568/de): Art. 1 bis 6 mit Grundsätzen und Schutzzielen der Datensicherheit.
+
+7.  [Bundesgesetz über die elektronische Signatur (ZertES)](https://www.fedlex.admin.ch/eli/cc/2016/752/de): Arten elektronischer Signaturen und Siegel, Anforderungen an qualifizierte Zertifikate.
+
+8.  [Obligationenrecht (OR)](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de): Art. 14 Abs. 2bis zur Gleichstellung der qualifizierten elektronischen Signatur mit der eigenhändigen Unterschrift, Art. 958f zur Aufbewahrung.
+
+9.  [Zivilprozessordnung (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 zur freien Beweiswürdigung, Art. 177 zum Urkundenbegriff.
+
+10.  [SwissSign CPR S/MIME: Certificate, CRL and OCSP Profiles for S/MIME Certificates](https://repository.swisssign.com/SwissSign_CPR_SMIME_R14.pdf): Zertifikatsprofile von SwissSign (Stand 18.09.2025), Zuordnung von Silver, Gold und Organization Validated zu den Validierungstypen und Subject-Felder.
+
+11.  [CA/Browser Forum: S/MIME Baseline Requirements](https://cabforum.org/working-groups/smime/requirements/): verbindliche Regeln für öffentlich vertrauenswürdige S/MIME-Zertifikate, Definition der Validierungstypen.
+
+----
+
+# Verantwortliche für freigegebene Postfächer im Active Directory hinterlegen und auslesen
+
+URL: https://rafaelpfister.ch/blog/shared-mailbox-verantwortliche-ad
+Datum: 2026-12-07
+
+# Verantwortliche für freigegebene Postfächer im Active Directory hinterlegen und auslesen
+
+In einem Data-Loss-Prevention-Projekt kam folgende Anfrage auf meinen Tisch: Sobald eine Nachricht aus einem freigegebenen Postfach (Shared Mailbox) blockiert wird, sollen die verantwortlichen Personen benachrichtigt werden, damit sie reagieren können. Der Lieferant der DLP-Lösung soll diese Zuordnung automatisiert aus dem Active Directory lesen. Die Frage dazu: Wo steht im AD, wer für ein freigegebenes Postfach verantwortlich ist?
+
+Kurzfazit: Das AD kennt nur Zugriffsrechte, keine Verantwortung. Einige Attribute zeigen, wer auf ein Postfach zugreifen oder daraus senden darf, und auch diese nur unvollständig, sobald das Postfach in Exchange Online liegt. Für eine verlässliche Automatisierung muss die verantwortliche Person ausdrücklich in einem Attribut gepflegt werden. Das Standardattribut `manager` eignet sich dafür, wird von Entra Connect synchronisiert und lässt sich per LDAP und Microsoft Graph abfragen.
+
+## Zugriff ist nicht Verantwortung
+
+Ein freigegebenes Postfach ist im AD ein deaktiviertes Benutzerobjekt mit Exchange-Attributen. Wer es benutzt, ergibt sich aus Berechtigungen: Vollzugriff (FullAccess), Senden als (Send As) und Senden im Auftrag von (Send on Behalf). Diese Listen enthalten oft zehn oder zwanzig Personen, dazu Stellvertretungen, Lernende und Dienstkonten. Eine DLP-Meldung an alle Berechtigten erreicht viele Personen, von denen sich niemand zuständig fühlt.
+
+Die Frage nach der Verantwortung ist organisatorisch: Eine Person (oder eine kleine Gruppe) entscheidet, ob eine blockierte Nachricht legitim war, und pflegt die Berechtigungen. Diese Information existiert im AD nur, wenn sie jemand einträgt.
+
+## Welche Attribute im AD in Frage kommen
+
+| Attribut | Inhalt | Eignung für Verantwortliche |
+|---|---|---|
+| `manager` | DN einer Person, einwertig, Teil der Personen-Klassen und damit am Benutzerobjekt des Postfachs verfügbar | Geeignet. Wird von Entra Connect nach Entra ID synchronisiert und ist per Graph lesbar |
+| `managedBy` | DN eines Verwalters, einwertig | Nicht am Benutzerobjekt verfügbar. Laut Schema unter anderem für Gruppen, Kontakte, Computer und OUs definiert, nicht für die Klasse User |
+| `msExchDelegateListLink` | DNs der Personen, die Vollzugriff mit Automapping erhalten haben, mehrwertig; Rückverweis `msExchDelegateListLinkBL` am Benutzer | Nur Zugriff, und unvollständig: Vollzugriff ohne Automapping, Rechte über Gruppen und in Exchange Online vergebene Rechte fehlen |
+| `publicDelegates` | DNs der Personen mit Senden im Auftrag von, mehrwertig | Nur Zugriff. Wird in Hybrid-Umgebungen von Entra Connect zurückgeschrieben |
+| Berechtigungsliste (`nTSecurityDescriptor`) | Erweitertes Recht «Send As» am Benutzerobjekt | Nur lokal vergebenes Senden als. In Exchange Online vergebene Rechte stehen dort nicht |
+| `msExchMailboxSecurityDescriptor` | Postfachberechtigungen lokaler Postfächer, binär | Nur Zugriff, nur für Postfächer auf lokalen Exchange-Servern, für Lieferanten schwer auszuwerten |
+| `extensionAttribute1` bis `extensionAttribute15` | Freie Textfelder | Möglich, aber nur als Text; keine Referenz auf ein Objekt, keine automatische Bereinigung bei Umbenennung oder Austritt |
+
+Der Hinweis, die Zuordnung stehe «direkt im AD», bezieht sich in der Praxis meist auf `msExchDelegateListLink`: In ADUC oder ADSI-Edit sieht man dort tatsächlich Personen. Das Attribut entsteht jedoch nur als Nebeneffekt des Outlook-Automappings und taugt nicht als Datenquelle für Zuständigkeiten.
+
+## Wo das Postfach liegt, entscheidet über die Datenquelle
+
+Liegen die Postfächer in Exchange Online und die Benutzer werden aus dem lokalen AD synchronisiert (Hybrid), gilt: Berechtigungen, die in Exchange Online vergeben werden, bleiben in Exchange Online. Entra Connect schreibt für Exchange Hybrid nur eine kleine Attributliste zurück (darunter `publicDelegates` und `proxyAddresses`), aber weder `msExchDelegateListLink` noch Send-As-Rechte. Ein lokales AD zeigt in diesem Fall den Stand vor der Migration plus das, was seither lokal nachgeführt wurde.
+
+Den tatsächlichen Stand der Berechtigungen liefert für Exchange Online nur Exchange Online selbst (`Get-EXOMailboxPermission`, `Get-EXORecipientPermission`). Der Lieferant bräuchte dafür Zugriff auf Exchange Online PowerShell, was für eine reine Zuordnung unverhältnismässig ist. Ein gepflegtes Attribut am Benutzerobjekt ist einfacher und funktioniert unabhängig davon, wo das Postfach liegt.
+
+## Empfehlung: `manager` als Verantwortlichen-Attribut
+
+Für jedes freigegebene Postfach wird im Attribut `manager` die verantwortliche Person eingetragen. Gründe:
+
+- Das Attribut ist Teil des Standardschemas, eine Schemaerweiterung entfällt.
+- Es enthält eine Referenz (DN) statt Text. Wird die Person umbenannt oder verschoben, bleibt der Bezug gültig.
+- Entra Connect synchronisiert `manager` nach Entra ID. Der Lieferant kann wahlweise per LDAP im lokalen AD oder per Microsoft Graph lesen.
+- Über den Rückverweis `directReports` sieht jede verantwortliche Person (und jede Auswertung), für welche Postfächer sie zuständig ist.
+
+Die Einschränkung: `manager` ist einwertig. Wo eine Stellvertretung zwingend ist, gibt es zwei Möglichkeiten. Möglichkeit 1: Eine Gruppe pro Postfach, deren Mitglieder die Verantwortlichen sind; ihr Name folgt einer Konvention (zum Beispiel `SM-Verantwortlich-buchhaltung`) oder steht in einem `extensionAttribute`. Möglichkeit 2: Die Stellvertretung wird beim Lieferanten nicht aus dem AD, sondern aus dem `manager` der verantwortlichen Person abgeleitet (Eskalation an die vorgesetzte Person). Möglichkeit 2 kommt ohne zusätzliche Objekte aus und genügt in den meisten Organisationen.
+
+Das Attribut wird nur im führenden System gesetzt: bei synchronisierten Objekten im lokalen AD, bei reinen Cloud-Objekten in Entra ID.
+
+## Bestand erheben: Wer hat heute Zugriff?
+
+Für die Erstbefüllung hilft eine Liste der heutigen Berechtigten. Die verantwortliche Person ist meistens darunter; die Fachabteilung bestätigt die Auswahl. Bei Postfächern in Exchange Online:
+
+```powershell
+Connect-ExchangeOnline
+
+$postfaecher = Get-EXOMailbox -RecipientTypeDetails SharedMailbox -ResultSize Unlimited
+
+$bestand = foreach ($pf in $postfaecher) {
+    $voll = Get-EXOMailboxPermission -Identity $pf.UserPrincipalName |
+        Where-Object {
+            $_.AccessRights -contains 'FullAccess' -and
+            -not $_.IsInherited -and
+            $_.User -notlike 'NT AUTHORITY\*'
+        }
+    $sendas = Get-EXORecipientPermission -Identity $pf.UserPrincipalName |
+        Where-Object {
+            $_.AccessRights -contains 'SendAs' -and
+            $_.Trustee -notlike 'NT AUTHORITY\*'
+        }
+    [pscustomobject]@{
+        Postfach  = $pf.PrimarySmtpAddress
+        Vollzugriff = ($voll.User -join '; ')
+        SendenAls = ($sendas.Trustee -join '; ')
+    }
+}
+
+$bestand | Export-Csv -Path .\shared-mailbox-bestand.csv -NoTypeInformation -Encoding UTF8
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-RecipientTypeDetails SharedMailbox` | Nur freigegebene Postfächer, keine Benutzer-, Raum- oder Gerätepostfächer |
+| `-ResultSize Unlimited` | Alle Postfächer statt der Standardgrenze von 1000 |
+| `-Identity` | Postfach, dessen Berechtigungen abgefragt werden |
+| `AccessRights -contains 'FullAccess'` | Filtert auf Vollzugriff; andere Postfachrechte entfallen |
+| `-not $_.IsInherited` | Entfernt geerbte Einträge (Administratoren, Systemkonten) |
+| `User -notlike 'NT AUTHORITY\*'` | Entfernt den Eintrag `NT AUTHORITY\SELF` des Postfachs selbst |
+| `-NoTypeInformation` | Keine Typzeile am Anfang der CSV-Datei |
+| `-Encoding UTF8` | Umlaute in Namen bleiben erhalten |
+
+</details>
+
+Ist eine Gruppe berechtigt, erscheint ihr Name in der Liste; die Mitglieder lassen sich mit `Get-DistributionGroupMember` oder `Get-ADGroupMember` auflösen.
+
+## Verantwortliche setzen
+
+Die bestätigte Zuordnung wird als CSV mit den Spalten `Postfach` und `Verantwortlich` (jeweils E-Mail-Adresse) vorbereitet und im lokalen AD gesetzt:
+
+```powershell
+Import-Module ActiveDirectory
+
+$zuordnung = Import-Csv -Path .\shared-mailbox-verantwortliche.csv
+
+foreach ($eintrag in $zuordnung) {
+    $postfach = Get-ADUser -Filter "mail -eq '$($eintrag.Postfach)'"
+    $person = Get-ADUser -Filter "mail -eq '$($eintrag.Verantwortlich)'"
+    Set-ADUser -Identity $postfach -Manager $person
+}
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-Filter "mail -eq '…'"` | Sucht das Objekt anhand der primären E-Mail-Adresse |
+| `-Identity` | Benutzerobjekt des freigegebenen Postfachs |
+| `-Manager` | Schreibt den DN der verantwortlichen Person in das Attribut `manager` |
+
+</details>
+
+Bei reinen Cloud-Objekten ohne lokales AD setzt `Set-MgUserManagerByRef` aus dem Microsoft-Graph-PowerShell-SDK denselben Wert in Entra ID.
+
+## Auslesen durch den Lieferanten: LDAP
+
+Freigegebene Postfächer lassen sich im AD über `msExchRecipientTypeDetails` erkennen: `4` steht für ein freigegebenes Postfach auf einem lokalen Exchange-Server, `34359738368` für ein freigegebenes Postfach in Exchange Online (RemoteSharedMailbox). Die Abfrage, die der Lieferant in seine Lösung übernehmen kann:
+
+```text
+Basis:     DC=example,DC=com (Unterbaum)
+Filter:    (&(objectClass=user)(|(msExchRecipientTypeDetails=4)(msExchRecipientTypeDetails=34359738368)))
+Attribute: mail, proxyAddresses, manager
+```
+
+Der Wert in `manager` ist ein DN. Die E-Mail-Adresse der verantwortlichen Person ergibt eine zweite Abfrage auf diesen DN mit dem Attribut `mail`. Ein Lesekonto ohne weitere Rechte genügt, da `manager` und `mail` für authentifizierte Benutzer lesbar sind. Die Verbindung sollte über LDAPS (Port 636) laufen.
+
+Zum Prüfen der Zuordnung in PowerShell:
+
+```powershell
+$filter = '(|(msExchRecipientTypeDetails=4)(msExchRecipientTypeDetails=34359738368))'
+
+$verantwortlich = @{
+    Name       = 'Verantwortlich'
+    Expression = {
+        if ($_.manager) {
+            (Get-ADUser -Identity $_.manager -Properties mail).mail
+        }
+    }
+}
+
+Get-ADUser -LDAPFilter $filter -Properties mail, manager |
+    Select-Object mail, $verantwortlich |
+    Sort-Object mail
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-LDAPFilter` | LDAP-Filter auf die beiden Empfängertypen für freigegebene Postfächer |
+| `-Properties mail, manager` | Lädt die beiden Attribute, die `Get-ADUser` standardmässig nicht liefert |
+| `Expression = { … }` | Löst den DN in `manager` zur E-Mail-Adresse der verantwortlichen Person auf |
+
+</details>
+
+Für die Nachrichtenzuordnung sollte der Lieferant alle Adressen aus `proxyAddresses` berücksichtigen, nicht nur `mail`: Eine Nachricht kann mit einer sekundären Adresse des Postfachs versendet werden.
+
+## Auslesen durch den Lieferanten: Microsoft Graph
+
+Hat der Lieferant keinen LDAP-Zugang zum internen Netz, bietet sich Microsoft Graph an. Freigegebene Postfächer existieren in Entra ID als (deaktivierte) Benutzerobjekte, `manager` ist dort durch die Synchronisation vorhanden:
+
+```http
+GET https://graph.microsoft.com/v1.0/users/buchhaltung@example.com/manager?$select=displayName,mail
+```
+
+Die App-Registrierung des Lieferanten braucht dafür die Anwendungsberechtigung `User.Read.All`. Eine Liste aller freigegebenen Postfächer liefert Graph nicht direkt, da Entra ID den Postfachtyp nicht kennt. Der Lieferant fragt deshalb gezielt die Absenderadresse der blockierten Nachricht ab, was für den DLP-Anwendungsfall ohnehin genügt.
+
+## Einbindung in die DLP-Benachrichtigung
+
+Wie die Benachrichtigung technisch ausgelöst wird, hängt von der DLP-Lösung ab. Bei Microsoft Purview DLP ist zu beachten: Benachrichtigungen lassen sich zusätzlich an fest eingetragene Personen senden, jedoch nur an einzelne Empfänger, nicht an Gruppen oder Verteilerlisten. Eine dynamische Zuordnung «Postfach zu verantwortlicher Person» ist in der Regel nicht vorgesehen. Bei wenigen Postfächern ist eine Regel pro Postfach denkbar; bei vielen Postfächern braucht es einen nachgelagerten Prozess, der Vorfälle abholt, die Absenderadresse per LDAP oder Graph auflöst und die verantwortliche Person informiert.
+
+Für eine externe Lösung gilt dieselbe Logik: Absenderadresse der blockierten Nachricht ermitteln, Postfach über `mail` oder `proxyAddresses` finden, `manager` auflösen, benachrichtigen. Fehlt `manager`, sollte die Lösung an eine definierte Sammeladresse (Servicedesk oder Datenschutz) melden statt die Meldung zu verwerfen.
+
+## Pflege im Betrieb
+
+Damit die Zuordnung aktuell bleibt, genügen in der Praxis zwei Regeln:
+
+- Neue freigegebene Postfächer werden nur mit eingetragener verantwortlicher Person angelegt; der Antrag enthält das Feld.
+- Ein monatlicher Bericht listet Postfächer ohne `manager` und Postfächer, deren verantwortliche Person deaktiviert ist.
+
+```powershell
+$filter = '(|(msExchRecipientTypeDetails=4)(msExchRecipientTypeDetails=34359738368))'
+
+Get-ADUser -LDAPFilter $filter -Properties mail, manager |
+    Where-Object {
+        -not $_.manager -or
+        -not (Get-ADUser -Identity $_.manager).Enabled
+    } |
+    Select-Object mail, manager
+```
+
+Beim Austritt einer Person zeigt `directReports` an ihrem Objekt, welche Postfächer eine neue verantwortliche Person brauchen. Diese Prüfung lässt sich in den Austrittsprozess aufnehmen.
+
+## Quellen
+
+1.  [Manager attribute (Active Directory Schema)](https://learn.microsoft.com/en-us/windows/win32/adschema/a-manager): einwertiges DN-Attribut der Personen-Klassen, Rückverweis `directReports`.
+
+2.  [Managed-By attribute (Active Directory Schema)](https://learn.microsoft.com/en-us/windows/win32/adschema/a-managedby): Liste der Klassen, für die `managedBy` definiert ist; die Klasse User gehört nicht dazu.
+
+3.  [Microsoft Entra Connect Sync: Attributes synchronized to Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-sync-attributes-synchronized): synchronisierte Attribute inklusive `manager` sowie die Liste der Exchange-Hybrid-Writeback-Attribute.
+
+4.  [Get-EXOMailboxPermission](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-exomailboxpermission): Abfrage der Postfachberechtigungen in Exchange Online.
+
+5.  [Get-EXORecipientPermission](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-exorecipientpermission): Abfrage der Send-As-Berechtigungen in Exchange Online.
+
+6.  [Adding or removing mailbox permission in EAC doesn't address the msExchDelegateListLink attribute](https://support.microsoft.com/en-us/help/4502159): Microsoft-Support-Artikel zum Zusammenhang zwischen Vollzugriff und `msExchDelegateListLink` in Exchange 2016 und 2019.
+
+7.  [List manager (Microsoft Graph)](https://learn.microsoft.com/en-us/graph/api/user-list-manager): Graph-Endpunkt und benötigte Berechtigungen für das Auslesen des Managers.
+
+8.  [Send email notifications and show policy tips for DLP policies](https://learn.microsoft.com/en-us/purview/dlp-use-notifications-and-policy-tips): Empfänger von DLP-Benachrichtigungen in Microsoft Purview; nur einzelne Empfänger, keine Gruppen.
+
+----
+
 # RustDesk 1.5.4: Unix-IPC mit Peer-Prüfung, Telegram-2FA ohne TLS-Fallback und Installer ohne Firewall-Regeln
 
 URL: https://rafaelpfister.ch/blog/rustdesk-1-5-4
@@ -2926,385 +3305,6 @@ Microsoft führt `Send-MailMessage` seit Jahren als veraltet und rät von der Ve
 7.  [Postfix SASL Howto](https://www.postfix.org/SASL_README.html): SMTP-Authentifizierung in Postfix über Cyrus SASL oder Dovecot, inklusive Einschränkung der angebotenen Verfahren.
 
 8.  [Dovecot: Authentication Mechanisms Overview](https://doc.dovecot.org/main/core/config/auth/mechanisms/overview.html): Aktuelle Liste der SASL-Verfahren in Dovecot, in der NTLM nicht mehr enthalten ist.
-
-----
-
-# S/MIME bei Banken: Rechtslage in der Schweiz und die Wahl zwischen Silver und Gold
-
-URL: https://rafaelpfister.ch/blog/smime-silver-gold-schweiz
-Datum: 2026-11-16
-
-# S/MIME bei Banken: Rechtslage in der Schweiz und die Wahl zwischen Silver und Gold
-
-Kurzfazit: Kein Schweizer Erlass schreibt einer Bank S/MIME oder eine bestimmte Zertifikatsstufe vor. Das Bankkundengeheimnis, das FINMA-Rundschreiben 2023/1 und das Datenschutzgesetz verlangen aber, dass Kundendaten beim Versand angemessen geschützt sind, und die Bank muss ihre Lösung begründen und dokumentieren können. Eine S/MIME-Signatur ersetzt keine Unterschrift, auch nicht mit einem Gold-Zertifikat. Als Beweismittel und als Nachweis der Herkunft ist Gold dem Silver-Zertifikat klar überlegen, weil nur Gold den geprüften Namen der Bank enthält.
-
-Die Frage, welches SwissSign-Zertifikat eine Bank für den Mailversand braucht, kommt in meinen Projekten mit Finanzinstituten regelmässig auf. Hinter der technischen Frage steht meist eine rechtliche: Was muss die Bank tun, um ihre Pflichten beim Versand von Kundendaten per Mail zu erfüllen, und welche Wirkung hat eine signierte Mail?
-
-**Schweiz-Fokus:** Dieser Artikel behandelt die Rechtslage in der Schweiz. Wo die EU-Regeln abweichen, steht ein gekennzeichneter Hinweis. Er ersetzt keine Rechtsberatung im Einzelfall.
-
-## Die Rechtsgrundlagen im Überblick
-
-| Regelung | Inhalt | Bedeutung für den Mailversand |
-|---|---|---|
-| BankG Art. 47 | Bankkundengeheimnis, strafbewehrt auch bei Fahrlässigkeit | Kundendaten dürfen nicht unbefugt offenbart werden |
-| FINMA-RS 2023/1, Rz 73 bis 82 | Schutz kritischer Daten über den ganzen Lebenszyklus | Schutz auch beim Versand, technologieneutral |
-| DSG Art. 8 und 24, DSV Art. 1 bis 6 | Datensicherheit, Meldung von Verletzungen | angemessene Massnahmen, Meldung an den EDÖB bei hohem Risiko |
-| ZertES und OR Art. 14 Abs. 2bis | Arten elektronischer Signaturen, Formgültigkeit | S/MIME-Signaturen ersetzen keine Unterschrift |
-| ZPO Art. 157 und 177 | Beweismittel und freie Beweiswürdigung | signierte Mails sind Urkunden mit frei zu würdigender Beweiskraft |
-| OR Art. 958f, GeBüV | Aufbewahrung von Geschäftsunterlagen | verschlüsselte Mails müssen lesbar bleiben |
-
-Keiner dieser Erlasse nennt S/MIME oder eine Zertifikatsstufe. Sie legen Schutzziele und Rechtsfolgen fest; wie die Bank sie erreicht, entscheidet sie selbst.
-
-## Bankkundengeheimnis
-
-Art. 47 BankG bestraft, wer als Organ, Angestellter oder Beauftragter einer Bank ein Geheimnis offenbart, das ihm in dieser Eigenschaft anvertraut wurde. Strafbar ist auch die fahrlässige Begehung. Die Norm richtet sich an natürliche Personen; zugrunde liegt aber das vertragliche Verhältnis zwischen der Kundin oder dem Kunden als Geheimnisherr und der Bank.
-
-Für den Mailversand bedeutet das: Eine unverschlüsselte Mail mit Kundendaten, die an eine falsche Adresse geht oder unterwegs mitgelesen wird, kann eine fahrlässige Offenbarung sein. Die Bank muss deshalb organisatorisch und technisch dafür sorgen, dass Mitarbeitende Kundendaten nur geschützt verschicken.
-
-Der Kunde kann als Geheimnisherr in die Offenbarung einwilligen. Viele Banken lassen sich deshalb in den AGB oder in einer separaten Vereinbarung bestätigen, dass der Kunde die Risiken der unverschlüsselten Kommunikation per Mail kennt und sie wünscht. Eine solche Einwilligung deckt nur die Kommunikation mit diesem Kunden und nur im vereinbarten Umfang. Für Unterlagen, die Dritte betreffen, oder für die Kommunikation mit Geschäftspartnern ersetzt sie die Verschlüsselung nicht.
-
-## FINMA-Rundschreiben 2023/1: kritische Daten
-
-Das FINMA-Rundschreiben 2023/1 «Operationelle Risiken und Resilienz: Banken» ist seit dem 1. Januar 2024 in Kraft und hat das Rundschreiben 2008/21 abgelöst. Den früheren Fokus auf die Vertraulichkeit von Kundenidentifikationsdaten (CID) hat die FINMA auf kritische Daten allgemein erweitert. Was kritisch ist, legt jede Bank risikobasiert selbst fest; Kundendaten zählen in Bezug auf die Vertraulichkeit in aller Regel dazu.
-
-Für den Mailversand sind vor allem diese Randziffern relevant:
-
-| Rz | Inhalt | Bezug zum Mailversand |
-|---|---|---|
-| 73 | kritische Daten identifizieren und nach Kritikalität kategorisieren | festlegen, welche Daten nur geschützt verschickt werden dürfen |
-| 74, 75 | Vertraulichkeit, Integrität und Verfügbarkeit über den gesamten Lebenszyklus gewährleisten | der Versand ist Teil des Lebenszyklus |
-| 76 | kritische Daten vor Zugriff durch Unberechtigte schützen | Schutz der Mail auf dem Transportweg und beim Empfänger |
-| 79 | erhöhte Risiken bei Speicherung im oder Zugriff aus dem Ausland begrenzen | betrifft Gateways und Mailplattformen mit Standort im Ausland |
-| 81 | wesentliche Vorfälle unverzüglich der FINMA melden | etwa ein Massenversand von Kundendaten an falsche Empfänger |
-| 82 | Dienstleister, die kritische Daten bearbeiten, sorgfältig auswählen und überwachen | betrifft Anbieter von Verschlüsselungs-Gateways und Zertifizierungsstellen mit Managed PKI |
-
-Das Rundschreiben ist technologieneutral und nennt weder S/MIME noch Zertifikatsstufen. In ihren Erläuterungen zur Anhörung führt die FINMA Datenverschlüsselung als Beispiel für die besonderen Massnahmen an, mit denen kritische Daten gesichert werden. Die Bank muss ihre Lösung in eigenen Weisungen festlegen und dort auch angeben, welche Zertifikatsstufe sie einsetzt und warum.
-
-## Datenschutz: DSG und DSV
-
-Art. 8 DSG verpflichtet Verantwortliche, eine dem Risiko angemessene Datensicherheit zu gewährleisten. Die Datenschutzverordnung konkretisiert das mit Schutzzielen wie Vertraulichkeit, Integrität und Nachvollziehbarkeit, schreibt aber kein Verfahren vor. S/MIME, ein Gateway mit Zustellung über ein Webportal oder eine Austauschplattform erfüllen die Anforderung gleichermassen, wenn sie dem Risiko angemessen eingesetzt werden.
-
-Führt eine Verletzung der Datensicherheit voraussichtlich zu einem hohen Risiko für die Persönlichkeit oder die Grundrechte der betroffenen Personen, muss die Bank sie nach Art. 24 DSG so rasch wie möglich dem EDÖB melden. Diese Meldepflicht besteht neben der Meldepflicht gegenüber der FINMA. War die Mail verschlüsselt, ist das Risiko bei einem Fehlversand in der Regel gering, und eine Meldung entfällt.
-
-## Was eine S/MIME-Signatur rechtlich bewirkt
-
-### Keine Unterschrift im Sinne des OR
-
-Das ZertES unterscheidet die elektronische, die fortgeschrittene, die geregelte und die qualifizierte elektronische Signatur sowie für Unternehmen das geregelte elektronische Siegel. Nach Art. 14 Abs. 2bis OR ist nur die qualifizierte elektronische Signatur mit qualifiziertem Zeitstempel der eigenhändigen Unterschrift gleichgestellt.
-
-Die S/MIME-Zertifikate von SwissSign werden nach den Regeln des CA/Browser Forum und den ETSI-Policies LCP (Silver) bzw. NCP (Gold) ausgestellt. Sie sind keine qualifizierten Zertifikate nach ZertES. Erklärungen, für die das Gesetz oder ein Vertrag die Schriftform verlangt, kann eine Bank deshalb nicht formgültig per S/MIME-signierter Mail abgeben, auch nicht mit Gold.
-
-### Persönliche Signatur und Gateway-Signatur
-
-Eine fortgeschrittene Signatur setzt unter anderem voraus, dass der Signaturschlüssel unter der alleinigen Kontrolle der unterzeichnenden Person steht. Signiert ein Gateway alle ausgehenden Mails zentral mit Schlüsseln, die auf dem Gateway liegen, ist diese Voraussetzung nicht erfüllt. Die Signatur belegt dann, dass die Mail aus dem System der Bank stammt und nicht verändert wurde, aber nicht, dass eine bestimmte Person sie freigegeben hat. Sie entspricht damit inhaltlich eher einem Siegel der Organisation, ohne die Anforderungen an ein geregeltes Siegel nach ZertES zu erfüllen.
-
-### Beweiswert
-
-Eine Mail ist nach Art. 177 ZPO eine Urkunde, und das Gericht würdigt ihre Beweiskraft nach Art. 157 ZPO frei. Eine gültige S/MIME-Signatur zeigt, dass die Mail seit dem Signieren nicht verändert wurde und mit dem Schlüssel eines bestimmten Zertifikats signiert ist. Wie viel das über den Absender aussagt, hängt davon ab, was die Zertifizierungsstelle vor der Ausstellung geprüft hat. Hier liegt der rechtlich relevante Unterschied zwischen Silver und Gold.
-
-## Silver oder Gold aus rechtlicher Sicht
-
-Seit dem 1. September 2023 gelten für öffentlich vertrauenswürdige S/MIME-Zertifikate die `S/MIME Baseline Requirements` des CA/Browser Forum. SwissSign ordnet seine Produkte in den Zertifikatsprofilen (CPR S/MIME) diesen Validierungstypen zu:
-
-| Produkt | Typ nach CA/B Forum | Was SwissSign prüft | Was im Zertifikat steht | Aussage der Signatur |
-|---|---|---|---|---|
-| E-Mail ID Silver | `Mailbox-validated` | Kontrolle über das Postfach | nur die E-Mail-Adresse | jemand mit Zugriff auf dieses Postfach |
-| E-Mail ID Gold | `Sponsor-validated` | Organisation und Person | Name, Organisation, Organisationskennung, Land, E-Mail-Adresse | eine geprüfte Person dieser Bank |
-| Organization Validated | `Organization-validated` | Organisation | Name der Organisation, keine Person | ein Postfach dieser Bank |
-
-Kryptografisch sind die Stufen gleichwertig. Für die Verschlüsselung und damit für die Schutzpflichten aus Bankkundengeheimnis, FINMA-Rundschreiben und DSG spielt die Stufe deshalb keine Rolle.
-
-Für die Signatur ist der Unterschied erheblich. Ein Silver-Zertifikat erhält jeder, der Mails an eine Adresse empfangen kann. Wer eine ähnlich lautende Domain registriert, etwa `musterbank-ch.com` statt `musterbank.ch`, kann damit Mails verschicken, die genauso gültig signiert sind wie die echten Mails der Bank. In einem Streit darüber, ob eine Mail von der Bank stammt, belegt eine Silver-Signatur deshalb wenig. Ein Gold- oder Organization-Validated-Zertifikat enthält dagegen den von SwissSign geprüften Namen der Bank. Bei Gold kommt die Zuordnung zu einer Person hinzu, deren Identität die Bank im Rahmen der Managed PKI als registrierende Stelle bestätigt.
-
-## Aufbewahrung: OR und GeBüV
-
-Nach Art. 958f OR sind Geschäftsbücher und Buchungsbelege zehn Jahre aufzubewahren, und die Geschäftsbücherverordnung (GeBüV) verlangt, dass elektronisch aufbewahrte Unterlagen während dieser Zeit lesbar gemacht werden können. Für Banken kommen aufsichtsrechtliche und vertragliche Aufbewahrungspflichten hinzu. Daraus ergeben sich zwei Anforderungen an den S/MIME-Betrieb:
-
-- Verschlüsselte Mails müssen über die gesamte Aufbewahrungsfrist entschlüsselt werden können. Die Bank muss die privaten Schlüssel abgelaufener Zertifikate deshalb sicher aufbewahren oder die Mails vor der Archivierung entschlüsseln.
-- Soll eine Signatur noch nach Jahren als Beweis dienen, muss nachvollziehbar bleiben, dass das Zertifikat zum Zeitpunkt des Signierens gültig war. Dafür sind die Prüfergebnisse oder die Sperrinformationen zum Signaturzeitpunkt mit zu archivieren.
-
-**EU-Hinweis:** In der EU ist nach Art. 25 Abs. 2 eIDAS ebenfalls nur die qualifizierte elektronische Signatur der handschriftlichen Unterschrift gleichgestellt. Für Finanzunternehmen in der EU gilt seit dem 17. Januar 2025 zusätzlich die DORA-Verordnung mit eigenen Anforderungen an das IKT-Risikomanagement.
-
-## Beispiel: Ein Gateway für alle Mitarbeitenden
-
-Viele Banken setzen ein zentrales Verschlüsselungs-Gateway ein, etwa PrivaSphere, SEPPmail oder Totemomail, damit alle Mitarbeitenden Mails verschlüsseln und signieren können, ohne selbst Zertifikate zu verwalten. Die Schlüssel liegen auf dem Gateway, und das Gateway signiert und verschlüsselt stellvertretend für die einzelnen Postfächer. Für diesen Aufbau ergibt sich aus den vorangehenden Abschnitten folgende Wahl:
-
-| Postfach | Stufe | Grund |
-|---|---|---|
-| persönliche Postfächer | E-Mail ID Gold | weist die Bank mit geprüftem Namen und Organisationskennung als Absender aus |
-| Funktionspostfächer (Kundendienst, Zahlungsverkehr) | Organization Validated | weist die Bank aus, ohne eine einzelne Person zu nennen |
-| keine | E-Mail ID Silver | belegt nur den Zugriff auf ein Postfach; Mails von ähnlich lautenden Domains sind genauso gültig signiert |
-
-Weil das Gateway signiert und nicht die einzelne Person, stehen die Schlüssel nicht unter der alleinigen Kontrolle der Mitarbeitenden. Die Signatur wirkt rechtlich wie ein Siegel der Bank und nicht wie eine persönliche Signatur. Entscheidend ist darum, dass die Organisation im Zertifikat geprüft ausgewiesen ist, und das leisten nur Gold und Organization Validated. Für die Verschlüsselung selbst ist die Stufe ohne Bedeutung.
-
-Vor der Einführung sind mit dem Gateway-Anbieter und der Zertifizierungsstelle folgende Punkte zu klären:
-
-- **Ausstellung und Erneuerung:** Ob das Gateway Gold-Zertifikate automatisiert über die Managed PKI der Zertifizierungsstelle bezieht und erneuert. Bei Gold bestätigt die Bank als registrierende Stelle die Identität jeder Person; dafür braucht es einen Prozess für Ein- und Austritte, Namensänderungen und Sperrungen.
-- **Dienstleisterprüfung:** Gateway-Anbieter und Managed PKI bearbeiten kritische Daten im Sinne von Rz 82 des FINMA-Rundschreibens 2023/1. Der Standort von Schlüsseln und Daten ist zu dokumentieren; bei Speicherung im Ausland oder Zugriff von dort gilt zusätzlich Rz 79.
-- **Archivierung:** Die privaten Schlüssel abgelaufener Zertifikate und die Prüfdaten zum Signaturzeitpunkt müssen über die gesamte Aufbewahrungsfrist verfügbar bleiben.
-- **Weisung:** Die gewählten Stufen und die zugelassenen Verfahren gehören in die interne Weisung, die gegenüber FINMA und Revision als Nachweis dient.
-
-## Empfehlung
-
-- **Weisung festlegen:** Die Bank legt in einer internen Weisung fest, welche Daten nur verschlüsselt verschickt werden dürfen, welche Verfahren dafür zugelassen sind und welche Zertifikatsstufen sie einsetzt. Das ist die Grundlage, um die Anforderungen aus dem FINMA-Rundschreiben und dem DSG nachzuweisen.
-- **Gold für persönliche Postfächer, Organization Validated für Funktionspostfächer:** Nur diese Stufen weisen die Bank im Zertifikat als Absender aus und haben damit einen Beweiswert, der über den Zugriff auf ein Postfach hinausgeht. Silver eignet sich nicht für die Kommunikation mit Kunden.
-- **Einwilligungen klären:** Wer mit Kunden unverschlüsselt per Mail kommuniziert, braucht deren dokumentierte Einwilligung. Sie ersetzt die Verschlüsselung gegenüber Dritten und Geschäftspartnern nicht.
-- **Formgebundene Erklärungen nicht per Mail:** Für Erklärungen, die Schriftform verlangen, braucht es eine qualifizierte elektronische Signatur oder eine eigenhändige Unterschrift.
-- **Dienstleister prüfen:** Gateway-Anbieter und die Managed PKI der Zertifizierungsstelle fallen unter Rz 82 des FINMA-Rundschreibens, bei Standorten im Ausland zusätzlich unter Rz 79.
-- **Schlüssel und Prüfdaten archivieren:** Private Schlüssel für die Entschlüsselung und die Daten zur Signaturprüfung müssen über die Aufbewahrungsfrist verfügbar bleiben.
-- **Meldeprozesse verbinden:** Ein Fehlversand von Kundendaten kann gleichzeitig eine Meldung an die FINMA (Rz 81) und an den EDÖB (Art. 24 DSG) auslösen. Beide Pflichten lassen sich in einem gemeinsamen Vorfallprozess abbilden.
-
-## Quellen
-
-1.  [FINMA-Rundschreiben 2023/1 «Operationelle Risiken und Resilienz: Banken»](https://www.finma.ch/de/~/media/finma/dokumente/dokumentencenter/myfinma/rundschreiben/finma-rs-2023-01-20221207.pdf): Rz 73 bis 82 zu kritischen Daten, in Kraft seit 1. Januar 2024.
-
-2.  [datenrecht.ch: FINMA-RS 2023/1 mit Erläuterungen](https://datenrecht.ch/wp-content/uploads/FINMA-RS-OpRisk-%E2%80%93-Text-revidiert-1.1.2024.pdf): revidierter Text mit den Ausführungen der FINMA aus der Anhörung, unter anderem zur Datenverschlüsselung als Schutzmassnahme.
-
-3.  [Bankengesetz (BankG)](https://www.fedlex.admin.ch/eli/cc/51/117_121_129/de): Art. 47 zum Bankkundengeheimnis.
-
-4.  [Swissbanking: Bankgeheimnis und Cloud, Gutachten 2019](https://www.swissbanking.ch/_Resources/Persistent/b/1/3/3/b13339fe5dcd344e715dbe0a899afe3c8c56ed0b/SBVg_Bankgeheimnis_und_Cloud_Gutachten_LLAG_2019_DE.pdf): Rechtsgutachten zur Auslegung von Art. 47 BankG, unter anderem zur Einwilligung des Kunden.
-
-5.  [Bundesgesetz über den Datenschutz (DSG)](https://www.fedlex.admin.ch/eli/cc/2022/491/de): Art. 8 zur Datensicherheit, Art. 24 zur Meldung von Verletzungen der Datensicherheit.
-
-6.  [Datenschutzverordnung (DSV)](https://www.fedlex.admin.ch/eli/cc/2022/568/de): Art. 1 bis 6 mit Grundsätzen und Schutzzielen der Datensicherheit.
-
-7.  [Bundesgesetz über die elektronische Signatur (ZertES)](https://www.fedlex.admin.ch/eli/cc/2016/752/de): Arten elektronischer Signaturen und Siegel, Anforderungen an qualifizierte Zertifikate.
-
-8.  [Obligationenrecht (OR)](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de): Art. 14 Abs. 2bis zur Gleichstellung der qualifizierten elektronischen Signatur mit der eigenhändigen Unterschrift, Art. 958f zur Aufbewahrung.
-
-9.  [Zivilprozessordnung (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 zur freien Beweiswürdigung, Art. 177 zum Urkundenbegriff.
-
-10.  [SwissSign CPR S/MIME: Certificate, CRL and OCSP Profiles for S/MIME Certificates](https://repository.swisssign.com/SwissSign_CPR_SMIME_R14.pdf): Zertifikatsprofile von SwissSign (Stand 18.09.2025), Zuordnung von Silver, Gold und Organization Validated zu den Validierungstypen und Subject-Felder.
-
-11.  [CA/Browser Forum: S/MIME Baseline Requirements](https://cabforum.org/working-groups/smime/requirements/): verbindliche Regeln für öffentlich vertrauenswürdige S/MIME-Zertifikate, Definition der Validierungstypen.
-
-----
-
-# Verantwortliche für freigegebene Postfächer im Active Directory hinterlegen und auslesen
-
-URL: https://rafaelpfister.ch/blog/shared-mailbox-verantwortliche-ad
-Datum: 2026-11-16
-
-# Verantwortliche für freigegebene Postfächer im Active Directory hinterlegen und auslesen
-
-In einem Data-Loss-Prevention-Projekt kam folgende Anfrage auf meinen Tisch: Sobald eine Nachricht aus einem freigegebenen Postfach (Shared Mailbox) blockiert wird, sollen die verantwortlichen Personen benachrichtigt werden, damit sie reagieren können. Der Lieferant der DLP-Lösung soll diese Zuordnung automatisiert aus dem Active Directory lesen. Die Frage dazu: Wo steht im AD, wer für ein freigegebenes Postfach verantwortlich ist?
-
-Kurzfazit: Das AD kennt nur Zugriffsrechte, keine Verantwortung. Einige Attribute zeigen, wer auf ein Postfach zugreifen oder daraus senden darf, und auch diese nur unvollständig, sobald das Postfach in Exchange Online liegt. Für eine verlässliche Automatisierung muss die verantwortliche Person ausdrücklich in einem Attribut gepflegt werden. Das Standardattribut `manager` eignet sich dafür, wird von Entra Connect synchronisiert und lässt sich per LDAP und Microsoft Graph abfragen.
-
-## Zugriff ist nicht Verantwortung
-
-Ein freigegebenes Postfach ist im AD ein deaktiviertes Benutzerobjekt mit Exchange-Attributen. Wer es benutzt, ergibt sich aus Berechtigungen: Vollzugriff (FullAccess), Senden als (Send As) und Senden im Auftrag von (Send on Behalf). Diese Listen enthalten oft zehn oder zwanzig Personen, dazu Stellvertretungen, Lernende und Dienstkonten. Eine DLP-Meldung an alle Berechtigten erreicht viele Personen, von denen sich niemand zuständig fühlt.
-
-Die Frage nach der Verantwortung ist organisatorisch: Eine Person (oder eine kleine Gruppe) entscheidet, ob eine blockierte Nachricht legitim war, und pflegt die Berechtigungen. Diese Information existiert im AD nur, wenn sie jemand einträgt.
-
-## Welche Attribute im AD in Frage kommen
-
-| Attribut | Inhalt | Eignung für Verantwortliche |
-|---|---|---|
-| `manager` | DN einer Person, einwertig, Teil der Personen-Klassen und damit am Benutzerobjekt des Postfachs verfügbar | Geeignet. Wird von Entra Connect nach Entra ID synchronisiert und ist per Graph lesbar |
-| `managedBy` | DN eines Verwalters, einwertig | Nicht am Benutzerobjekt verfügbar. Laut Schema unter anderem für Gruppen, Kontakte, Computer und OUs definiert, nicht für die Klasse User |
-| `msExchDelegateListLink` | DNs der Personen, die Vollzugriff mit Automapping erhalten haben, mehrwertig; Rückverweis `msExchDelegateListLinkBL` am Benutzer | Nur Zugriff, und unvollständig: Vollzugriff ohne Automapping, Rechte über Gruppen und in Exchange Online vergebene Rechte fehlen |
-| `publicDelegates` | DNs der Personen mit Senden im Auftrag von, mehrwertig | Nur Zugriff. Wird in Hybrid-Umgebungen von Entra Connect zurückgeschrieben |
-| Berechtigungsliste (`nTSecurityDescriptor`) | Erweitertes Recht «Send As» am Benutzerobjekt | Nur lokal vergebenes Senden als. In Exchange Online vergebene Rechte stehen dort nicht |
-| `msExchMailboxSecurityDescriptor` | Postfachberechtigungen lokaler Postfächer, binär | Nur Zugriff, nur für Postfächer auf lokalen Exchange-Servern, für Lieferanten schwer auszuwerten |
-| `extensionAttribute1` bis `extensionAttribute15` | Freie Textfelder | Möglich, aber nur als Text; keine Referenz auf ein Objekt, keine automatische Bereinigung bei Umbenennung oder Austritt |
-
-Der Hinweis, die Zuordnung stehe «direkt im AD», bezieht sich in der Praxis meist auf `msExchDelegateListLink`: In ADUC oder ADSI-Edit sieht man dort tatsächlich Personen. Das Attribut entsteht jedoch nur als Nebeneffekt des Outlook-Automappings und taugt nicht als Datenquelle für Zuständigkeiten.
-
-## Wo das Postfach liegt, entscheidet über die Datenquelle
-
-Liegen die Postfächer in Exchange Online und die Benutzer werden aus dem lokalen AD synchronisiert (Hybrid), gilt: Berechtigungen, die in Exchange Online vergeben werden, bleiben in Exchange Online. Entra Connect schreibt für Exchange Hybrid nur eine kleine Attributliste zurück (darunter `publicDelegates` und `proxyAddresses`), aber weder `msExchDelegateListLink` noch Send-As-Rechte. Ein lokales AD zeigt in diesem Fall den Stand vor der Migration plus das, was seither lokal nachgeführt wurde.
-
-Den tatsächlichen Stand der Berechtigungen liefert für Exchange Online nur Exchange Online selbst (`Get-EXOMailboxPermission`, `Get-EXORecipientPermission`). Der Lieferant bräuchte dafür Zugriff auf Exchange Online PowerShell, was für eine reine Zuordnung unverhältnismässig ist. Ein gepflegtes Attribut am Benutzerobjekt ist einfacher und funktioniert unabhängig davon, wo das Postfach liegt.
-
-## Empfehlung: `manager` als Verantwortlichen-Attribut
-
-Für jedes freigegebene Postfach wird im Attribut `manager` die verantwortliche Person eingetragen. Gründe:
-
-- Das Attribut ist Teil des Standardschemas, eine Schemaerweiterung entfällt.
-- Es enthält eine Referenz (DN) statt Text. Wird die Person umbenannt oder verschoben, bleibt der Bezug gültig.
-- Entra Connect synchronisiert `manager` nach Entra ID. Der Lieferant kann wahlweise per LDAP im lokalen AD oder per Microsoft Graph lesen.
-- Über den Rückverweis `directReports` sieht jede verantwortliche Person (und jede Auswertung), für welche Postfächer sie zuständig ist.
-
-Die Einschränkung: `manager` ist einwertig. Wo eine Stellvertretung zwingend ist, gibt es zwei Möglichkeiten. Möglichkeit 1: Eine Gruppe pro Postfach, deren Mitglieder die Verantwortlichen sind; ihr Name folgt einer Konvention (zum Beispiel `SM-Verantwortlich-buchhaltung`) oder steht in einem `extensionAttribute`. Möglichkeit 2: Die Stellvertretung wird beim Lieferanten nicht aus dem AD, sondern aus dem `manager` der verantwortlichen Person abgeleitet (Eskalation an die vorgesetzte Person). Möglichkeit 2 kommt ohne zusätzliche Objekte aus und genügt in den meisten Organisationen.
-
-Das Attribut wird nur im führenden System gesetzt: bei synchronisierten Objekten im lokalen AD, bei reinen Cloud-Objekten in Entra ID.
-
-## Bestand erheben: Wer hat heute Zugriff?
-
-Für die Erstbefüllung hilft eine Liste der heutigen Berechtigten. Die verantwortliche Person ist meistens darunter; die Fachabteilung bestätigt die Auswahl. Bei Postfächern in Exchange Online:
-
-```powershell
-Connect-ExchangeOnline
-
-$postfaecher = Get-EXOMailbox -RecipientTypeDetails SharedMailbox -ResultSize Unlimited
-
-$bestand = foreach ($pf in $postfaecher) {
-    $voll = Get-EXOMailboxPermission -Identity $pf.UserPrincipalName |
-        Where-Object {
-            $_.AccessRights -contains 'FullAccess' -and
-            -not $_.IsInherited -and
-            $_.User -notlike 'NT AUTHORITY\*'
-        }
-    $sendas = Get-EXORecipientPermission -Identity $pf.UserPrincipalName |
-        Where-Object {
-            $_.AccessRights -contains 'SendAs' -and
-            $_.Trustee -notlike 'NT AUTHORITY\*'
-        }
-    [pscustomobject]@{
-        Postfach  = $pf.PrimarySmtpAddress
-        Vollzugriff = ($voll.User -join '; ')
-        SendenAls = ($sendas.Trustee -join '; ')
-    }
-}
-
-$bestand | Export-Csv -Path .\shared-mailbox-bestand.csv -NoTypeInformation -Encoding UTF8
-```
-
-<details class="options-details">
-<summary>Optionen erklärt</summary>
-
-| Option | Wirkung |
-|---|---|
-| `-RecipientTypeDetails SharedMailbox` | Nur freigegebene Postfächer, keine Benutzer-, Raum- oder Gerätepostfächer |
-| `-ResultSize Unlimited` | Alle Postfächer statt der Standardgrenze von 1000 |
-| `-Identity` | Postfach, dessen Berechtigungen abgefragt werden |
-| `AccessRights -contains 'FullAccess'` | Filtert auf Vollzugriff; andere Postfachrechte entfallen |
-| `-not $_.IsInherited` | Entfernt geerbte Einträge (Administratoren, Systemkonten) |
-| `User -notlike 'NT AUTHORITY\*'` | Entfernt den Eintrag `NT AUTHORITY\SELF` des Postfachs selbst |
-| `-NoTypeInformation` | Keine Typzeile am Anfang der CSV-Datei |
-| `-Encoding UTF8` | Umlaute in Namen bleiben erhalten |
-
-</details>
-
-Ist eine Gruppe berechtigt, erscheint ihr Name in der Liste; die Mitglieder lassen sich mit `Get-DistributionGroupMember` oder `Get-ADGroupMember` auflösen.
-
-## Verantwortliche setzen
-
-Die bestätigte Zuordnung wird als CSV mit den Spalten `Postfach` und `Verantwortlich` (jeweils E-Mail-Adresse) vorbereitet und im lokalen AD gesetzt:
-
-```powershell
-Import-Module ActiveDirectory
-
-$zuordnung = Import-Csv -Path .\shared-mailbox-verantwortliche.csv
-
-foreach ($eintrag in $zuordnung) {
-    $postfach = Get-ADUser -Filter "mail -eq '$($eintrag.Postfach)'"
-    $person = Get-ADUser -Filter "mail -eq '$($eintrag.Verantwortlich)'"
-    Set-ADUser -Identity $postfach -Manager $person
-}
-```
-
-<details class="options-details">
-<summary>Optionen erklärt</summary>
-
-| Option | Wirkung |
-|---|---|
-| `-Filter "mail -eq '…'"` | Sucht das Objekt anhand der primären E-Mail-Adresse |
-| `-Identity` | Benutzerobjekt des freigegebenen Postfachs |
-| `-Manager` | Schreibt den DN der verantwortlichen Person in das Attribut `manager` |
-
-</details>
-
-Bei reinen Cloud-Objekten ohne lokales AD setzt `Set-MgUserManagerByRef` aus dem Microsoft-Graph-PowerShell-SDK denselben Wert in Entra ID.
-
-## Auslesen durch den Lieferanten: LDAP
-
-Freigegebene Postfächer lassen sich im AD über `msExchRecipientTypeDetails` erkennen: `4` steht für ein freigegebenes Postfach auf einem lokalen Exchange-Server, `34359738368` für ein freigegebenes Postfach in Exchange Online (RemoteSharedMailbox). Die Abfrage, die der Lieferant in seine Lösung übernehmen kann:
-
-```text
-Basis:     DC=example,DC=com (Unterbaum)
-Filter:    (&(objectClass=user)(|(msExchRecipientTypeDetails=4)(msExchRecipientTypeDetails=34359738368)))
-Attribute: mail, proxyAddresses, manager
-```
-
-Der Wert in `manager` ist ein DN. Die E-Mail-Adresse der verantwortlichen Person ergibt eine zweite Abfrage auf diesen DN mit dem Attribut `mail`. Ein Lesekonto ohne weitere Rechte genügt, da `manager` und `mail` für authentifizierte Benutzer lesbar sind. Die Verbindung sollte über LDAPS (Port 636) laufen.
-
-Zum Prüfen der Zuordnung in PowerShell:
-
-```powershell
-$filter = '(|(msExchRecipientTypeDetails=4)(msExchRecipientTypeDetails=34359738368))'
-
-$verantwortlich = @{
-    Name       = 'Verantwortlich'
-    Expression = {
-        if ($_.manager) {
-            (Get-ADUser -Identity $_.manager -Properties mail).mail
-        }
-    }
-}
-
-Get-ADUser -LDAPFilter $filter -Properties mail, manager |
-    Select-Object mail, $verantwortlich |
-    Sort-Object mail
-```
-
-<details class="options-details">
-<summary>Optionen erklärt</summary>
-
-| Option | Wirkung |
-|---|---|
-| `-LDAPFilter` | LDAP-Filter auf die beiden Empfängertypen für freigegebene Postfächer |
-| `-Properties mail, manager` | Lädt die beiden Attribute, die `Get-ADUser` standardmässig nicht liefert |
-| `Expression = { … }` | Löst den DN in `manager` zur E-Mail-Adresse der verantwortlichen Person auf |
-
-</details>
-
-Für die Nachrichtenzuordnung sollte der Lieferant alle Adressen aus `proxyAddresses` berücksichtigen, nicht nur `mail`: Eine Nachricht kann mit einer sekundären Adresse des Postfachs versendet werden.
-
-## Auslesen durch den Lieferanten: Microsoft Graph
-
-Hat der Lieferant keinen LDAP-Zugang zum internen Netz, bietet sich Microsoft Graph an. Freigegebene Postfächer existieren in Entra ID als (deaktivierte) Benutzerobjekte, `manager` ist dort durch die Synchronisation vorhanden:
-
-```http
-GET https://graph.microsoft.com/v1.0/users/buchhaltung@example.com/manager?$select=displayName,mail
-```
-
-Die App-Registrierung des Lieferanten braucht dafür die Anwendungsberechtigung `User.Read.All`. Eine Liste aller freigegebenen Postfächer liefert Graph nicht direkt, da Entra ID den Postfachtyp nicht kennt. Der Lieferant fragt deshalb gezielt die Absenderadresse der blockierten Nachricht ab, was für den DLP-Anwendungsfall ohnehin genügt.
-
-## Einbindung in die DLP-Benachrichtigung
-
-Wie die Benachrichtigung technisch ausgelöst wird, hängt von der DLP-Lösung ab. Bei Microsoft Purview DLP ist zu beachten: Benachrichtigungen lassen sich zusätzlich an fest eingetragene Personen senden, jedoch nur an einzelne Empfänger, nicht an Gruppen oder Verteilerlisten. Eine dynamische Zuordnung «Postfach zu verantwortlicher Person» ist in der Regel nicht vorgesehen. Bei wenigen Postfächern ist eine Regel pro Postfach denkbar; bei vielen Postfächern braucht es einen nachgelagerten Prozess, der Vorfälle abholt, die Absenderadresse per LDAP oder Graph auflöst und die verantwortliche Person informiert.
-
-Für eine externe Lösung gilt dieselbe Logik: Absenderadresse der blockierten Nachricht ermitteln, Postfach über `mail` oder `proxyAddresses` finden, `manager` auflösen, benachrichtigen. Fehlt `manager`, sollte die Lösung an eine definierte Sammeladresse (Servicedesk oder Datenschutz) melden statt die Meldung zu verwerfen.
-
-## Pflege im Betrieb
-
-Damit die Zuordnung aktuell bleibt, genügen in der Praxis zwei Regeln:
-
-- Neue freigegebene Postfächer werden nur mit eingetragener verantwortlicher Person angelegt; der Antrag enthält das Feld.
-- Ein monatlicher Bericht listet Postfächer ohne `manager` und Postfächer, deren verantwortliche Person deaktiviert ist.
-
-```powershell
-$filter = '(|(msExchRecipientTypeDetails=4)(msExchRecipientTypeDetails=34359738368))'
-
-Get-ADUser -LDAPFilter $filter -Properties mail, manager |
-    Where-Object {
-        -not $_.manager -or
-        -not (Get-ADUser -Identity $_.manager).Enabled
-    } |
-    Select-Object mail, manager
-```
-
-Beim Austritt einer Person zeigt `directReports` an ihrem Objekt, welche Postfächer eine neue verantwortliche Person brauchen. Diese Prüfung lässt sich in den Austrittsprozess aufnehmen.
-
-## Quellen
-
-1.  [Manager attribute (Active Directory Schema)](https://learn.microsoft.com/en-us/windows/win32/adschema/a-manager): einwertiges DN-Attribut der Personen-Klassen, Rückverweis `directReports`.
-
-2.  [Managed-By attribute (Active Directory Schema)](https://learn.microsoft.com/en-us/windows/win32/adschema/a-managedby): Liste der Klassen, für die `managedBy` definiert ist; die Klasse User gehört nicht dazu.
-
-3.  [Microsoft Entra Connect Sync: Attributes synchronized to Microsoft Entra ID](https://learn.microsoft.com/en-us/entra/identity/hybrid/connect/reference-connect-sync-attributes-synchronized): synchronisierte Attribute inklusive `manager` sowie die Liste der Exchange-Hybrid-Writeback-Attribute.
-
-4.  [Get-EXOMailboxPermission](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-exomailboxpermission): Abfrage der Postfachberechtigungen in Exchange Online.
-
-5.  [Get-EXORecipientPermission](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-exorecipientpermission): Abfrage der Send-As-Berechtigungen in Exchange Online.
-
-6.  [Adding or removing mailbox permission in EAC doesn't address the msExchDelegateListLink attribute](https://support.microsoft.com/en-us/help/4502159): Microsoft-Support-Artikel zum Zusammenhang zwischen Vollzugriff und `msExchDelegateListLink` in Exchange 2016 und 2019.
-
-7.  [List manager (Microsoft Graph)](https://learn.microsoft.com/en-us/graph/api/user-list-manager): Graph-Endpunkt und benötigte Berechtigungen für das Auslesen des Managers.
-
-8.  [Send email notifications and show policy tips for DLP policies](https://learn.microsoft.com/en-us/purview/dlp-use-notifications-and-policy-tips): Empfänger von DLP-Benachrichtigungen in Microsoft Purview; nur einzelne Empfänger, keine Gruppen.
 
 ----
 
@@ -25504,6 +25504,146 @@ Under Art. 14 para. 2bis OR, only a qualified electronic signature with a qualif
 11.  [Swiss Civil Procedure Code (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 on the free assessment of evidence.
 
 12.  [Regulation (EU) No. 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): Art. 25 para. 2 on the equivalence of the qualified electronic signature to a handwritten signature.
+
+----
+
+# RustDesk 1.5.4: Unix IPC with Peer Verification, Telegram 2FA Without TLS Fallback, and an Installer Without Firewall Rules
+
+URL: https://rafaelpfister.ch/en/blog/rustdesk-1-5-4-unix-ipc-with-peer-verification-telegram-2fa-without-tls-fallback-and-an
+Datum: 2026-12-07
+
+# RustDesk 1.5.4: Unix IPC with Peer Verification, Telegram 2FA Without TLS Fallback, and an Installer Without Firewall Rules
+
+RustDesk released version 1.5.4 of its client on December 5, 2026, just under four weeks after 1.5.3. The release brings ten new features, two changes, and 54 bug fixes. Security-relevant changes include verification of peer credentials for Unix IPC on Linux and macOS, handling of the Telegram bot token during two-factor authentication, enforced keyboard permission on Android, and omission of the preset address book password from the sysinfo upload. The vendor does not list a CVE or security advisory for this (as of December 7, 2026). Also relevant for administrators are the new installer parameter `FIREWALLRULES` on Windows, DRM capture in all Linux packages, and the configurable heartbeat interval for the API server. The previous status is described in the article [RustDesk 1.5.3: Connection with Approval, Verified Relay Targets, and Hardened Windows IPC](/blog/rustdesk-1-5-3).
+
+## Versions at a Glance
+
+| Version | Date | Type | Key points |
+|---|---|---|---|
+| 1.5.4 | 12/05/2026 | Client release | Unix IPC authentication, Telegram token without logging or TLS fallback, Android keyboard permission, no address book password in sysinfo upload, `FIREWALLRULES` for the Windows installer, DRM capture in all Linux packages, heartbeat interval, rustls 0.23.46, 54 bug fixes |
+
+Only the nightly build is listed on the release page between 1.5.3 and 1.5.4. The open-source server (`rustdesk-server`) has not received a new release; the latest version remains 1.1.16 from July 20, 2026.
+
+## Security-Relevant Fixes
+
+### Unix IPC with Peer Credential Verification (PR #17235)
+
+On Linux and macOS, the main listener verifies the kernel's peer credentials before processing IPC messages. According to the PR, this affects configuration synchronization as well as password and credential changes, which previously were not checked against the sender's identity. The listener now accepts only root or its own UID and, for installed versions, only the expected executable as well. Root management commands verify the server's UID and executable before sending configuration or credentials, and service sync messages from non-root clients must match the UID and PID of the process holding the user's socket. The PR was merged on November 30, 2026.
+
+The PR identifies the following limitations:
+
+- If a still-running listener cannot resolve its own executable path after a package upgrade, it rejects the handover. According to the PR, the remedy is to restart the process holding the socket.
+- If installed and portable copies share a UID and socket, the result depends on which copy holds the socket. Manage an installed listener with the GUI from the same installation.
+- On Nix, the listener rejects peers whose executable points to a different `/nix/store` path. According to the author, an upgrade with mixed generations has not been tested.
+
+### Telegram Bot Token During Two-Factor Authentication (PR #17375)
+
+The Telegram Bot API expects the token in the URL path. According to the PR, RustDesk previously wrote the token to the log file during every 2FA login if `api.telegram.org` was unavailable. In the event of a TLS error, the client also retried the request while accepting invalid certificates, allowing a party on the network path to obtain the token and 2FA code. RustDesk now sends Telegram requests once through rustls with certificate verification (on desktop, against the operating system's root certificates), without fallback and without the URL in error messages. Debug output masks token fields.
+
+Networks with TLS interception whose CA is not trusted by the operating system can therefore no longer reach Telegram; the author describes this as intentional. If you use Telegram for 2FA behind such a proxy, the interception CA must be in the system certificate store or Telegram must be exempted from interception. The PR does not mention measures for log files from older versions.
+
+### Additional Fixes
+
+- **Android keyboard permission (PR #17061):** According to the PR, mouse, touch, and keyboard input from a remote peer was forwarded even when keyboard permission was disabled. All three handlers now check the permission first. As a behavioral change, a click from the remote peer no longer wakes the screen when input is not allowed; for view-only sessions, the user at the device must turn on the screen.
+- **Sysinfo upload (PR #17130):** The preset address book password is no longer sent to the API server with system information. The remaining system information continues to be transferred.
+- **Privacy Mode (PR #17090, #17333):** Fixes for initialization and recovery after a display crash.
+- **Root terminals on Linux (PR #17395):** Limited to the active root desktop.
+- **Clipboard (PR #17065, #17113):** Clipboard services start only after authorization, and a leak in clipboard responses has been fixed on Windows.
+- **rustls (PR #17371):** Updated to 0.23.46.
+
+## New Features for Operations and Deployment
+
+### Windows Installer Without Firewall Rules (PR #17107)
+
+The installer supports the `FIREWALLRULES` parameter. The PR lists the following commands:
+
+```powershell
+msiexec /i RustDesk.msi /qn FIREWALLRULES=N
+RustDesk.exe --silent-install FIREWALLRULES=N
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `/i RustDesk.msi` | installs the MSI package |
+| `/qn` | installation without a user interface |
+| `--silent-install` | silent installation with the EXE installer |
+| `FIREWALLRULES=N` | creates no firewall rules; `Y`, `y`, or `1` create them, while `N`, `n`, or `0` omit them |
+
+</details>
+
+Without the parameter, the installer uses the saved selection; otherwise, it creates the rules. Both installers save the selection in the registry, so MSI upgrades and EXE reinstalls adopt it. Uninstallation always removes the firewall rules and also deletes the saved selection; after a full uninstall, a new installation requires the parameter again. The option is available only on the command line. According to the PR, uninstalling an older package during an upgrade may briefly recreate the rules before the new package removes them.
+
+### DRM Capture in All Linux Packages (PR #17089)
+
+DRM/KMS capture is no longer in the separate `rustdesk-unattended-wayland` package, but included in all Linux packages (deb, rpm, SUSE-rpm, Arch). The deb package replaces `rustdesk-unattended-wayland`. The feature is disabled by default and enabled using the `allow-drm-capture` option: in the GUI (the “Use DRM screen capture” checkbox in the Wayland section of general settings), using `sudo rustdesk --option allow-drm-capture Y`, or through a policy or Custom Client.
+
+According to the PR:
+
+- Users switching from `rustdesk-unattended-wayland` will find DRM capture disabled and must enable it.
+- Changing the option restarts all `--server` processes, disconnects active sessions, and ends open terminal sessions.
+- Any local user who can open the GUI can enable the option system-wide. If this should not be possible, set the value through a policy or Custom Client.
+- If libdrmtap cannot be loaded, such as with an old glibc, the option and notice are hidden and capture continues through PipeWire.
+
+### Additional Enhancements
+
+- **Heartbeat interval (PR #17256):** The `api-idle-heartbeat-interval-seconds` option specifies how often an inactive device sends a heartbeat to the API server. The default is 15 seconds; values from 15 to 300 seconds are allowed. According to the PR, this is intended for devices with metered connections. A heartbeat is sent immediately when changing the API server.
+- **Custom Clients (PR #16968, #17092, #17318):** Custom text for the Quit button on incoming-only clients, hiding username and password login, and hiding actions and menus in the session toolbar.
+- **macOS (PR #17135):** Display of a remote camera.
+- **Additional:** Keyboard mode in display settings (PR #17236), Linux build for riscv64 in CI (PR #16374), resizable sidebars for the address book and reachable devices (PR #17153). The obsolete SELinux notice card has been removed (PR #17197).
+
+## Bug Fixes by Platform
+
+- **macOS:** Panic at startup, audio recording stopping when the ScreenCaptureKit stream is interrupted, ejecting the DMG during updates, file URLs in the clipboard.
+- **Windows:** Drive display when sorting, file sizes in file lists, Unicode in Auto-Type, navigation keys with the Extended flag, update checks in the registry, notice when the service is missing, 32-bit terminal helper (ConPTY), icon sizes.
+- **Linux:** Window layout after minimizing, horizontal scrolling through uinput, relative mouse movement, empty X11 cursors, transparent background starting with Flutter 3.27, no startup of `--server` while suspended, AppImage on aarch64.
+- **Wayland:** Unmapped streams, portals only with DMA-BUF (for example, niri), no selection notice when a restore token exists, discrete scrolling steps.
+- **Android:** Log toggle, Input Service synchronization, virtual mouse orientation, file manager above the navigation bar.
+- **Additional:** Language selection for Norwegian, libsodium initialization order, error propagation for TCP and WebSocket, delivery of the close reason during shutdown, file comparison using modification times in whole seconds.
+
+## Known Issues
+
+- **Rollback protection for signed updates (from 1.5.1):** Open. The 1.5.4 release notes do not mention any change.
+- **Portable version on Windows (from 1.5.1):** The 1.5.4 release notes do not mention any change.
+- **Trusted Devices V2 (from 1.5.1):** The known limitations (asynchronous revocation, expiration based on the host's system clock) are not addressed in the 1.5.4 release notes.
+- **Relay fallback with `--mask` (from 1.5.3):** The 1.5.4 release notes do not mention any change.
+- **Pipe name reserved in advance (from 1.5.3):** The 1.5.4 release notes do not mention any change.
+- **Policy responses (from 1.5.3):** Still unauthenticated. The 1.5.4 release notes do not mention any change.
+- **Unix IPC listener handover (new):** After a package upgrade, handover can fail if the old listener cannot resolve its executable path (PR #17235). On macOS, according to the review, the old listener logs a rejection even though the handover succeeds.
+- **Android gestures (new):** If permission is revoked during a swipe or drag gesture, the Input Service can, according to PR #17061, remain in the middle of the gesture.
+- **DRM capture (new):** According to PR #17089, aarch64 and Arch packages, the GDM greeter, and SELinux on Fedora/RHEL had not been verified at the time of merging.
+
+## Recommended Approach
+
+Update all clients to 1.5.4. On Linux and macOS, assume that the running RustDesk process needs to be restarted after the package upgrade if the GUI cannot connect to the listener (PR #17235). Before rollout, check whether you use Telegram 2FA behind a TLS-interception proxy, whether firewall rules should be suppressed on Windows with `FIREWALLRULES=N`, and whether Linux devices previously use `rustdesk-unattended-wayland`; DRM capture must be enabled there after the update. The open-source server does not need to be updated for this release. The release notes do not include support lifecycle information (as of December 7, 2026).
+
+## Sources
+
+1.  [GitHub: RustDesk Release 1.5.4](https://github.com/rustdesk/rustdesk/releases/tag/1.5.4): Release notes with date, new features, changes, and bug fixes.
+
+2.  [GitHub: RustDesk Releases](https://github.com/rustdesk/rustdesk/releases): Version list; only the nightly build appears between 1.5.3 and 1.5.4.
+
+3.  [GitHub: PR #17235, Unix IPC auth](https://github.com/rustdesk/rustdesk/pull/17235): Peer credential verification, compatibility, and limitations.
+
+4.  [GitHub: PR #17375, Telegram bot token](https://github.com/rustdesk/rustdesk/pull/17375): Token in logs, TLS fallback, and behavior behind TLS interception.
+
+5.  [GitHub: PR #17061, Android keyboard permission](https://github.com/rustdesk/rustdesk/pull/17061): Permission enforcement and behavioral change.
+
+6.  [GitHub: PR #17130, Sysinfo without address book password](https://github.com/rustdesk/rustdesk/pull/17130): Removal of the password from the upload.
+
+7.  [GitHub: PR #17107, Installer without firewall rules](https://github.com/rustdesk/rustdesk/pull/17107): Parameter `FIREWALLRULES`, commands, and behavior during upgrades and uninstallation.
+
+8.  [GitHub: PR #17089, DRM capture in all Linux packages](https://github.com/rustdesk/rustdesk/pull/17089): Option `allow-drm-capture`, package transition, and outstanding verification.
+
+9.  [GitHub: PR #17256, Heartbeat interval](https://github.com/rustdesk/rustdesk/pull/17256): Option `api-idle-heartbeat-interval-seconds`, default, and range.
+
+10.  [GitHub: RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories): No published advisories (as of December 7, 2026).
+
+11.  [GitHub: rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases): Latest server version 1.1.16 from July 20, 2026.
+
+12.  [RustDesk 1.5.3: Connection with Approval, Verified Relay Targets, and Hardened Windows IPC](/blog/rustdesk-1-5-3): Previous release status.
 
 ----
 
@@ -50507,6 +50647,146 @@ Seule la signature électronique qualifiée avec horodatage qualifié est assimi
 
 ----
 
+# RustDesk 1.5.4 : IPC Unix avec vérification des pairs, 2FA Telegram sans repli TLS et installateur sans règles de pare-feu
+
+URL: https://rafaelpfister.ch/fr/blog/rustdesk-1-5-4-ipc-unix-avec-verification-des-pairs-2fa-telegram-sans-repli-tls-et-installateur
+Datum: 2026-12-07
+
+# RustDesk 1.5.4 : IPC Unix avec vérification des pairs, 2FA Telegram sans repli TLS et installateur sans règles de pare-feu
+
+RustDesk a publié la version 1.5.4 du client le 5 décembre 2026, près de quatre semaines après la 1.5.3. Cette version apporte dix nouvelles fonctionnalités, deux modifications et 54 corrections de bogues. Les éléments pertinents pour la sécurité sont la vérification des identifiants des pairs pour l’IPC Unix sous Linux et macOS, la gestion du jeton du bot Telegram lors de l’authentification à deux facteurs, l’application de l’autorisation du clavier sous Android et l’absence du mot de passe prédéfini du carnet d’adresses lors de l’envoi des informations système. Le fabricant ne mentionne ni CVE ni Security Advisory à ce sujet (état au 7 décembre 2026). Pour les administrateurs, le nouveau paramètre d’installation `FIREWALLRULES` sous Windows, la capture DRM dans tous les paquets Linux et l’intervalle de heartbeat configurable vers le serveur API sont également pertinents. L’état précédent est décrit dans l’article [RustDesk 1.5.3 : connexion avec approbation, destinations de relais vérifiées et IPC Windows renforcé](/blog/rustdesk-1-5-3).
+
+## Aperçu des versions
+
+| Version | Date | Type | Points clés |
+|---|---|---|---|
+| 1.5.4 | 05.12.2026 | Version client | Authentification IPC Unix, jeton Telegram sans journal ni repli TLS, autorisation du clavier Android, aucun mot de passe du carnet d’adresses dans l’envoi Sysinfo, `FIREWALLRULES` pour l’installateur Windows, capture DRM dans tous les paquets Linux, intervalle de heartbeat, rustls 0.23.46, 54 corrections de bogues |
+
+Entre les versions 1.5.3 et 1.5.4, seule la build Nightly est listée sur la page des versions. Le serveur open source (`rustdesk-server`) n’a pas reçu de nouvelle version ; la dernière reste la 1.1.16 du 20 juillet 2026.
+
+## Correctifs pertinents pour la sécurité
+
+### IPC Unix avec vérification des identifiants des pairs (PR #17235)
+
+Sous Linux et macOS, l’écouteur principal vérifie les identifiants des pairs fournis par le noyau avant de traiter les messages IPC. Selon la PR, cela concerne notamment la synchronisation de configuration ainsi que les modifications de mots de passe et d’identifiants, qui n’étaient jusqu’alors pas vérifiées par rapport à l’identité de l’expéditeur. L’écouteur n’accepte désormais que root ou son propre UID et, pour les versions installées, uniquement l’exécutable attendu. Les commandes d’administration root vérifient l’UID et l’exécutable du serveur avant d’envoyer une configuration ou des identifiants, et les messages de synchronisation du service provenant de clients non root doivent correspondre à l’UID et au PID du processus qui détient le socket utilisateur. La PR a été fusionnée le 30 novembre 2026.
+
+La PR mentionne les limitations suivantes :
+
+- Si, après une mise à niveau de paquet, un écouteur encore en cours d’exécution ne peut pas résoudre son propre chemin d’exécutable, il refuse la reprise. Selon la PR, la solution consiste à redémarrer le processus qui détient le socket.
+- Si une copie installée et une copie portable partagent l’UID et le socket, le résultat dépend de celle qui détient le socket. Gérez un écouteur installé avec l’interface graphique de la même installation.
+- Sous Nix, l’écouteur refuse les pairs dont l’exécutable pointe vers un autre chemin `/nix/store`. Selon l’auteur, une mise à niveau avec des générations mixtes n’a pas été testée.
+
+### Jeton du bot Telegram lors de l’authentification à deux facteurs (PR #17375)
+
+L’API du bot Telegram attend le jeton dans le chemin de l’URL. Selon la PR, RustDesk écrivait jusqu’à présent le jeton dans le fichier journal à chaque connexion 2FA lorsque `api.telegram.org` n’était pas accessible. En cas d’erreur TLS, le client répétait en outre la requête en acceptant des certificats non valides, de sorte qu’une partie située sur le chemin réseau pouvait obtenir le jeton et le code 2FA. RustDesk envoie désormais les requêtes Telegram une seule fois via rustls avec vérification des certificats (sur le bureau, par rapport aux certificats racine du système d’exploitation), sans repli et sans URL dans les messages d’erreur. La sortie de débogage masque les champs de jeton.
+
+Les réseaux utilisant une interception TLS dont l’autorité de certification n’est pas approuvée par le système d’exploitation ne peuvent donc plus joindre Telegram ; l’auteur le décrit comme intentionnel. Si vous utilisez Telegram pour la 2FA derrière un tel proxy, l’autorité de certification d’interception doit figurer dans le magasin de certificats du système ou Telegram doit être exclu de l’interception. La PR ne mentionne aucune mesure pour les fichiers journaux d’anciennes versions.
+
+### Autres correctifs
+
+- **Autorisation du clavier Android (PR #17061) :** selon la PR, les entrées de souris, tactiles et de clavier d’un homologue étaient transmises même lorsque l’autorisation du clavier était désactivée. Les trois gestionnaires vérifient désormais l’autorisation au préalable. Comme changement de comportement, un clic de l’homologue ne réveille plus l’écran lorsque l’entrée n’est pas autorisée ; pour les sessions en affichage seul, l’utilisateur doit allumer l’écran sur l’appareil.
+- **Envoi Sysinfo (PR #17130) :** le mot de passe prédéfini du carnet d’adresses n’est plus envoyé au serveur API avec les informations système. Les autres informations système continuent d’être transmises.
+- **Mode confidentialité (PR #17090, #17333) :** corrections lors de l’initialisation et de la restauration après un plantage de l’affichage.
+- **Terminaux root sous Linux (PR #17395) :** limités au bureau root actif.
+- **Presse-papiers (PR #17065, #17113) :** les services de presse-papiers ne démarrent qu’après autorisation ; sous Windows, une fuite dans les réponses du presse-papiers est corrigée.
+- **rustls (PR #17371) :** mis à jour vers la version 0.23.46.
+
+## Nouvelles fonctionnalités pour l’exploitation et le déploiement
+
+### Installateur Windows sans règles de pare-feu (PR #17107)
+
+L’installateur reconnaît le paramètre `FIREWALLRULES`. La PR indique les appels suivants :
+
+```powershell
+msiexec /i RustDesk.msi /qn FIREWALLRULES=N
+RustDesk.exe --silent-install FIREWALLRULES=N
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `/i RustDesk.msi` | installe le paquet MSI |
+| `/qn` | installation sans interface utilisateur |
+| `--silent-install` | installation silencieuse avec l’installateur EXE |
+| `FIREWALLRULES=N` | ne crée aucune règle de pare-feu ; `Y`, `y` ou `1` les créent, `N`, `n` ou `0` les omettent |
+
+</details>
+
+Sans paramètre, l’installateur utilise le choix enregistré ; sinon, il crée les règles. Les deux installateurs enregistrent le choix dans le registre, afin que les mises à niveau MSI et les réinstallations EXE l’appliquent. Une désinstallation supprime toujours les règles de pare-feu et efface également le choix enregistré ; après une désinstallation complète, une nouvelle installation requiert à nouveau le paramètre. L’option n’existe qu’en ligne de commande. Selon la PR, la désinstallation de mise à niveau d’un paquet plus ancien peut recréer brièvement les règles avant que le nouveau paquet ne les supprime.
+
+### Capture DRM dans tous les paquets Linux (PR #17089)
+
+La capture DRM/KMS n’est plus fournie dans le paquet séparé `rustdesk-unattended-wayland`, mais dans tous les paquets Linux (deb, rpm, SUSE-rpm, Arch). Le paquet deb remplace `rustdesk-unattended-wayland`. La fonctionnalité est désactivée par défaut et s’active avec l’option `allow-drm-capture` : dans l’interface graphique (case à cocher « Use DRM screen capture » dans la section Wayland des paramètres généraux), via `sudo rustdesk --option allow-drm-capture Y` ou au moyen d’une stratégie ou d’un Custom Client.
+
+Selon la PR :
+
+- Les utilisateurs qui passent de `rustdesk-unattended-wayland` trouvent la capture DRM désactivée et doivent l’activer.
+- Toute modification de l’option redémarre tous les processus `--server`, interrompt les sessions en cours et ferme les sessions de terminal ouvertes.
+- Tout utilisateur local pouvant ouvrir l’interface graphique peut activer l’option pour l’ensemble du système. Si cela ne doit pas être possible, fixez la valeur au moyen d’une stratégie ou d’un Custom Client.
+- Si libdrmtap ne peut pas être chargée, par exemple avec une ancienne glibc, l’option et l’indication sont masquées et la capture continue via PipeWire.
+
+### Autres nouveautés
+
+- **Intervalle de heartbeat (PR #17256) :** l’option `api-idle-heartbeat-interval-seconds` définit la fréquence à laquelle un appareil inactif envoie un heartbeat au serveur API. La valeur par défaut est de 15 secondes ; les valeurs autorisées vont de 15 à 300 secondes. Selon la PR, cette fonctionnalité est destinée aux appareils disposant d’une connexion facturée au volume. Un heartbeat est envoyé immédiatement lors d’un changement de serveur API.
+- **Custom Clients (PR #16968, #17092, #17318) :** texte personnalisé pour le bouton Quit des clients Incoming-only, masquage de la connexion par nom d’utilisateur et mot de passe, masquage des actions et menus de la barre d’outils de session.
+- **macOS (PR #17135) :** affichage d’une caméra distante.
+- **Autres :** mode clavier dans les paramètres d’affichage (PR #17236), build Linux pour riscv64 dans la CI (PR #16374), barres latérales redimensionnables pour le carnet d’adresses et les appareils accessibles (PR #17153). La carte d’information SELinux obsolète a été supprimée (PR #17197).
+
+## Corrections de bogues par plateforme
+
+- **macOS :** panic au démarrage, enregistrement audio interrompu lors d’une interruption du flux ScreenCaptureKit, éjection du DMG lors de la mise à jour, URL de fichiers dans le presse-papiers.
+- **Windows :** affichage des lecteurs lors du tri, tailles de fichiers dans les listes de fichiers, Unicode dans Auto-Type, touches de navigation avec indicateur Extended, vérification des mises à jour dans le registre, indication en cas de service absent, assistant de terminal 32 bits (ConPTY), tailles d’icônes.
+- **Linux :** disposition des fenêtres après minimisation, défilement horizontal via uinput, mouvement relatif de la souris, curseurs X11 vides, arrière-plan transparent à partir de Flutter 3.27, pas de démarrage de `--server` en veille, AppImage sur aarch64.
+- **Wayland :** flux non associés, portails uniquement avec DMA-BUF (p. ex. niri), aucune indication de sélection en présence d’un jeton de restauration, pas de défilement discrets.
+- **Android :** commutateur de journalisation, synchronisation du service d’entrée, orientation de la souris virtuelle, gestionnaire de fichiers au-dessus de la barre de navigation.
+- **Autres :** sélection de langue pour le norvégien, ordre d’initialisation de libsodium, propagation des erreurs avec TCP et WebSocket, transmission de la raison de fermeture lors de l’arrêt, comparaison de fichiers avec heure de modification en secondes entières.
+
+## Problèmes connus
+
+- **Protection contre le rollback pour les mises à jour signées (depuis 1.5.1) :** toujours ouvert. Les notes de version de 1.5.4 ne mentionnent aucun changement à ce sujet.
+- **Variante portable sous Windows (depuis 1.5.1) :** les notes de version de 1.5.4 ne mentionnent aucun changement à ce sujet.
+- **Trusted Devices V2 (depuis 1.5.1) :** les limites connues (révocation asynchrone, expiration selon l’horloge système de l’hôte) ne sont pas traitées dans les notes de version de 1.5.4.
+- **Repli de relais avec `--mask` (depuis 1.5.3) :** les notes de version de 1.5.4 ne mentionnent aucun changement à ce sujet.
+- **Nom de pipe déjà occupé (depuis 1.5.3) :** les notes de version de 1.5.4 ne mentionnent aucun changement à ce sujet.
+- **Réponses de stratégie (depuis 1.5.3) :** toujours non authentifiées. Les notes de version de 1.5.4 ne mentionnent aucun changement à ce sujet.
+- **Reprise de l’écouteur IPC Unix (nouveau) :** après une mise à niveau de paquet, la reprise peut échouer si l’ancien écouteur ne résout pas son chemin d’exécutable (PR #17235). Sous macOS, selon la revue, l’ancien écouteur consigne un refus bien que la reprise réussisse.
+- **Gestes Android (nouveau) :** si l’autorisation est retirée pendant un geste de balayage ou de glissement, le service d’entrée peut, selon la PR #17061, rester bloqué au milieu du geste.
+- **Capture DRM (nouveau) :** selon la PR #17089, les paquets aarch64 et Arch, l’écran de connexion GDM et SELinux sous Fedora/RHEL n’avaient pas été vérifiés lors de la fusion.
+
+## Procédure recommandée
+
+Mettez à jour tous les clients vers la version 1.5.4. Sous Linux et macOS, après la mise à niveau du paquet, partez du principe que le processus RustDesk en cours doit être redémarré si l’interface graphique n’établit pas de connexion avec l’écouteur (PR #17235). Avant le déploiement, vérifiez si vous utilisez la 2FA Telegram derrière un proxy d’interception TLS, si les règles de pare-feu doivent être supprimées sous Windows via `FIREWALLRULES=N` et si les appareils Linux utilisent jusqu’ici `rustdesk-unattended-wayland` ; la capture DRM doit alors être activée après la mise à jour. Le serveur open source ne doit pas être mis à jour pour cette version. Les notes de version ne donnent aucune information sur les périodes de support (état au 7 décembre 2026).
+
+## Sources
+
+1.  [GitHub : RustDesk Release 1.5.4](https://github.com/rustdesk/rustdesk/releases/tag/1.5.4) : notes de version avec la date, les nouvelles fonctionnalités, les modifications et les corrections de bogues.
+
+2.  [GitHub : RustDesk Releases](https://github.com/rustdesk/rustdesk/releases) : liste des versions, entre 1.5.3 et 1.5.4, uniquement une build Nightly.
+
+3.  [GitHub : PR #17235, authentification IPC Unix](https://github.com/rustdesk/rustdesk/pull/17235) : vérification des identifiants des pairs, compatibilité et limitations.
+
+4.  [GitHub : PR #17375, jeton du bot Telegram](https://github.com/rustdesk/rustdesk/pull/17375) : jeton dans les journaux, repli TLS et comportement derrière une interception TLS.
+
+5.  [GitHub : PR #17061, autorisation du clavier Android](https://github.com/rustdesk/rustdesk/pull/17061) : application de l’autorisation et changement de comportement.
+
+6.  [GitHub : PR #17130, Sysinfo sans mot de passe du carnet d’adresses](https://github.com/rustdesk/rustdesk/pull/17130) : suppression du mot de passe de l’envoi.
+
+7.  [GitHub : PR #17107, installateur sans règles de pare-feu](https://github.com/rustdesk/rustdesk/pull/17107) : paramètre `FIREWALLRULES`, appels et comportement lors de la mise à niveau et de la désinstallation.
+
+8.  [GitHub : PR #17089, capture DRM dans tous les paquets Linux](https://github.com/rustdesk/rustdesk/pull/17089) : option `allow-drm-capture`, changement de paquet et vérifications ouvertes.
+
+9.  [GitHub : PR #17256, intervalle de heartbeat](https://github.com/rustdesk/rustdesk/pull/17256) : option `api-idle-heartbeat-interval-seconds`, valeur par défaut et plage.
+
+10.  [GitHub : RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories) : aucun advisory publié (état au 7 décembre 2026).
+
+11.  [GitHub : rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases) : dernière version du serveur 1.1.16 du 20 juillet 2026.
+
+12.  [RustDesk 1.5.3 : connexion avec approbation, destinations de relais vérifiées et IPC Windows renforcé](/blog/rustdesk-1-5-3) : état de la version précédente.
+
+----
+
 # OneDrive, SharePoint et Teams lors d’un retour, d’un changement de nom et d’une modification de l’UPN : guide pour les administrateurs
 
 URL: https://rafaelpfister.ch/fr/blog/onedrive-sharepoint-et-teams-lors-d-un-retour-d-un-changement-de-nom-et-d-une-modification-de-l
@@ -75503,6 +75783,146 @@ Ai sensi dell'art. 14 cpv. 2bis CO, soltanto la firma elettronica qualificata co
 11.  [Codice di procedura civile (CPC)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 sulla libera valutazione delle prove.
 
 12.  [Regolamento (UE) n. 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25 cpv. 2 sull'equiparazione della firma elettronica qualificata alla firma autografa.
+
+----
+
+# RustDesk 1.5.4: IPC Unix con verifica dei peer, 2FA Telegram senza fallback TLS e installer senza regole firewall
+
+URL: https://rafaelpfister.ch/it/blog/rustdesk-1-5-4-ipc-unix-con-verifica-dei-peer-2fa-telegram-senza-fallback-tls-e-installer-senza
+Datum: 2026-12-07
+
+# RustDesk 1.5.4: IPC Unix con verifica dei peer, 2FA Telegram senza fallback TLS e installer senza regole firewall
+
+RustDesk ha pubblicato il 5 dicembre 2026 la versione 1.5.4 del client, quasi quattro settimane dopo la 1.5.3. La release introduce dieci nuove funzionalità, due modifiche e 54 correzioni di errori. Sono rilevanti per la sicurezza la verifica delle credenziali peer per l'IPC Unix su Linux e macOS, la gestione del token del bot Telegram durante l'autenticazione a due fattori, l'applicazione dell'autorizzazione della tastiera su Android e l'omissione della password predefinita della rubrica nel caricamento delle informazioni di sistema. Il produttore non cita una CVE né un Security Advisory al riguardo (situazione al 7 dicembre 2026). Per gli amministratori sono inoltre rilevanti il nuovo parametro dell'installer `FIREWALLRULES` su Windows, la cattura DRM in tutti i pacchetti Linux e l'intervallo Heartbeat configurabile per il server API. Lo stato precedente è descritto nell'articolo [RustDesk 1.5.3: connessione con consenso, destinazioni relay verificate e IPC Windows rafforzato](/blog/rustdesk-1-5-3).
+
+## Panoramica delle versioni
+
+| Versione | Data | Tipo | Punti principali |
+|---|---|---|---|
+| 1.5.4 | 05.12.2026 | Release del client | Autenticazione IPC Unix, token Telegram senza log e fallback TLS, autorizzazione della tastiera Android, nessuna password della rubrica nel caricamento Sysinfo, `FIREWALLRULES` per l'installer Windows, cattura DRM in tutti i pacchetti Linux, intervallo Heartbeat, rustls 0.23.46, 54 correzioni di errori |
+
+Tra la 1.5.3 e la 1.5.4, nella pagina delle release è indicata solo la build Nightly. Il server open source (`rustdesk-server`) non ha ricevuto una nuova release; l'ultima versione rimane la 1.1.16 del 20 luglio 2026.
+
+## Correzioni rilevanti per la sicurezza
+
+### IPC Unix con verifica delle credenziali peer (PR #17235)
+
+Su Linux e macOS, il listener principale verifica le credenziali peer del kernel prima di elaborare i messaggi IPC. Secondo la PR, ciò riguarda tra l'altro la sincronizzazione della configurazione nonché le modifiche a password e credenziali, che finora non venivano verificate rispetto all'identità del mittente. Il listener ora accetta soltanto root o il proprio UID e, nelle versioni installate, inoltre soltanto l'eseguibile previsto. I comandi di amministrazione root verificano UID ed eseguibile del server prima di inviare configurazione o credenziali; i messaggi di sincronizzazione del servizio provenienti da client non root devono corrispondere a UID e PID del processo che detiene il socket dell'utente. La PR è stata integrata il 30 novembre 2026.
+
+La PR indica le seguenti limitazioni:
+
+- Se un listener ancora in esecuzione non riesce a risolvere il proprio percorso eseguibile dopo un aggiornamento del pacchetto, rifiuta il subentro. Rimedio secondo la PR: riavviare il processo che detiene il socket.
+- Se una copia installata e una portabile condividono UID e socket, il risultato dipende da quale copia detiene il socket. Gestite un listener installato con la GUI della stessa installazione.
+- Su Nix il listener rifiuta peer il cui eseguibile punta a un diverso percorso `/nix/store`. Secondo l'autore, un aggiornamento con generazioni miste non è stato testato.
+
+### Token del bot Telegram nell'autenticazione a due fattori (PR #17375)
+
+L'API del bot Telegram prevede il token nel percorso dell'URL. Secondo la PR, RustDesk in precedenza scriveva il token nel file di log a ogni accesso 2FA se `api.telegram.org` non era raggiungibile. In caso di errore TLS, il client ripeteva inoltre la richiesta accettando certificati non validi, cosicché una parte nel percorso di rete poteva ottenere token e codice 2FA. Ora RustDesk invia le richieste Telegram una sola volta tramite rustls con verifica dei certificati (sul desktop rispetto ai certificati root del sistema operativo), senza fallback e senza URL nei messaggi di errore. L'output di debug maschera i campi del token.
+
+Le reti con TLS interception la cui CA non è considerata attendibile dal sistema operativo non possono più raggiungere Telegram; l'autore lo definisce intenzionale. Se utilizzate Telegram per la 2FA dietro un proxy di questo tipo, la CA di interception deve essere presente nell'archivio certificati del sistema oppure Telegram deve essere escluso dall'interception. La PR non indica misure per i file di log delle versioni precedenti.
+
+### Ulteriori correzioni
+
+- **Autorizzazione della tastiera Android (PR #17061):** secondo la PR, gli input di mouse, touch e tastiera da una controparte venivano inoltrati anche quando l'autorizzazione della tastiera era disattivata. Ora tutti e tre gli handler verificano prima l'autorizzazione. Come modifica del comportamento, un clic della controparte non riattiva più lo schermo se l'input non è consentito; nelle sessioni di sola visualizzazione l'utente deve accendere lo schermo sul dispositivo.
+- **Caricamento Sysinfo (PR #17130):** la password predefinita della rubrica non viene più inviata al server API insieme alle informazioni di sistema. Le restanti informazioni di sistema continuano a essere trasmesse.
+- **Privacy Mode (PR #17090, #17333):** correzioni nell'inizializzazione e nel ripristino dopo un arresto anomalo del display.
+- **Terminali root su Linux (PR #17395):** limitati al desktop root attivo.
+- **Appunti (PR #17065, #17113):** i servizi degli appunti vengono avviati solo dopo l'autorizzazione; su Windows è stata corretta una perdita nelle risposte degli appunti.
+- **rustls (PR #17371):** aggiornato alla versione 0.23.46.
+
+## Nuove funzionalità per esercizio e deployment
+
+### Installer Windows senza regole firewall (PR #17107)
+
+L'installer supporta il parametro `FIREWALLRULES`. La PR indica i seguenti comandi:
+
+```powershell
+msiexec /i RustDesk.msi /qn FIREWALLRULES=N
+RustDesk.exe --silent-install FIREWALLRULES=N
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `/i RustDesk.msi` | installa il pacchetto MSI |
+| `/qn` | installazione senza interfaccia utente |
+| `--silent-install` | installazione silenziosa con l'installer EXE |
+| `FIREWALLRULES=N` | non crea regole firewall; `Y`, `y` o `1` le creano, `N`, `n` o `0` le omettono |
+
+</details>
+
+Senza parametro, l'installer utilizza la selezione salvata; altrimenti crea le regole. Entrambi gli installer salvano la selezione nel Registro, in modo che gli aggiornamenti MSI e le reinstallazioni EXE la ereditino. Una disinstallazione rimuove sempre le regole firewall e cancella anche la selezione salvata; dopo una disinstallazione completa, una nuova installazione richiede nuovamente il parametro. L'opzione è disponibile solo dalla riga di comando. Secondo la PR, la disinstallazione durante l'aggiornamento di un pacchetto precedente può ricreare temporaneamente le regole prima che il nuovo pacchetto le rimuova.
+
+### Cattura DRM in tutti i pacchetti Linux (PR #17089)
+
+La cattura DRM/KMS non è più nel pacchetto separato `rustdesk-unattended-wayland`, ma è inclusa in tutti i pacchetti Linux (deb, rpm, SUSE-rpm, Arch). Il pacchetto deb sostituisce `rustdesk-unattended-wayland`. La funzione è disattivata per impostazione predefinita e viene attivata tramite l'opzione `allow-drm-capture`: nella GUI (casella di controllo “Use DRM screen capture" nella sezione Wayland delle impostazioni generali), con `sudo rustdesk --option allow-drm-capture Y` oppure tramite una policy o un Custom Client.
+
+Secondo la PR:
+
+- Chi passa da `rustdesk-unattended-wayland` trova la cattura DRM disattivata e deve attivarla.
+- Una modifica dell'opzione riavvia tutti i processi `--server`, interrompe le sessioni in corso e chiude le sessioni terminali aperte.
+- Ogni utente locale che può aprire la GUI può attivare l'opzione per l'intero sistema. Se ciò non deve essere possibile, impostate il valore tramite una policy o un Custom Client.
+- Se libdrmtap non può essere caricata, ad esempio con una versione vecchia di glibc, opzione e avviso vengono nascosti e la cattura continua tramite PipeWire.
+
+### Ulteriori novità
+
+- **Intervallo Heartbeat (PR #17256):** l'opzione `api-idle-heartbeat-interval-seconds` stabilisce quanto spesso un dispositivo inattivo invia un heartbeat al server API. Il valore predefinito è 15 secondi; sono consentiti da 15 a 300 secondi. Secondo la PR, è pensato per dispositivi con connessione a consumo. Quando si cambia server API, viene inviato immediatamente un heartbeat.
+- **Custom Clients (PR #16968, #17092, #17318):** testo personalizzato per il pulsante Quit nei client solo in entrata, nascondere il login con nome utente e password, nascondere azioni e menu della barra degli strumenti della sessione.
+- **macOS (PR #17135):** visualizzazione di una fotocamera remota.
+- **Ulteriori:** modalità tastiera nelle impostazioni del display (PR #17236), build Linux per riscv64 nella CI (PR #16374), barre laterali ridimensionabili per rubrica e dispositivi raggiungibili (PR #17153). La scheda informativa SELinux obsoleta è stata rimossa (PR #17197).
+
+## Correzioni di errori per piattaforma
+
+- **macOS:** panic all'avvio, registrazione audio interrotta in caso di interruzione dello stream ScreenCaptureKit, espulsione del DMG durante l'aggiornamento, URL di file negli appunti.
+- **Windows:** visualizzazione delle unità durante l'ordinamento, dimensioni dei file negli elenchi, Unicode in Auto-Type, tasti di navigazione con flag Extended, controllo degli aggiornamenti nel Registro, avviso in assenza del servizio, helper terminale a 32 bit (ConPTY), dimensioni delle icone.
+- **Linux:** layout della finestra dopo la minimizzazione, scorrimento orizzontale tramite uinput, movimento relativo del mouse, cursori X11 vuoti, sfondo trasparente da Flutter 3.27, mancato avvio di `--server` in sospensione, AppImage su aarch64.
+- **Wayland:** stream non assegnati, portali solo con DMA-BUF (ad es. niri), nessun avviso di selezione con token di ripristino esistente, passi di scorrimento discreti.
+- **Android:** interruttore dei log, sincronizzazione del servizio di input, orientamento del mouse virtuale, gestore file sopra la barra di navigazione.
+- **Ulteriori:** selezione della lingua per il norvegese, ordine di inizializzazione di libsodium, propagazione degli errori con TCP e WebSocket, consegna del motivo di chiusura durante l'arresto, confronto dei file con ora di modifica in secondi interi.
+
+## Problemi noti
+
+- **Protezione dal rollback negli aggiornamenti firmati (dalla 1.5.1):** ancora aperta. Le note di rilascio della 1.5.4 non indicano modifiche al riguardo.
+- **Variante portabile su Windows (dalla 1.5.1):** le note di rilascio della 1.5.4 non indicano modifiche al riguardo.
+- **Trusted Devices V2 (dalla 1.5.1):** i limiti noti (revoca asincrona, scadenza secondo l'orologio di sistema dell'host) non sono trattati nelle note di rilascio della 1.5.4.
+- **Fallback relay con `--mask` (dalla 1.5.3):** le note di rilascio della 1.5.4 non indicano modifiche al riguardo.
+- **Nome della pipe già occupato (dalla 1.5.3):** le note di rilascio della 1.5.4 non indicano modifiche al riguardo.
+- **Risposte delle policy (dalla 1.5.3):** ancora non autenticate. Le note di rilascio della 1.5.4 non indicano modifiche al riguardo.
+- **Subentro del listener IPC Unix (nuovo):** dopo un aggiornamento del pacchetto, il subentro può fallire se il vecchio listener non risolve il proprio percorso eseguibile (PR #17235). Su macOS, secondo la review, il vecchio listener registra un rifiuto nonostante il subentro riesca.
+- **Gesti Android (nuovo):** se l'autorizzazione viene revocata durante un gesto di scorrimento o trascinamento, secondo la PR #17061 il servizio di input può rimanere a metà del gesto.
+- **Cattura DRM (nuovo):** secondo la PR #17089, al momento dell'integrazione non erano stati verificati i pacchetti aarch64 e Arch, il greeter GDM e SELinux su Fedora/RHEL.
+
+## Procedura consigliata
+
+Aggiornate tutti i client alla versione 1.5.4. Su Linux e macOS, dopo l'aggiornamento del pacchetto, presumete che il processo RustDesk in esecuzione debba essere riavviato se la GUI non stabilisce una connessione al listener (PR #17235). Prima del rollout, verificate se utilizzate la 2FA Telegram dietro un proxy di TLS interception, se su Windows le regole firewall debbano essere soppresse tramite `FIREWALLRULES=N` e se i dispositivi Linux usano finora `rustdesk-unattended-wayland`; in tal caso, dopo l'aggiornamento occorre attivare la cattura DRM. Per questa release non è necessario aggiornare il server open source. Le note di rilascio non contengono indicazioni sui periodi di supporto (situazione al 7 dicembre 2026).
+
+## Fonti
+
+1.  [GitHub: RustDesk Release 1.5.4](https://github.com/rustdesk/rustdesk/releases/tag/1.5.4): note di rilascio con data, nuove funzioni, modifiche e correzioni di errori.
+
+2.  [GitHub: RustDesk Releases](https://github.com/rustdesk/rustdesk/releases): elenco delle versioni, tra la 1.5.3 e la 1.5.4 solo build Nightly.
+
+3.  [GitHub: PR #17235, autenticazione IPC Unix](https://github.com/rustdesk/rustdesk/pull/17235): verifica delle credenziali peer, compatibilità e limitazioni.
+
+4.  [GitHub: PR #17375, token del bot Telegram](https://github.com/rustdesk/rustdesk/pull/17375): token nei log, fallback TLS e comportamento dietro TLS interception.
+
+5.  [GitHub: PR #17061, autorizzazione della tastiera Android](https://github.com/rustdesk/rustdesk/pull/17061): applicazione dell'autorizzazione e modifica del comportamento.
+
+6.  [GitHub: PR #17130, Sysinfo senza password della rubrica](https://github.com/rustdesk/rustdesk/pull/17130): rimozione della password dal caricamento.
+
+7.  [GitHub: PR #17107, installer senza regole firewall](https://github.com/rustdesk/rustdesk/pull/17107): parametro `FIREWALLRULES`, comandi e comportamento durante aggiornamento e disinstallazione.
+
+8.  [GitHub: PR #17089, cattura DRM in tutti i pacchetti Linux](https://github.com/rustdesk/rustdesk/pull/17089): opzione `allow-drm-capture`, cambio di pacchetto e verifiche aperte.
+
+9.  [GitHub: PR #17256, intervallo Heartbeat](https://github.com/rustdesk/rustdesk/pull/17256): opzione `api-idle-heartbeat-interval-seconds`, valore predefinito e intervallo.
+
+10.  [GitHub: RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories): nessun advisory pubblicato (situazione al 7 dicembre 2026).
+
+11.  [GitHub: rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases): ultima versione del server 1.1.16 del 20 luglio 2026.
+
+12.  [RustDesk 1.5.3: connessione con consenso, destinazioni relay verificate e IPC Windows rafforzato](/blog/rustdesk-1-5-3): stato della release precedente.
 
 ----
 
@@ -100505,6 +100925,146 @@ Según el art. 14, apdo. 2bis, OR, solo la firma electrónica cualificada con se
 
 ----
 
+# RustDesk 1.5.4: IPC Unix con verificación de pares, 2FA de Telegram sin fallback TLS e instalador sin reglas de firewall
+
+URL: https://rafaelpfister.ch/es/blog/rustdesk-1-5-4-ipc-unix-con-verificacion-de-pares-2fa-de-telegram-sin-fallback-tls-e-instalador
+Datum: 2026-12-07
+
+# RustDesk 1.5.4: IPC Unix con verificación de pares, 2FA de Telegram sin fallback TLS e instalador sin reglas de firewall
+
+RustDesk publicó el 5 de diciembre de 2026 la versión 1.5.4 del cliente, casi cuatro semanas después de la 1.5.3. La versión incorpora diez funciones nuevas, dos cambios y 54 correcciones de errores. Son relevantes para la seguridad la verificación de las credenciales de pares en IPC Unix en Linux y macOS, el tratamiento del token del bot de Telegram durante el inicio de sesión con dos factores, la aplicación del permiso de teclado en Android y la omisión de la contraseña predefinida de la libreta de direcciones en la carga de información del sistema. El fabricante no menciona ninguna CVE ni aviso de seguridad al respecto (a 7 de diciembre de 2026). Para los administradores también son relevantes el nuevo parámetro del instalador `FIREWALLRULES` en Windows, la captura DRM en todos los paquetes de Linux y el intervalo de heartbeat configurable hacia el servidor API. El estado anterior se describe en el artículo [RustDesk 1.5.3: conexión con aprobación, destinos de relay verificados e IPC de Windows reforzado](/blog/rustdesk-1-5-3).
+
+## Versiones de un vistazo
+
+| Versión | Fecha | Tipo | Puntos principales |
+|---|---|---|---|
+| 1.5.4 | 05.12.2026 | Lanzamiento de cliente | Autenticación IPC Unix, token de Telegram sin registro ni fallback TLS, permiso de teclado de Android, sin contraseña de libreta de direcciones en la carga de Sysinfo, `FIREWALLRULES` para el instalador de Windows, captura DRM en todos los paquetes de Linux, intervalo de heartbeat, rustls 0.23.46, 54 correcciones de errores |
+
+Entre la 1.5.3 y la 1.5.4, en la página de lanzamientos solo figura la compilación Nightly. El servidor de código abierto (`rustdesk-server`) no ha recibido un nuevo lanzamiento; la última versión sigue siendo la 1.1.16 del 20 de julio de 2026.
+
+## Correcciones relevantes para la seguridad
+
+### IPC Unix con verificación de credenciales de pares (PR #17235)
+
+En Linux y macOS, el listener principal verifica las credenciales de pares del kernel antes de procesar mensajes IPC. Según el PR, esto afecta entre otros a la sincronización de configuración y a los cambios de contraseñas y credenciales, que hasta ahora no se verificaban frente a la identidad del remitente. El listener ahora solo acepta root o su propia UID y, en las versiones instaladas, además solo el ejecutable esperado. Los comandos de administración de root comprueban la UID y el ejecutable del servidor antes de enviar configuración o credenciales, y los mensajes de sincronización del servicio de clientes no root deben coincidir con la UID y el PID del proceso que mantiene el socket del usuario. El PR se fusionó el 30 de noviembre de 2026.
+
+El PR indica las siguientes limitaciones:
+
+- Si un listener aún en ejecución no puede resolver su propia ruta de ejecutable tras una actualización de paquete, rechaza la transferencia. Solución según el PR: reiniciar el proceso que mantiene el socket.
+- Si una copia instalada y otra portátil comparten UID y socket, el resultado depende de qué copia mantiene el socket. Administre un listener instalado con la GUI de la misma instalación.
+- En Nix, el listener rechaza pares cuyo ejecutable apunta a otra ruta de `/nix/store`. Según el autor, no se ha probado una actualización con generaciones mezcladas.
+
+### Token del bot de Telegram durante el inicio de sesión con dos factores (PR #17375)
+
+La API del bot de Telegram espera el token en la ruta de la URL. Según el PR, RustDesk escribía hasta ahora el token en el archivo de registro en cada inicio de sesión 2FA si `api.telegram.org` no era accesible. Además, ante un error TLS, el cliente repetía la solicitud aceptando certificados no válidos, de modo que una parte en la ruta de red podía obtener el token y el código 2FA. Ahora RustDesk envía las solicitudes de Telegram una vez mediante rustls con verificación de certificados (en el escritorio, frente a los certificados raíz del sistema operativo), sin fallback y sin URL en los mensajes de error. La salida de depuración enmascara los campos de token.
+
+Las redes con interceptación TLS cuya CA no sea de confianza para el sistema operativo ya no pueden acceder a Telegram; el autor lo describe como intencionado. Si utiliza Telegram para 2FA detrás de un proxy de este tipo, la CA de interceptación debe estar en el almacén de certificados del sistema o Telegram debe quedar excluido de la interceptación. El PR no menciona medidas para archivos de registro de versiones anteriores.
+
+### Otras correcciones
+
+- **Permiso de teclado de Android (PR #17061):** según el PR, las entradas de ratón, táctiles y de teclado de una contraparte se seguían transmitiendo incluso cuando el permiso de teclado estaba desactivado. Ahora los tres manejadores verifican antes el permiso. Como cambio de comportamiento, un clic de la contraparte ya no despierta la pantalla si no se permite la entrada; en sesiones de solo visualización, el usuario debe encender la pantalla en el dispositivo.
+- **Carga de Sysinfo (PR #17130):** la contraseña predefinida de la libreta de direcciones ya no se envía al servidor API junto con la información del sistema. El resto de la información del sistema se sigue transfiriendo.
+- **Modo de privacidad (PR #17090, #17333):** correcciones en la inicialización y en la restauración tras un bloqueo de la pantalla.
+- **Terminales root en Linux (PR #17395):** limitados al escritorio root activo.
+- **Portapapeles (PR #17065, #17113):** los servicios del portapapeles solo se inician tras la autorización; en Windows se ha corregido una fuga en las respuestas del portapapeles.
+- **rustls (PR #17371):** actualizado a 0.23.46.
+
+## Nuevas funciones para operaciones y despliegue
+
+### Instalador de Windows sin reglas de firewall (PR #17107)
+
+El instalador reconoce el parámetro `FIREWALLRULES`. El PR menciona las siguientes llamadas:
+
+```powershell
+msiexec /i RustDesk.msi /qn FIREWALLRULES=N
+RustDesk.exe --silent-install FIREWALLRULES=N
+```
+
+<details class="options-details">
+<summary>Opciones explicadas</summary>
+
+| Opción | Efecto |
+|---|---|
+| `/i RustDesk.msi` | instala el paquete MSI |
+| `/qn` | instalación sin interfaz de usuario |
+| `--silent-install` | instalación silenciosa con el instalador EXE |
+| `FIREWALLRULES=N` | no crea reglas de firewall; `Y`, `y` o `1` las crean, `N`, `n` o `0` las omiten |
+
+</details>
+
+Sin parámetros, el instalador utiliza la selección guardada; de lo contrario, crea las reglas. Ambos instaladores guardan la selección en el registro, por lo que las actualizaciones MSI y las reinstalaciones EXE la adoptan. Una desinstalación elimina siempre las reglas de firewall y también borra la selección guardada; tras una desinstalación completa, una nueva instalación necesita de nuevo el parámetro. La opción solo existe en la línea de comandos. Según el PR, la desinstalación de actualización de un paquete anterior puede volver a crear brevemente las reglas antes de que el nuevo paquete las elimine.
+
+### Captura DRM en todos los paquetes de Linux (PR #17089)
+
+La captura DRM/KMS ya no está en el paquete independiente `rustdesk-unattended-wayland`, sino incluida en todos los paquetes de Linux (deb, rpm, SUSE-rpm, Arch). El paquete deb sustituye a `rustdesk-unattended-wayland`. La función está desactivada de forma predeterminada y se activa mediante la opción `allow-drm-capture`: en la GUI (casilla «Use DRM screen capture» en el área Wayland de la configuración general), mediante `sudo rustdesk --option allow-drm-capture Y` o mediante una política o un Custom Client.
+
+Según el PR:
+
+- Quien cambie desde `rustdesk-unattended-wayland` encontrará la captura DRM desactivada y deberá activarla.
+- Un cambio de la opción reinicia todos los procesos `--server`, desconecta las sesiones en curso y finaliza las sesiones de terminal abiertas.
+- Cualquier usuario local que pueda abrir la GUI puede activar la opción para todo el sistema. Si esto no debe ser posible, establezca el valor mediante una política o un Custom Client.
+- Si no se puede cargar libdrmtap (por ejemplo, con una glibc antigua), la opción y el aviso quedan ocultos y la captura continúa mediante PipeWire.
+
+### Otras novedades
+
+- **Intervalo de heartbeat (PR #17256):** la opción `api-idle-heartbeat-interval-seconds` establece con qué frecuencia un dispositivo inactivo envía un heartbeat al servidor API. El valor predeterminado es de 15 segundos y se permiten entre 15 y 300 segundos. Según el PR, está pensado para dispositivos con conexión basada en volumen. Al cambiar de servidor API se envía inmediatamente un heartbeat.
+- **Custom Clients (PR #16968, #17092, #17318):** texto propio para el botón Quit en clientes solo entrantes, ocultación del inicio de sesión con nombre de usuario y contraseña, ocultación de acciones y menús de la barra de herramientas de sesión.
+- **macOS (PR #17135):** visualización de una cámara remota.
+- **Otros:** modo de teclado en la configuración de visualización (PR #17236), compilación Linux para riscv64 en la CI (PR #16374), barras laterales redimensionables para la libreta de direcciones y los dispositivos accesibles (PR #17153). Se ha eliminado la tarjeta de aviso obsoleta de SELinux (PR #17197).
+
+## Correcciones de errores por plataforma
+
+- **macOS:** panic al iniciar, grabación de audio interrumpida al interrumpirse el flujo de ScreenCaptureKit, expulsión del DMG durante la actualización, URL de archivos en el portapapeles.
+- **Windows:** visualización de unidades al ordenar, tamaños de archivos en listas de archivos, Unicode en Auto-Type, teclas de navegación con indicador Extended, comprobación de actualizaciones en el registro, aviso cuando falta el servicio, helper de terminal de 32 bits (ConPTY), tamaños de iconos.
+- **Linux:** diseño de ventana tras minimizar, desplazamiento horizontal mediante uinput, movimiento relativo del ratón, cursores X11 vacíos, fondo transparente desde Flutter 3.27, no iniciar `--server` en suspensión, AppImage en aarch64.
+- **Wayland:** flujos no asignados, portales solo con DMA-BUF (p. ej., niri), sin aviso de selección cuando existe un token de restauración, pasos de desplazamiento discretos.
+- **Android:** interruptor de registro, sincronización del servicio de entrada, orientación del ratón virtual, gestor de archivos sobre la barra de navegación.
+- **Otros:** selección de idioma para noruego, orden de inicialización de libsodium, propagación de errores en TCP y WebSocket, entrega del motivo de cierre durante el apagado, comparación de archivos con hora de modificación en segundos enteros.
+
+## Problemas conocidos
+
+- **Protección contra reversión en actualizaciones firmadas (desde 1.5.1):** sigue abierta. Las notas de la versión 1.5.4 no mencionan ningún cambio al respecto.
+- **Variante portátil en Windows (desde 1.5.1):** las notas de la versión 1.5.4 no mencionan ningún cambio al respecto.
+- **Trusted Devices V2 (desde 1.5.1):** los límites conocidos (revocación asíncrona, caducidad según el reloj del sistema del host) no se abordan en las notas de la versión 1.5.4.
+- **Fallback de relay con `--mask` (desde 1.5.3):** las notas de la versión 1.5.4 no mencionan ningún cambio al respecto.
+- **Nombre de pipe ocupado previamente (desde 1.5.3):** las notas de la versión 1.5.4 no mencionan ningún cambio al respecto.
+- **Respuestas de políticas (desde 1.5.3):** siguen sin autenticarse. Las notas de la versión 1.5.4 no mencionan ningún cambio al respecto.
+- **Transferencia del listener IPC Unix (nuevo):** tras una actualización de paquete, la transferencia puede fallar si el listener antiguo no resuelve su ruta de ejecutable (PR #17235). En macOS, según la revisión, el listener antiguo registra un rechazo aunque la transferencia tiene éxito.
+- **Gestos de Android (nuevo):** si el permiso se revoca durante un gesto de deslizamiento o arrastre, el servicio de entrada puede, según el PR #17061, permanecer a mitad del gesto.
+- **Captura DRM (nuevo):** según el PR #17089, los paquetes aarch64 y Arch, la pantalla de bienvenida de GDM y SELinux en Fedora/RHEL no se habían verificado en el momento de la fusión.
+
+## Procedimiento recomendado
+
+Actualice todos los clientes a la versión 1.5.4. En Linux y macOS, tras la actualización del paquete, asuma que debe reiniciarse el proceso RustDesk en ejecución si la GUI no establece conexión con el listener (PR #17235). Antes del despliegue, compruebe si utiliza la 2FA de Telegram detrás de un proxy de interceptación TLS, si deben suprimirse las reglas de firewall en Windows mediante `FIREWALLRULES=N` y si los dispositivos Linux utilizaban hasta ahora `rustdesk-unattended-wayland`; allí deberá activarse la captura DRM tras la actualización. El servidor de código abierto no necesita actualizarse para esta versión. Las notas de la versión no contienen información sobre plazos de soporte (a 7 de diciembre de 2026).
+
+## Fuentes
+
+1.  [GitHub: RustDesk Release 1.5.4](https://github.com/rustdesk/rustdesk/releases/tag/1.5.4): notas de la versión con fecha, funciones nuevas, cambios y correcciones de errores.
+
+2.  [GitHub: RustDesk Releases](https://github.com/rustdesk/rustdesk/releases): lista de versiones; entre 1.5.3 y 1.5.4, solo compilación Nightly.
+
+3.  [GitHub: PR #17235, autenticación IPC Unix](https://github.com/rustdesk/rustdesk/pull/17235): verificación de credenciales de pares, compatibilidad y limitaciones.
+
+4.  [GitHub: PR #17375, token del bot de Telegram](https://github.com/rustdesk/rustdesk/pull/17375): token en registros, fallback TLS y comportamiento tras la interceptación TLS.
+
+5.  [GitHub: PR #17061, permiso de teclado de Android](https://github.com/rustdesk/rustdesk/pull/17061): aplicación del permiso y cambio de comportamiento.
+
+6.  [GitHub: PR #17130, Sysinfo sin contraseña de libreta de direcciones](https://github.com/rustdesk/rustdesk/pull/17130): eliminación de la contraseña de la carga.
+
+7.  [GitHub: PR #17107, instalador sin reglas de firewall](https://github.com/rustdesk/rustdesk/pull/17107): parámetro `FIREWALLRULES`, llamadas y comportamiento durante actualización y desinstalación.
+
+8.  [GitHub: PR #17089, captura DRM en todos los paquetes de Linux](https://github.com/rustdesk/rustdesk/pull/17089): opción `allow-drm-capture`, cambio de paquete y verificaciones pendientes.
+
+9.  [GitHub: PR #17256, intervalo de heartbeat](https://github.com/rustdesk/rustdesk/pull/17256): opción `api-idle-heartbeat-interval-seconds`, valor predeterminado e intervalo.
+
+10.  [GitHub: RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories): ningún aviso publicado (a 7 de diciembre de 2026).
+
+11.  [GitHub: rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases): última versión del servidor 1.1.16 del 20 de julio de 2026.
+
+12.  [RustDesk 1.5.3: conexión con aprobación, destinos de relay verificados e IPC de Windows reforzado](/blog/rustdesk-1-5-3): estado de la versión anterior.
+
+----
+
 # OneDrive, SharePoint y Teams tras una reincorporación, cambio de nombre y cambio de UPN: guía para administradores
 
 URL: https://rafaelpfister.ch/es/blog/onedrive-sharepoint-y-teams-tras-una-reincorporacion-cambio-de-nombre-y-cambio-de-upn-guia-para
@@ -125498,6 +126058,146 @@ Endast den kvalificerade elektroniska signaturen med kvalificerad tidsstämpel �
 11.  [Civilprocesslagen (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 om fri bevisvärdering.
 
 12.  [Förordning (EU) nr 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25 stycke 2 om likställandet av den kvalificerade elektroniska signaturen med handskriven underskrift.
+
+----
+
+# RustDesk 1.5.4: Unix-IPC med peer-kontroll, Telegram-2FA utan TLS-reservväg och installationsprogram utan brandväggsregler
+
+URL: https://rafaelpfister.ch/sv/blog/rustdesk-1-5-4-unix-ipc-med-peer-kontroll-telegram-2fa-utan-tls-reservvag-och
+Datum: 2026-12-07
+
+# RustDesk 1.5.4: Unix-IPC med peer-kontroll, Telegram-2FA utan TLS-reservväg och installationsprogram utan brandväggsregler
+
+RustDesk publicerade version 1.5.4 av klienten den 5 december 2026, knappt fyra veckor efter 1.5.3. Utgåvan innehåller tio nya funktioner, två ändringar och 54 felrättningar. Säkerhetsrelevanta är kontrollen av peer-autentiseringsuppgifter för Unix-IPC under Linux och macOS, hanteringen av Telegram-bottoken vid tvåfaktorsinloggning, den genomdrivna tangentbordsbehörigheten under Android och att det förinställda adressbokslösenordet utelämnas vid Sysinfo-uppladdning. Tillverkaren nämner ingen CVE eller Security Advisory för detta (status 7 december 2026). För administratörer är dessutom den nya installationsparametern `FIREWALLRULES` under Windows, DRM-inspelning i alla Linux-paket och det konfigurerbara heartbeat-intervallet till API-servern relevanta. Föregående version beskrivs i artikeln [RustDesk 1.5.3: Anslutning med godkännande, kontrollerade relay-mål och härdad Windows-IPC](/blog/rustdesk-1-5-3).
+
+## Versionerna i översikt
+
+| Version | Datum | Typ | Huvudpunkter |
+|---|---|---|---|
+| 1.5.4 | 05.12.2026 | Klientutgåva | Unix-IPC-autentisering, Telegram-token utan logg och TLS-reservväg, Android-tangentbordsbehörighet, inget adressbokslösenord i Sysinfo-uppladdning, `FIREWALLRULES` för Windows-installationsprogrammet, DRM-inspelning i alla Linux-paket, heartbeat-intervall, rustls 0.23.46, 54 felrättningar |
+
+Mellan 1.5.3 och 1.5.4 anges endast nightly-builden på releasesidan. Open-source-servern (`rustdesk-server`) har inte fått någon ny utgåva, den senaste versionen är fortfarande 1.1.16 från den 20 juli 2026.
+
+## Säkerhetsrelevanta korrigeringar
+
+### Unix-IPC med kontroll av peer-autentiseringsuppgifter (PR #17235)
+
+Under Linux och macOS kontrollerar huvudlyssnaren kärnans peer-autentiseringsuppgifter innan den bearbetar IPC-meddelanden. Enligt PR:en gäller detta bland annat konfigurationssynkronisering samt lösenords- och autentiseringsuppgiftsändringar, som tidigare inte kontrollerades mot avsändarens identitet. Lyssnaren accepterar nu endast root eller den egna UID:n, och för installerade versioner dessutom endast den förväntade körbara filen. Root-administrationskommandon kontrollerar serverns UID och körbara fil innan de skickar konfiguration eller autentiseringsuppgifter, och tjänstsynkroniseringsmeddelanden från icke-root-klienter måste matcha UID och PID för processen som håller användarens socket. PR:en mergades den 30 november 2026.
+
+PR:en nämner följande begränsningar:
+
+- Om en fortfarande körande lyssnare efter en paketuppgradering inte kan lösa sin egen sökväg till den körbara filen, avvisar den övertagandet. Åtgärd enligt PR:en: starta om processen som håller socketen.
+- Om den installerade och den portabla kopian delar UID och socket beror resultatet på vilken kopia som håller socketen. Hantera en installerad lyssnare med GUI:t från samma installation.
+- Under Nix avvisar lyssnaren peers vars körbara fil pekar på en annan `/nix/store`-sökväg. En uppgradering med blandade generationer är enligt författaren inte testad.
+
+### Telegram-bottoken vid tvåfaktorsinloggning (PR #17375)
+
+Telegram Bot API förväntar sig token i URL-sökvägen. Enligt PR:en skrev RustDesk tidigare token i loggfilen vid varje 2FA-inloggning om `api.telegram.org` inte var nåbart. Vid ett TLS-fel upprepade klienten dessutom begäran med accepterade ogiltiga certifikat, så att en part i nätverkssökvägen kunde få token och 2FA-kod. RustDesk skickar nu Telegram-förfrågningar en gång via rustls med certifikatkontroll (på skrivbordet mot operativsystemets rotcertifikat), utan reservväg och utan URL i felmeddelanden. Debug-utdata maskerar tokenfälten.
+
+Nätverk med TLS-interception vars CA operativsystemet inte litar på når därmed inte längre Telegram; författaren beskriver detta som avsiktligt. Om du använder Telegram för 2FA bakom en sådan proxy måste interceptions-CA:n finnas i systemets certifikatlagring eller Telegram undantas från interceptionen. PR:en nämner inga åtgärder för loggfiler från äldre versioner.
+
+### Ytterligare korrigeringar
+
+- **Android-tangentbordsbehörighet (PR #17061):** Enligt PR:en vidarebefordrades mus-, touch- och tangentbordsinmatningar från motparten även när tangentbordsbehörigheten var inaktiverad. Nu kontrollerar alla tre hanterare behörigheten först. Som beteendeförändring väcker ett klick från motparten inte längre skärmen när inmatning inte är tillåten; vid sessioner med enbart visning måste användaren vid enheten slå på skärmen.
+- **Sysinfo-uppladdning (PR #17130):** Det förinställda adressbokslösenordet skickas inte längre med systeminformationen till API-servern. Övrig systeminformation överförs fortfarande.
+- **Privacy Mode (PR #17090, #17333):** Korrigeringar vid initiering och återställning efter en skärmkrasch.
+- **Root-terminaler under Linux (PR #17395):** begränsade till det aktiva root-skrivbordet.
+- **Urklipp (PR #17065, #17113):** Urklippstjänster startar först efter auktorisering, och under Windows har en läcka i urklippssvar åtgärdats.
+- **rustls (PR #17371):** uppdaterat till 0.23.46.
+
+## Nya funktioner för drift och distribution
+
+### Windows-installationsprogram utan brandväggsregler (PR #17107)
+
+Installationsprogrammet har parametern `FIREWALLRULES`. PR:en anger följande anrop:
+
+```powershell
+msiexec /i RustDesk.msi /qn FIREWALLRULES=N
+RustDesk.exe --silent-install FIREWALLRULES=N
+```
+
+<details class="options-details">
+<summary>Förklaringar av alternativ</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `/i RustDesk.msi` | installerar MSI-paketet |
+| `/qn` | installation utan användargränssnitt |
+| `--silent-install` | tyst installation med EXE-installationsprogrammet |
+| `FIREWALLRULES=N` | skapar inga brandväggsregler; `Y`, `y` eller `1` skapar dem, `N`, `n` eller `0` utelämnar dem |
+
+</details>
+
+Utan parameter använder installationsprogrammet det sparade valet, annars skapar det reglerna. Båda installationsprogrammen sparar valet i registret, så att MSI-uppgraderingar och EXE-nyinstallationer tar över det. En avinstallation tar alltid bort brandväggsreglerna och raderar även det sparade valet; efter en fullständig avinstallation kräver en nyinstallation parametern igen. Alternativet finns endast på kommandoraden. Enligt PR:en kan uppgraderingsavinstallationen av ett äldre paket tillfälligt skapa reglerna igen innan det nya paketet tar bort dem.
+
+### DRM-inspelning i alla Linux-paket (PR #17089)
+
+DRM/KMS-inspelning finns inte längre i det separata paketet `rustdesk-unattended-wayland`, utan ingår i alla Linux-paket (deb, rpm, SUSE-rpm, Arch). Deb-paketet ersätter `rustdesk-unattended-wayland`. Funktionen är avstängd som standard och aktiveras med alternativet `allow-drm-capture`: i GUI:t (kryssrutan ”Use DRM screen capture” i Wayland-avsnittet i de allmänna inställningarna), via `sudo rustdesk --option allow-drm-capture Y` eller genom en policy respektive en Custom Client.
+
+Enligt PR:en gäller följande:
+
+- Den som byter från `rustdesk-unattended-wayland` hittar DRM-inspelning avstängd och måste aktivera den.
+- En ändring av alternativet startar om alla `--server`-processer, kopplar från pågående sessioner och avslutar öppna terminalsessioner.
+- Alla lokala användare som kan öppna GUI:t kan aktivera alternativet för hela systemet. Om detta inte ska vara möjligt, ange värdet via en policy eller en Custom Client.
+- Om libdrmtap inte kan läsas in (exempelvis vid gammal glibc) döljs alternativet och meddelandet, och inspelningen fortsätter via PipeWire.
+
+### Ytterligare nyheter
+
+- **Heartbeat-intervall (PR #17256):** Alternativet `api-idle-heartbeat-interval-seconds` fastställer hur ofta en inaktiv enhet skickar ett heartbeat till API-servern. Standard är 15 sekunder och tillåtna värden är 15 till 300 sekunder. Enligt PR:en är detta avsett för enheter med volymbaserad anslutning. Vid byte av API-server skickas omedelbart ett heartbeat.
+- **Custom Clients (PR #16968, #17092, #17318):** egen text för Quit-knappen för Incoming-only-klienter, döljande av inloggning med användarnamn och lösenord, döljande av åtgärder och menyer i sessionsverktygsfältet.
+- **macOS (PR #17135):** visning av en fjärrkamera.
+- **Övrigt:** tangentbordsläge i visningsinställningarna (PR #17236), Linux-build för riscv64 i CI (PR #16374), storleksändringsbara sidofält för adressbok och nåbara enheter (PR #17153). Det föråldrade SELinux-informationskortet har tagits bort (PR #17197).
+
+## Felrättningar efter plattform
+
+- **macOS:** Panic vid start, avbruten ljudinspelning vid avbrott i ScreenCaptureKit-strömmen, utmatning av DMG vid uppdatering, fil-URL:er i urklipp.
+- **Windows:** enhetsvisning vid sortering, filstorlekar i fillistor, Unicode vid Auto-Type, navigeringsknappar med Extended-flagga, kontroll av uppdateringar i registret, meddelande vid saknad tjänst, 32-bitars terminalhjälpare (ConPTY), ikonstorlekar.
+- **Linux:** fönsterlayout efter minimering, horisontell rullning via uinput, relativ musrörelse, tomma X11-markörer, transparent bakgrund från Flutter 3.27, ingen start av `--server` i viloläge, AppImage på aarch64.
+- **Wayland:** icke-tilldelade strömmar, portaler endast med DMA-BUF (t.ex. niri), inget urvalsmeddelande vid befintlig restore-token, diskreta rullningssteg.
+- **Android:** loggväxel, synkronisering av Input Service, orientering för den virtuella musen, filhanterare ovanför navigeringsfältet.
+- **Övrigt:** språkval för norska, ordning för libsodium-initiering, felvidarebefordran vid TCP och WebSocket, leverans av avslutsorsaken vid nedstängning, filjämförelse med ändringstid i hela sekunder.
+
+## Kända problem
+
+- **Rollback-skydd vid signerade uppdateringar (från 1.5.1):** öppet. Release Notes för 1.5.4 nämner ingen ändring.
+- **Portabel variant under Windows (från 1.5.1):** Release Notes för 1.5.4 nämner ingen ändring.
+- **Trusted Devices V2 (från 1.5.1):** De kända begränsningarna (asynkront återkallande, utgång enligt värdens systemklocka) behandlas inte i Release Notes för 1.5.4.
+- **Relay-reservväg med `--mask` (från 1.5.3):** Release Notes för 1.5.4 nämner ingen ändring.
+- **Pipe-namn upptaget i förväg (från 1.5.3):** Release Notes för 1.5.4 nämner ingen ändring.
+- **Policysvar (från 1.5.3):** fortfarande inte autentiserade. Release Notes för 1.5.4 nämner ingen ändring.
+- **Övertagande av Unix-IPC-lyssnaren (nytt):** Efter en paketuppgradering kan övertagandet misslyckas om den gamla lyssnaren inte kan lösa sin sökväg till den körbara filen (PR #17235). Under macOS loggar den gamla lyssnaren enligt reviewen ett avslag trots att övertagandet lyckas.
+- **Android-gester (nytt):** Om behörigheten dras in under en svep- eller dragrörelse kan Input Service enligt PR #17061 förbli mitt i gesten.
+- **DRM-inspelning (nytt):** Enligt PR #17089 var aarch64- och Arch-paket, GDM-greeter och SELinux under Fedora/RHEL inte verifierade vid mergningen.
+
+## Rekommenderat tillvägagångssätt
+
+Uppdatera alla klienter till 1.5.4. Under Linux och macOS ska du efter paketuppgraderingen utgå från att den körande RustDesk-processen måste startas om om GUI:t inte ansluter till lyssnaren (PR #17235). Kontrollera före utrullningen om du använder Telegram-2FA bakom en TLS-interception-proxy, om brandväggsregler under Windows ska undertryckas med `FIREWALLRULES=N` och om Linux-enheter hittills använder `rustdesk-unattended-wayland`; där måste DRM-inspelning aktiveras efter uppdateringen. Open-source-servern behöver inte uppdateras för denna utgåva. Release Notes innehåller inga uppgifter om supportperioder (status 7 december 2026).
+
+## Källor
+
+1.  [GitHub: RustDesk Release 1.5.4](https://github.com/rustdesk/rustdesk/releases/tag/1.5.4): Release Notes med datum, nya funktioner, ändringar och felrättningar.
+
+2.  [GitHub: RustDesk Releases](https://github.com/rustdesk/rustdesk/releases): Versionslista, endast nightly-build mellan 1.5.3 och 1.5.4.
+
+3.  [GitHub: PR #17235, Unix IPC auth](https://github.com/rustdesk/rustdesk/pull/17235): Kontroll av peer-autentiseringsuppgifter, kompatibilitet och begränsningar.
+
+4.  [GitHub: PR #17375, Telegram-bottoken](https://github.com/rustdesk/rustdesk/pull/17375): Token i loggar, TLS-reservväg och beteende bakom TLS-interception.
+
+5.  [GitHub: PR #17061, Android-tangentbordsbehörighet](https://github.com/rustdesk/rustdesk/pull/17061): Genomdrivande av behörigheten och beteendeförändring.
+
+6.  [GitHub: PR #17130, Sysinfo utan adressbokslösenord](https://github.com/rustdesk/rustdesk/pull/17130): Borttagning av lösenordet från uppladdningen.
+
+7.  [GitHub: PR #17107, installationsprogram utan brandväggsregler](https://github.com/rustdesk/rustdesk/pull/17107): Parameter `FIREWALLRULES`, anrop och beteende vid uppgradering och avinstallation.
+
+8.  [GitHub: PR #17089, DRM-inspelning i alla Linux-paket](https://github.com/rustdesk/rustdesk/pull/17089): Alternativ `allow-drm-capture`, paketbyte och öppna kontroller.
+
+9.  [GitHub: PR #17256, heartbeat-intervall](https://github.com/rustdesk/rustdesk/pull/17256): Alternativ `api-idle-heartbeat-interval-seconds`, standard och intervall.
+
+10.  [GitHub: RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories): inga publicerade advisories (status 7 december 2026).
+
+11.  [GitHub: rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases): senaste serverversion 1.1.16 från den 20 juli 2026.
+
+12.  [RustDesk 1.5.3: Anslutning med godkännande, kontrollerade relay-mål och härdad Windows-IPC](/blog/rustdesk-1-5-3): föregående release-status.
 
 ----
 
@@ -150498,6 +151198,146 @@ Bare den kvalifiserte elektroniske signaturen med kvalifisert tidsstempel er lik
 11.  [Zivilprozessordnung (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 om fri bevisvurdering.
 
 12.  [Forordning (EU) nr. 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): Art. 25 avsnitt 2 om likestilling av den kvalifiserte elektroniske signaturen med den håndskrevne underskriften.
+
+----
+
+# RustDesk 1.5.4: Unix IPC with peer validation, Telegram 2FA without TLS fallback, and installer without firewall rules
+
+URL: https://rafaelpfister.ch/no/blog/rustdesk-1-5-4-unix-ipc-with-peer-validation-telegram-2fa-without-tls-fallback-and-installer
+Datum: 2026-12-07
+
+# RustDesk 1.5.4: Unix IPC with peer validation, Telegram 2FA without TLS fallback, and installer without firewall rules
+
+RustDesk released version 1.5.4 of the client on 5 December 2026, nearly four weeks after 1.5.3. The release brings ten new features, two changes and 54 bug fixes. Relevant to security are verification of peer credentials for Unix IPC on Linux and macOS, handling of the Telegram bot token during two-factor authentication, enforced keyboard permission on Android, and omission of the preset address book password during Sysinfo upload. The manufacturer does not mention a CVE or Security Advisory for this (as of 7 December 2026). Also relevant to administrators are the new installer parameter `FIREWALLRULES` on Windows, DRM capture in all Linux packages, and the configurable heartbeat interval to the API server. The previous status is described in the article [RustDesk 1.5.3: Connection with approval, verified relay targets and hardened Windows IPC](/blog/rustdesk-1-5-3).
+
+## Versions at a glance
+
+| Version | Date | Type | Key points |
+|---|---|---|---|
+| 1.5.4 | 05.12.2026 | Client release | Unix IPC authentication, Telegram token without log and TLS fallback, Android keyboard permission, no address book password in Sysinfo upload, `FIREWALLRULES` for the Windows installer, DRM capture in all Linux packages, heartbeat interval, rustls 0.23.46, 54 bug fixes |
+
+Only the Nightly build is listed on the releases page between 1.5.3 and 1.5.4. The open-source server (`rustdesk-server`) has not received a new release; the latest version remains 1.1.16 from 20 July 2026.
+
+## Security-relevant fixes
+
+### Unix IPC with peer credential verification (PR #17235)
+
+On Linux and macOS, the main listener verifies the kernel's peer credentials before processing IPC messages. According to the PR, this affects configuration synchronisation as well as password and credential changes, which were previously not checked against the sender's identity. The listener now accepts only root or its own UID and, for installed versions, additionally only the expected executable. Root management commands verify the server's UID and executable before sending configuration or credentials, and service sync messages from non-root clients must match the UID and PID of the process holding the user's socket. The PR was merged on 30 November 2026.
+
+The PR mentions the following limitations:
+
+- If a listener still running after a package upgrade cannot resolve its own executable path, it rejects the takeover. According to the PR, the remedy is to restart the process holding the socket.
+- If installed and portable copies share a UID and socket, the result depends on which copy holds the socket. Manage an installed listener using the GUI of the same installation.
+- On Nix, the listener rejects peers whose executable points to a different `/nix/store` path. According to the author, an upgrade with mixed generations has not been tested.
+
+### Telegram bot token during two-factor authentication (PR #17375)
+
+The Telegram Bot API expects the token in the URL path. According to the PR, RustDesk previously wrote the token to the log file during every 2FA login if `api.telegram.org` was unreachable. In the event of a TLS error, the client also repeated the request while accepting invalid certificates, allowing a party on the network path to obtain the token and 2FA code. RustDesk now sends Telegram requests once via rustls with certificate verification (on desktop against the operating system's root certificates), without fallback and without the URL in error messages. Debug output masks the token fields.
+
+Networks with TLS interception whose CA is not trusted by the operating system can therefore no longer reach Telegram; the author describes this as intentional. If you use Telegram for 2FA behind such a proxy, the interception CA must be in the system certificate store or Telegram must be excluded from interception. The PR does not mention measures for log files from older versions.
+
+### Further fixes
+
+- **Android keyboard permission (PR #17061):** According to the PR, mouse, touch and keyboard input from a remote party was forwarded even when keyboard permission was disabled. All three handlers now check permission first. As a behavioural change, a click from the remote party no longer wakes the screen when input is not allowed; for view-only sessions, the user must turn on the screen on the device.
+- **Sysinfo upload (PR #17130):** The preset address book password is no longer sent to the API server with system information. The remaining system information continues to be transmitted.
+- **Privacy Mode (PR #17090, #17333):** Fixes for initialisation and recovery after a display crash.
+- **Root terminals on Linux (PR #17395):** Restricted to the active root desktop.
+- **Clipboard (PR #17065, #17113):** Clipboard services start only after authorisation; a leak in clipboard responses has been fixed on Windows.
+- **rustls (PR #17371):** Updated to 0.23.46.
+
+## New features for operations and deployment
+
+### Windows installer without firewall rules (PR #17107)
+
+The installer supports the parameter `FIREWALLRULES`. The PR lists the following commands:
+
+```powershell
+msiexec /i RustDesk.msi /qn FIREWALLRULES=N
+RustDesk.exe --silent-install FIREWALLRULES=N
+```
+
+<details class="options-details">
+<summary>Explanation of options</summary>
+
+| Option | Effect |
+|---|---|
+| `/i RustDesk.msi` | installs the MSI package |
+| `/qn` | installation without a user interface |
+| `--silent-install` | silent installation with the EXE installer |
+| `FIREWALLRULES=N` | creates no firewall rules; `Y`, `y` or `1` create them, while `N`, `n` or `0` omit them |
+
+</details>
+
+Without a parameter, the installer uses the saved choice; otherwise, it creates the rules. Both installers save the choice in the registry, so MSI upgrades and EXE reinstallations adopt it. An uninstallation always removes the firewall rules and also deletes the saved choice; after a complete uninstallation, a new installation requires the parameter again. The option is available only on the command line. According to the PR, upgrade uninstallation of an older package can temporarily recreate the rules before the new package removes them.
+
+### DRM capture in all Linux packages (PR #17089)
+
+DRM/KMS capture is no longer in the separate package `rustdesk-unattended-wayland`, but is included in all Linux packages (deb, rpm, SUSE-rpm, Arch). The deb package replaces `rustdesk-unattended-wayland`. The feature is disabled by default and is activated through the option `allow-drm-capture`: in the GUI (the “Use DRM screen capture” checkbox in the Wayland section of general settings), via `sudo rustdesk --option allow-drm-capture Y` or through a policy or Custom Client.
+
+According to the PR:
+
+- Anyone switching from `rustdesk-unattended-wayland` will find DRM capture disabled and must enable it.
+- Changing the option restarts all `--server` processes, disconnects active sessions and closes open terminal sessions.
+- Any local user able to open the GUI can enable the option for the entire system. If this should not be possible, set the value through a policy or Custom Client.
+- If libdrmtap cannot be loaded, for example due to an old glibc, the option and notice are hidden and capture continues via PipeWire.
+
+### Further enhancements
+
+- **Heartbeat interval (PR #17256):** The option `api-idle-heartbeat-interval-seconds` specifies how often an inactive device sends a heartbeat to the API server. The default is 15 seconds; 15 to 300 seconds are allowed. According to the PR, this is intended for devices with volume-based connections. A heartbeat is sent immediately when changing the API server.
+- **Custom Clients (PR #16968, #17092, #17318):** Custom text for the Quit button on incoming-only clients, hiding username and password login, and hiding actions and menus in the session toolbar.
+- **macOS (PR #17135):** Display of a remote camera.
+- **Further:** Keyboard mode in display settings (PR #17236), Linux build for riscv64 in CI (PR #16374), resizable sidebars for the address book and accessible devices (PR #17153). The obsolete SELinux hint card has been removed (PR #17197).
+
+## Bug fixes by platform
+
+- **macOS:** Panic on startup, audio recording stopping when the ScreenCaptureKit stream is interrupted, ejecting the DMG during update, file URLs in the clipboard.
+- **Windows:** Drive display when sorting, file sizes in file lists, Unicode in Auto-Type, navigation keys with Extended flag, update checking in the registry, notice when the service is missing, 32-bit terminal helper (ConPTY), icon sizes.
+- **Linux:** Window layout after minimising, horizontal scrolling via uinput, relative mouse movement, empty X11 cursors, transparent background from Flutter 3.27, no start of `--server` while suspended, AppImage on aarch64.
+- **Wayland:** Unassigned streams, portals only with DMA-BUF (e.g. niri), no selection notice when a restore token exists, discrete scroll steps.
+- **Android:** Log switch, Input Service synchronisation, virtual mouse orientation, file manager above the navigation bar.
+- **Further:** Language selection for Norwegian, libsodium initialisation order, error forwarding for TCP and WebSocket, delivery of the closing reason during shutdown, file comparison using modification time in whole seconds.
+
+## Known issues
+
+- **Rollback protection for signed updates (from 1.5.1):** Open. The 1.5.4 release notes do not mention a change.
+- **Portable variant on Windows (from 1.5.1):** The 1.5.4 release notes do not mention a change.
+- **Trusted Devices V2 (from 1.5.1):** The known limitations (asynchronous revocation, expiration based on the host's system clock) are not addressed in the 1.5.4 release notes.
+- **Relay fallback with `--mask` (from 1.5.3):** The 1.5.4 release notes do not mention a change.
+- **Pipe name pre-occupied (from 1.5.3):** The 1.5.4 release notes do not mention a change.
+- **Policy responses (from 1.5.3):** Still unauthenticated. The 1.5.4 release notes do not mention a change.
+- **Takeover of the Unix IPC listener (new):** Following a package upgrade, takeover can fail if the old listener cannot resolve its executable path (PR #17235). According to the review, on macOS the old listener logs a rejection although takeover succeeds.
+- **Android gestures (new):** If permission is withdrawn during a swipe or drag gesture, the Input Service can, according to PR #17061, remain in the middle of the gesture.
+- **DRM capture (new):** According to PR #17089, aarch64 and Arch packages, the GDM greeter and SELinux on Fedora/RHEL had not been verified at the time of merge.
+
+## Recommended approach
+
+Update all clients to 1.5.4. On Linux and macOS, assume that the running RustDesk process must be restarted after the package upgrade if the GUI does not connect to the listener (PR #17235). Before rollout, check whether you use Telegram 2FA behind a TLS interception proxy, whether firewall rules should be suppressed on Windows using `FIREWALLRULES=N`, and whether Linux devices have previously used `rustdesk-unattended-wayland`; DRM capture must be enabled there after the update. The open-source server does not need to be updated for this release. The release notes contain no information on support periods (as of 7 December 2026).
+
+## Sources
+
+1.  [GitHub: RustDesk Release 1.5.4](https://github.com/rustdesk/rustdesk/releases/tag/1.5.4): Release notes with date, new features, changes and bug fixes.
+
+2.  [GitHub: RustDesk Releases](https://github.com/rustdesk/rustdesk/releases): Version list; only the Nightly build between 1.5.3 and 1.5.4.
+
+3.  [GitHub: PR #17235, Unix IPC auth](https://github.com/rustdesk/rustdesk/pull/17235): Peer credential verification, compatibility and limitations.
+
+4.  [GitHub: PR #17375, Telegram bot token](https://github.com/rustdesk/rustdesk/pull/17375): Token in logs, TLS fallback and behaviour behind TLS interception.
+
+5.  [GitHub: PR #17061, Android keyboard permission](https://github.com/rustdesk/rustdesk/pull/17061): Permission enforcement and behavioural change.
+
+6.  [GitHub: PR #17130, Sysinfo without address book password](https://github.com/rustdesk/rustdesk/pull/17130): Removal of the password from the upload.
+
+7.  [GitHub: PR #17107, Installer without firewall rules](https://github.com/rustdesk/rustdesk/pull/17107): Parameter `FIREWALLRULES`, commands and behaviour during upgrade and uninstallation.
+
+8.  [GitHub: PR #17089, DRM capture in all Linux packages](https://github.com/rustdesk/rustdesk/pull/17089): Option `allow-drm-capture`, package transition and pending checks.
+
+9.  [GitHub: PR #17256, Heartbeat interval](https://github.com/rustdesk/rustdesk/pull/17256): Option `api-idle-heartbeat-interval-seconds`, default and range.
+
+10.  [GitHub: RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories): No published advisories (as of 7 December 2026).
+
+11.  [GitHub: rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases): Latest server version 1.1.16 from 20 July 2026.
+
+12.  [RustDesk 1.5.3: Connection with approval, verified relay targets and hardened Windows IPC](/blog/rustdesk-1-5-3): Previous release status.
 
 ----
 

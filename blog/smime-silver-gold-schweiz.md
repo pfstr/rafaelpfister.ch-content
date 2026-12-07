@@ -2,7 +2,7 @@
 title: "S/MIME bei Banken: Rechtslage in der Schweiz und die Wahl zwischen Silver und Gold"
 navTitle: "S/MIME Silver/Gold"
 description: "Welche rechtlichen Vorgaben gelten, wenn eine Schweizer Bank Mails an Kunden signiert und verschlüsselt: Bankkundengeheimnis, FINMA-Rundschreiben 2023/1, DSG, ZertES, Beweisrecht und Aufbewahrung. Dazu, welche SwissSign-Zertifikatsstufe sich daraus ableitet."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "E-Mail-Verschlüsselung"
 timeToRead: "12 Min. Lesezeit"
 themen:
@@ -12,7 +12,6 @@ protokolle:
   - "verschluesselung"
   - "tls"
 hauptthema: "e-mail-verschluesselung"
-startseiteAb: "2099-12-31"
 slug: "smime-silver-gold-schweiz"
 translationId: "article-5c2fd8d42f088dcb"
 url: "https://rafaelpfister.ch/blog/smime-silver-gold-schweiz"

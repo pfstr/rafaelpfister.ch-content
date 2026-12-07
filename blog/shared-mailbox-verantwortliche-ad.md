@@ -2,7 +2,7 @@
 title: "Verantwortliche für freigegebene Postfächer im Active Directory hinterlegen und auslesen"
 navTitle: "Shared-Mailbox-Verantwortliche"
 description: "DLP-Lösungen müssen bei einer blockierten Nachricht aus einem freigegebenen Postfach wissen, wen sie informieren. Welche AD-Attribute dafür taugen, welche nur Zugriffsrechte abbilden, warum Exchange-Online-Berechtigungen nicht im lokalen AD ankommen und wie ein Lieferant die Zuordnung per LDAP oder Microsoft Graph automatisiert ausliest."
-date: "2026-11-16"
+date: "2026-12-07"
 kategorie: "Active Directory / Entra"
 timeToRead: "8 Min. Lesezeit"
 themen:
@@ -15,7 +15,6 @@ produkte:
 protokolle:
   - "ldap"
   - "powershell"
-startseiteAb: "2026-12-07"
 slug: "shared-mailbox-verantwortliche-ad"
 translationId: "article-ed41bd7fefc08361"
 url: "https://rafaelpfister.ch/blog/shared-mailbox-verantwortliche-ad"
