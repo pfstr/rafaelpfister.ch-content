@@ -1,10 +1,10 @@
 ---
-title: "git.kernel.org explained: site structure and practical use"
+title: "git.kernel.org forklart: sidens oppbygning og praktisk bruk"
 navTitle: "git.kernel.org"
-description: "git.kernel.org is the Git hosting service for Linux kernel development. This overview explains the repository list, path scheme, summary, log, tree and commit views, URL search parameters, and the short URLs referenced by kernel CVEs."
+description: "git.kernel.org er Git-hostingen for Linux-kjerneutviklingen. Oversikten forklarer repository-listen, stiskjemaet, visningene summary, log, tree og commit, søkeparametrene i URL-en og kort-URL-ene som kjerne-CVE-er viser til."
 date: "2026-10-29"
-kategorie: "Linux kernel"
-timeToRead: "9 min read"
+kategorie: "Linux-kjernen"
+timeToRead: "9 min lesetid"
 themen:
   - linux-kernel
 produkte:
@@ -15,216 +15,223 @@ protokolle:
 slug: "git-kernel-org-forklart-sidens-oppbygning-og-praktisk-bruk"
 translationId: "article-91dab903d58c6173"
 translationOf: git-kernel-org-erklaert
-translationSourceHash: 3a9cf373d0ed63e5b142b2be83939295ce0dbe62f6aeb0b5494d63af24d8224f
+translationSourceHash: 335115e986b578113dcf0702e214b70aa36514ca1a92ab2107de9e4ca3c59099
 translationModel: gpt-5.6-terra
-translatedAt: 2026-12-04T03:32:43.946Z
+translatedAt: 2026-12-07T03:23:14.481Z
 translationReview: automatic
+aktualisiert: 2026-12-06
 url: https://rafaelpfister.ch/no/blog/git-kernel-org-forklart-sidens-oppbygning-og-praktisk-bruk
 ---
 
-[git.kernel.org](https://git.kernel.org/) is the Git server of kernel.org. It hosts Linus Torvalds' main development branch, the stable kernels, linux-next, hundreds of subsystem and developer trees, as well as tools such as `git` itself, `e2fsprogs` and the Linux man pages. The web interface is a customised version of [cgit](https://git.zx2c4.com/cgit/about/) (identified in the footer as `cgit 1.3.1-korg`). It is read-only: there are no accounts, issues or pull requests. Kernel development takes place through mailing lists, whose archive is available at [lore.kernel.org](https://lore.kernel.org/); git.kernel.org displays the result, namely the commits that maintainers have incorporated into their trees.
+[git.kernel.org](https://git.kernel.org/) er Git-serveren til kernel.org. Her finnes hovedutviklingsgrenen til Linus Torvalds, stabile kjerner, linux-next, hundrevis av subsystem- og utviklertrær samt verktøy som `git` selv, `e2fsprogs` eller Linux-man-sidene. Nettgrensesnittet er en tilpasset versjon av [cgit](https://git.zx2c4.com/cgit/about/) (oppgitt som `cgit 1.3.1-korg` i bunnteksten). Det er kun for lesing: Det finnes ingen kontoer, issues eller pull requests. Kjerneutviklingen foregår via e-postlister, med arkiv på [lore.kernel.org](https://lore.kernel.org/); git.kernel.org viser resultatet, altså commitene som vedlikeholdere har tatt inn i trærne sine.
 
-Typical reasons to visit include a CVE entry referring to a kernel commit, determining whether a particular fix is included in a kernel version, or reading an individual source file without cloning the entire repository.
+Typiske grunner til å besøke siden er en CVE-oppføring som viser til en kjerne-commit, spørsmålet om en bestemt rettelse er inkludert i en kjerneversjon, eller å lese en enkelt kildefil uten å klone hele repositoryet.
 
-## The home page: repository list
+## Startsiden: Repository-liste
 
-The home page lists all public repositories in a table. Grouping follows the file path on the server: each intermediate heading such as `pub/scm/fs` or `pub/scm/linux` is a directory, with repositories listed below it using their path relative to that directory.
+Startsiden viser alle offentlige repositories i en tabell. Grupperingen følger filstien på serveren: Hver mellomoverskrift som `pub/scm/fs` eller `pub/scm/linux` er en katalog, og under den står repositoryene med stien relativt til denne katalogen.
 
 <details class="options-details">
-<summary>Overview of columns</summary>
+<summary>Oversikt over kolonnene</summary>
 
-| Column | Content |
+| Kolonne | Innhold |
 |---|---|
-| Name | Path of the repository below the group, e.g. `xfs/xfs-linux.git` below `pub/scm/fs` |
-| Description | Contents of the `description` file in the repository. “Unnamed repository; edit this file …” is Git's default text and only means that the operator has not set a description |
-| Owner | responsible person or group (e.g. “XFS FS Group”, “Infra Team”) |
-| Idle | Time since the last commit on any branch; a small value indicates an actively maintained tree |
-| Links | Direct links to the repository's `summary`, `log` and `tree` views |
+| Name | Sti til repositoryet under gruppen, f.eks. `xfs/xfs-linux.git` under `pub/scm/fs` |
+| Description | Innholdet i filen `description` i repositoryet. «Unnamed repository; edit this file …» er Git-standardteksten og betyr bare at operatøren ikke har angitt en beskrivelse |
+| Owner | ansvarlig person eller gruppe (f.eks. «XFS FS Group», «Infra Team») |
+| Idle | Tid siden siste commit på en hvilken som helst branch; en lav verdi viser et tre som vedlikeholdes aktivt |
+| Links | Direkte lenker til repositoryets visninger `summary`, `log` og `tree` |
 
 </details>
 
-The most important groups:
+De viktigste gruppene:
 
-| Group | Content |
+| Gruppe | Innhold |
 |---|---|
-| `pub/scm/linux` | Kernel trees: mainline, stable, linux-next, plus the personal and subsystem trees of maintainers |
-| `pub/scm/fs` | File systems together with userspace tools (ext2/3/4, XFS, fscrypt, fsverity) |
-| `pub/scm/libs` | Libraries such as `libcap`, `libgpiod`, `libtraceevent` |
-| `pub/scm/git` | The Git project itself (`git.git`) with HTML documentation and man pages |
-| `pub/scm/docs` | Documentation sources, including `man-pages` and the PGP keys of kernel developers (`kernel/pgpkeys.git`) |
-| `pub/scm/infra` | kernel.org infrastructure, e.g. the cgit fork and the Gitolite server's transparency logs |
-| `pub/scm/bluetooth`, `devel`, `editors` | BlueZ, developer tools such as `sparse` and `pahole`, Linus Torvalds' `uemacs` |
+| `pub/scm/linux` | Kjernetrær: Mainline, Stable, linux-next samt vedlikeholdernes personlige trær og subsystemtrær |
+| `pub/scm/fs` | Filsystemer med userspace-verktøy (ext2/3/4, XFS, fscrypt, fsverity) |
+| `pub/scm/libs` | Biblioteker som `libcap`, `libgpiod`, `libtraceevent` |
+| `pub/scm/git` | Selve Git-prosjektet (`git.git`) med HTML-dokumentasjon og man-sider |
+| `pub/scm/docs` | Dokumentasjonskilder, inkludert `man-pages` og PGP-nøklene til kjerneutviklerne (`kernel/pgpkeys.git`) |
+| `pub/scm/infra` | Infrastrukturen til kernel.org, f.eks. cgit-forken og transparensloggene til Gitolite-serveren |
+| `pub/scm/bluetooth`, `devel`, `editors` | BlueZ, utviklerverktøy som `sparse` og `pahole`, Linus Torvalds’ `uemacs` |
 
-The list is very long because every maintainer with an account can store their own trees under `pub/scm/linux/kernel/git/`. The search field at the top right filters the list by name, description and owner. The search can also be called directly as a URL, e.g. `https://git.kernel.org/?q=xfs`.
+Listen er svært lang fordi hver vedlikeholder med konto kan legge egne trær under `pub/scm/linux/kernel/git/`. Søke feltet øverst til høyre filtrerer listen etter navn, beskrivelse og Owner. Søket kan også åpnes direkte som URL, f.eks. `https://git.kernel.org/?q=xfs`.
 
-## The path scheme of kernel trees
+## Stiskjemaet for kjernetrær
 
-Kernel repositories follow this pattern:
+Kjernerepositories følger mønsteret:
 
 ```text
 https://git.kernel.org/pub/scm/linux/kernel/git/<konto>/<repository>.git/
 ```
 
-`<konto>` is the maintainer's username on kernel.org, not necessarily their full name (`akpm` is Andrew Morton, `acme` is Arnaldo Carvalho de Melo). For most questions, three trees are sufficient:
+`<konto>` er brukernavnet til vedlikeholderen på kernel.org, ikke nødvendigvis fullt navn (`akpm` er Andrew Morton, `acme` er Arnaldo Carvalho de Melo). For de fleste spørsmål holder det med tre trær:
 
-| Tree | Path | Purpose |
+| Tre | Sti | Formål |
 |---|---|---|
-| Mainline | `torvalds/linux.git` | Linus Torvalds' development branch; releases such as `v7.3`, `v7.4-rc1` etc. are created here |
-| Stable | `stable/linux.git` | Maintained versions with fixes (`v7.3.1`, `v7.3.2` …) and long-term kernels; one branch per version series, e.g. `linux-7.3.y` |
-| linux-next | `next/linux-next.git` | Daily integrated state of all subsystem trees for the next merge window |
+| Mainline | `torvalds/linux.git` | Utviklingsgrenen til Linus Torvalds; her oppstår utgivelsene `v7.3`, `v7.4-rc1` osv. |
+| Stable | `stable/linux.git` | Vedlikeholdte versjoner med rettelser (`v7.3.1`, `v7.3.2` …) og langtidskjerner; én branch per versjonsserie, f.eks. `linux-7.3.y` |
+| linux-next | `next/linux-next.git` | Daglig sammenslått status for alle subsystemtrær til neste merge-vindu |
 
-A fix usually passes through these trees in this order: it first lands in the responsible subsystem's tree, appears in linux-next, is incorporated into mainline by Linus Torvalds during the merge window via a pull-request email, and is then backported to stable branches. The responsible subsystem tree is specified in the `MAINTAINERS` file in the kernel source code (lines with `T: git …`).
+En rettelse går som regel gjennom disse trærne i denne rekkefølgen: Den havner først i treet til det ansvarlige subsystemet, vises i linux-next, tas inn i Mainline av Linus Torvalds i merge-vinduet via en pull request-e-post, og tilbakeporteres deretter til Stable-branchene. Hvilket subsystemtre som er ansvarlig, står i filen `MAINTAINERS` i kjernekildekoden (linjer med `T: git …`).
 
-## Repository views
+## Visningene i et repository
 
-Clicking a repository name opens the `summary` view. The tab bar above it leads to the other views; a drop-down field to the left selects the branch to which all views apply.
+Et klikk på et repository-navn åpner visningen `summary`. Fanelinjen over leder til de andre visningene; til venstre velger et nedtrekksfelt branchen som alle visningene gjelder.
 
 <details class="options-details">
-<summary>Overview of views</summary>
+<summary>Oversikt over visningene</summary>
 
-| View | Content |
+| Visning | Innhold |
 |---|---|
-| about | Repository README, if available |
-| summary | Branches with the latest commit, newest tags with download links, the last ten commits and clone URLs |
-| refs | Complete list of all branches and tags |
-| log | Commit history with search field; columns for age, commit message, author, changed files and lines |
-| tree | File tree for the selected branch or commit, with links to `plain` (raw file) and `log` (file history) |
-| commit | Metadata and diff of an individual commit |
-| diff | Difference between two commits or between a commit and its predecessor |
-| stats | Commit statistics by author for a selectable period |
+| about | Repositoryets README, dersom den er lagt inn |
+| summary | Brancher med siste commit, de nyeste taggene med nedlastingslenke, de siste ti commitene og klone-URL-ene |
+| refs | Fullstendig liste over alle brancher og tagger |
+| log | Commit-historikk med søkefelt; kolonnene alder, commit-melding, forfatter, endrede filer og linjer |
+| tree | Filtre for valgt branch eller commit, med lenker til `plain` (råfil) og `log` (filhistorikk) |
+| commit | Metadata og diff for en enkelt commit |
+| diff | Forskjell mellom to commiter eller mellom en commit og forgjengeren |
+| stats | Commit-statistikk per forfatter over et valgbart tidsrom |
 
 </details>
 
-In the `summary` view, the tag block is useful for identifying the current version: mainline shows release candidates (`v7.3-rc7`) and releases (`v7.3`). The download links generate an archive on request and are therefore not always available; for completed releases, the tarballs on [kernel.org](https://kernel.org/) or `cdn.kernel.org` are the intended source, also with PGP signature.
+I `summary`-visningen er taggblokken nyttig for å se gjeldende versjon: Mainline viser release candidates (`v7.4-rc5`) og utgivelser (`v7.3`). Nedlastingslenkene oppretter et arkiv på forespørsel og er derfor ikke alltid tilgjengelige; for ferdige utgivelser er tarballene på [kernel.org](https://kernel.org/) eller `cdn.kernel.org` den tiltenkte nedlastingsmåten, også med PGP-signatur.
 
-At the end of the `summary` view are the clone URLs. Besides `https://` and the unencrypted `git://`, a mirror at Google (`kernel.googlesource.com`) is listed, providing the same content.
+Nederst i `summary`-visningen finnes klone-URL-ene. Ved siden av `https://` og den ukrypterte `git://` er det oppgitt et speil hos Google (`kernel.googlesource.com`) som leverer samme innhold.
 
-## Searching the history
+## Søke i historikken
 
-The search field in the `log` view has a drop-down menu with four modes. Each mode is also available as a URL parameter, allowing searches to be bookmarked or linked in tickets:
+Søkefeltet i `log`-visningen har et nedtrekksfelt med fire moduser. Hver modus er også tilgjengelig som URL-parameter, slik at søk kan lagres som bokmerker eller lenkes til i saker:
 
 ```text
 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/log/?qt=grep&q=CVE
 ```
 
 <details class="options-details">
-<summary>Options explained</summary>
+<summary>Forklaring av alternativer</summary>
 
-| Parameter | Effect |
+| Parameter | Virkning |
 |---|---|
-| `qt=grep` | Searches commit messages (“log msg” selection) |
-| `qt=author` | Searches the author field (name or email address) |
-| `qt=committer` | Searches the committer field, i.e. the person who accepted the commit |
-| `qt=range` | Displays a range in Git notation, e.g. `q=v7.3-rc6..v7.3-rc7` for all commits between two tags |
-| `q=` | Search term or range |
-| `h=` | Branch to which the search applies, e.g. `h=linux-7.3.y` in the stable tree |
-| `ofs=` | Offset for pagination (git.kernel.org shows 200 commits per page) |
+| `qt=grep` | Søker i commit-meldingene (valget «log msg») |
+| `qt=author` | Søker i forfatterfeltet (navn eller e-postadresse) |
+| `qt=committer` | Søker i committer-feltet, altså personen som tok inn commiten |
+| `qt=range` | Viser et område i Git-notasjon, f.eks. `q=v7.3-rc6..v7.3-rc7` for alle commiter mellom to tagger |
+| `q=` | Søkeord eller område |
+| `h=` | Branch som søket gjelder, f.eks. `h=linux-7.3.y` i Stable-treet |
+| `ofs=` | Forskyvning for sideinndeling (git.kernel.org viser 200 commiter per side) |
 
 </details>
 
-The range `v7.3-rc6..v7.3-rc7` directly answers the question “What changed between two versions?” in the browser. In the stable tree, `qt=range&q=v7.3.1..v7.3.2&h=linux-7.3.y` shows all fixes added with a stable update.
+Området `v7.3-rc6..v7.3-rc7` besvarer spørsmålet «Hva har endret seg mellom to versjoner?» direkte i nettleseren. I Stable-treet viser `qt=range&q=v7.3.1..v7.3.2&h=linux-7.3.y` alle rettelsene som er lagt til med en Stable-oppdatering.
 
-## Reading a commit
+## Lese en commit
 
-An individual commit can be addressed using its full SHA-1 hash:
+En enkelt commit kan adresseres via den fullstendige SHA-1-hashen:
 
 ```text
 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/commit/?id=<sha>
 ```
 
-The view shows the author, committer, date, parent commit (`parent`), full commit message and diff. At the end of a kernel commit message are trailers such as `Signed-off-by:`, `Reviewed-by:` and `Fixes: <sha> ("Titel")`. The `Fixes:` line names the commit that introduced the bug; this helps determine from which version a system is affected. `Link:` usually refers to the related discussion on lore.kernel.org, while `Cc: stable@vger.kernel.org` marks the fix for backporting to stable kernels.
+Visningen viser forfatter, committer, dato, overordnet commit (`parent`), den fullstendige commit-meldingen og diffen. På slutten av en kjerne-commit-melding finnes trailere som `Signed-off-by:`, `Reviewed-by:` og `Fixes: <sha> ("Titel")`. Linjen `Fixes:` angir commiten som introduserte feilen; dermed kan det avgrenses fra hvilken versjon et system er berørt. `Link:` viser som regel til den tilhørende diskusjonen i lore.kernel.org, `Cc: stable@vger.kernel.org` markerer rettelsen for tilbakeportering til Stable-kjernene.
 
-Replacing `commit` in the URL with `patch` makes the server return the commit as a patch file in mail format (`text/plain`), which can be applied with `git am` or `patch`.
+Hvis `commit` i URL-en erstattes med `patch`, leverer serveren commiten som en patchfil i e-postformat (`text/plain`), som kan brukes med `git am` eller `patch`.
 
-## Short URLs in CVE entries
+## Kort-URL-er i CVE-oppføringer
 
-Since the kernel project began assigning CVE numbers itself, entries in the CVE list and the NVD have referred to short URLs in the form `https://git.kernel.org/stable/c/<sha>`. git.kernel.org redirects these via HTTP 301 to the commit view in the appropriate tree:
+Siden kjerneprosjektet selv tildeler CVE-numre, viser oppføringene i CVE-listen og NVD til kort-URL-er på formen `https://git.kernel.org/stable/c/<sha>`. git.kernel.org videresender disse med HTTP 301 til commit-visningen i riktig tre:
 
-| Short URL | Destination |
+| Kort-URL | Mål |
 |---|---|
-| `https://git.kernel.org/stable/c/<sha>` | Commit in the stable tree `stable/linux.git` |
-| `https://git.kernel.org/linus/<sha>` | Commit in mainline `torvalds/linux.git` |
+| `https://git.kernel.org/stable/c/<sha>` | Commit i Stable-treet `stable/linux.git` |
+| `https://git.kernel.org/linus/<sha>` | Commit i Mainline `torvalds/linux.git` |
 
-A CVE entry generally lists several such links: one per stable branch to which the fix was backported, and one for mainline. The hashes differ because each backport is a separate commit. The backport's commit message names the hash of the original in mainline, either as a `commit <sha> upstream.` line or as `[ Upstream commit <sha> ]`.
+En CVE-oppføring nevner som regel flere slike lenker: én per Stable-branch som rettelsen er tilbakeportert til, og én for Mainline. Hashene er ulike fordi hver tilbakeportering er en egen commit. Commit-meldingen for tilbakeporteringen nevner hashen til originalen i Mainline, enten som linjen `commit <sha> upstream.` eller som `[ Upstream commit <sha> ]`.
 
-## Checking whether a fix is included in a version
+## Kontrollere om en rettelse er inkludert i en versjon
 
-The web interface does not show which tags contain a commit. A local clone is required for this. For this purpose, a clone without file contents is sufficient, loading only the commit history:
+Nettgrensesnittet viser ikke hvilke tagger en commit er inkludert i. Til det trengs en lokal klone. Til dette formålet holder det med en klone uten filinnhold, som bare laster commit-historikken:
 
 ```bash
 git clone --filter=blob:none --no-checkout https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git
 ```
 
 <details class="options-details">
-<summary>Options explained</summary>
+<summary>Forklaring av alternativer</summary>
 
-| Option | Effect |
+| Alternativ | Virkning |
 |---|---|
-| `clone` | Creates a local copy of the repository |
-| `--filter=blob:none` | Partial clone: loads commits and directory structures, file contents (blobs) only when needed |
-| `--no-checkout` | Does not create a working directory; not needed for history queries |
-| URL | HTTPS clone URL from the `summary` view of the stable tree |
+| `clone` | Oppretter en lokal kopi av repositoryet |
+| `--filter=blob:none` | Partial clone: laster commiter og katalogstrukturer, filinnhold (blober) først ved behov |
+| `--no-checkout` | Oppretter ingen arbeidskatalog; ikke nødvendig for spørringer i historikken |
+| URL | HTTPS-klone-URL fra `summary`-visningen av Stable-treet |
 
 </details>
 
-Then, a command in the cloned directory answers the question of the first version containing the fix:
+Deretter besvarer en kommando i den klonede katalogen spørsmålet om den første versjonen med rettelsen:
 
 ```bash
 git describe --contains <sha>
 ```
 
 <details class="options-details">
-<summary>Options explained</summary>
+<summary>Forklaring av alternativer</summary>
 
-| Option | Effect |
+| Alternativ | Virkning |
 |---|---|
-| `describe` | Describes a commit relative to a tag |
-| `--contains` | Searches for the oldest tag containing the commit instead of the most recent preceding tag |
-| `<sha>` | Commit hash, e.g. from the short URL in the CVE entry |
+| `describe` | Beskriver en commit relativt til en tagg |
+| `--contains` | Finner den eldste taggen som inneholder commiten, i stedet for den nyeste taggen før den |
+| `<sha>` | Hash for commiten, f.eks. fra kort-URL-en i CVE-oppføringen |
 
 </details>
 
-The output has the form `v7.3.2~14`: the fix is included from `v7.3.2`. `git tag --contains <sha>` lists all tags containing the commit. If only a single file or a revision is needed for reading, the `tree` and `plain` views can be used in the browser instead of cloning.
+Utdataene har formen `v7.3.2~14`: Rettelsen er inkludert fra `v7.3.2`. Alle tagger med commiten listes av `git tag --contains <sha>`. Den som bare trenger en enkelt fil eller en status for lesing, kan bruke visningene `tree` og `plain` i nettleseren i stedet for en klone.
 
-For the complete source code for building, a shallow clone of a tag is sufficient:
+For fullstendig kildekode til bygging holder det med en grunn klone av en tagg:
 
 ```bash
 git clone --depth 1 --branch v7.3 https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git
 ```
 
 <details class="options-details">
-<summary>Options explained</summary>
+<summary>Forklaring av alternativer</summary>
 
-| Option | Effect |
+| Alternativ | Virkning |
 |---|---|
-| `--depth 1` | Downloads only the latest commit without history; the download shrinks from several GB to a few hundred MB |
-| `--branch v7.3` | Selects the tag or branch to check out |
-| URL | Clone URL of mainline |
+| `--depth 1` | Laster bare siste commit uten historikk; nedlastingen reduseres fra flere GB til noen hundre MB |
+| `--branch v7.3` | Velger taggen eller branchen som sjekkes ut |
+| URL | Klone-URL for Mainline |
 
 </details>
 
-## Tracking changes
+## Følge endringer
 
-Each repository offers an Atom feed for its default branch at `…/<repository>.git/atom/`, and for mainline this is `https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/atom/`. A feed reader can therefore show new commits without the page needing to be visited regularly. For mainline, the feed generates many entries per day during the merge window; for releases and stable updates, the version overview on [kernel.org](https://kernel.org/) or its feed is the quieter source.
+Hvert repository tilbyr en Atom-feed for standardbranchen under `…/<repository>.git/atom/`, for Mainline altså `https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/atom/`. En feed-leser viser dermed nye commiter uten at siden må åpnes regelmessig. For Mainline produserer feeden mange oppføringer per dag under merge-vinduet; for utgivelser og Stable-oppdateringer er versjonsoversikten på [kernel.org](https://kernel.org/) eller dens feed den roligere kilden.
 
-## Sources
+## Endringslogg
 
-1.  [git.kernel.org](https://git.kernel.org/): Repository list with groups, owner and idle columns; search field on the home page.
+- **6. desember 2026:** Oppdatert: Versjonsangivelsen i `summary`-visningen oppdatert til Mainline-utgivelsen `v7.3` og release candidate `v7.4-rc5`.
 
-2.  [torvalds/linux.git](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/): Mainline with summary, log and tree views, clone URLs and Atom feed.
+## Kilder
 
-3.  [stable/linux.git](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/): Stable and long-term kernels, one branch per version series.
+1.  [git.kernel.org](https://git.kernel.org/): Repository-liste med grupper, Owner- og Idle-kolonne; søkefeltet på startsiden.
 
-4.  [cgit](https://git.zx2c4.com/cgit/about/): Upstream of the web interface, documentation of URL parameters.
+2.  [torvalds/linux.git](https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/): Mainline med visningene summary, log, tree, klone-URL-er og Atom-feed.
 
-5.  [Kernel Docs: Everything you ever wanted to know about Linux -stable releases](https://docs.kernel.org/process/stable-kernel-rules.html): Rules for backports, trailer `Cc: stable` and reference to the upstream commit.
+3.  [stable/linux.git](https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/): Stable- og langtidskjerner, én branch per versjonsserie.
 
-6.  [Kernel Docs: CVEs](https://docs.kernel.org/process/cve.html): CVE assignment by the kernel project and structure of the entries.
+4.  [cgit](https://git.zx2c4.com/cgit/about/): Oppstrømsprosjektet for nettgrensesnittet, dokumentasjon av URL-parametrene.
 
-7.  [Kernel Docs: Submitting patches](https://docs.kernel.org/process/submitting-patches.html): Meaning of the trailers `Fixes:`, `Link:`, `Signed-off-by:`.
+5.  [Kernel Docs: Everything you ever wanted to know about Linux -stable releases](https://docs.kernel.org/process/stable-kernel-rules.html): Regler for tilbakeporteringer, trailer `Cc: stable` og henvisning til oppstrømscommiten.
 
-8.  [git-describe](https://git-scm.com/docs/git-describe): Man page, option `--contains`.
+6.  [Kernel Docs: CVEs](https://docs.kernel.org/process/cve.html): CVE-tildeling ved kjerneprosjektet og oppbygningen av oppføringene.
 
-9.  [git-clone](https://git-scm.com/docs/git-clone): Man page, options `--filter`, `--depth`, `--branch`, `--no-checkout`.
+7.  [Kernel Docs: Submitting patches](https://docs.kernel.org/process/submitting-patches.html): Betydningen av trailerne `Fixes:`, `Link:`, `Signed-off-by:`.
 
-10.  [lore.kernel.org](https://lore.kernel.org/): Archive of kernel mailing lists referred to by the `Link:` trailers.
+8.  [git-describe](https://git-scm.com/docs/git-describe): Man-side, alternativet `--contains`.
+
+9.  [git-clone](https://git-scm.com/docs/git-clone): Man-side, alternativene `--filter`, `--depth`, `--branch`, `--no-checkout`.
+
+10.  [lore.kernel.org](https://lore.kernel.org/): Arkiv over kjerne-e-postlistene som `Link:`-trailerne viser til.
+
+11.  [kernel.org](https://www.kernel.org/): Oversikt over gjeldende Mainline-, Stable- og langtidsversjoner.

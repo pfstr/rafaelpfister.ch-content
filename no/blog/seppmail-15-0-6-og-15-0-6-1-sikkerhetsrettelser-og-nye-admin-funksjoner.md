@@ -1,83 +1,83 @@
 ---
-title: "SEPPmail 15.0.6 og 15.0.6.1: Sikkerhetsrettinger og nye administratorfunksjoner"
+title: "SEPPmail 15.0.6 and 15.0.6.1: Security fixes and new admin features"
 navTitle: "SEPPmail 15.0.6"
-description: "SEPPmail lanserte patch-utgivelsen 15.0.6 og hurtigreparasjonen 15.0.6.1 i juli 2026. I tillegg til utbedrede sårbarheter i PDF-generering og PGP-behandling gir utgivelsene et eget MFA-felt, LDAP-autentisering for administrator-GUI-en og rettinger i RuleEngine, webmail og REST-API-et."
+description: "SEPPmail released patch version 15.0.6 and hotfix 15.0.6.1 in July 2026. In addition to fixing vulnerabilities in PDF generation and PGP processing, the releases introduce a separate MFA field, LDAP authentication for the admin GUI, and fixes for RuleEngine, webmail and the REST API."
 date: "2026-07-29"
 kategorie: "SEPPmail"
-timeToRead: "5 min lesetid"
+timeToRead: "5 min. reading time"
 themen:
   - seppmail
 slug: "seppmail-15-0-6-og-15-0-6-1-sikkerhetsrettelser-og-nye-admin-funksjoner"
 translationId: "article-3046fc35b259929b"
 draft: false
 translationOf: seppmail-releases-15-0-6-und-15-0-6-1
-translationSourceHash: 636a7246234584a2b5797f53239fe65129de0f4463b8f773d0a7d9ed06d61f91
+translationSourceHash: 2fa5491ad2cf0aa6549374d851702c9e389ced43aaf48c389d08d86586723596
 translationModel: gpt-5.6-terra
-translatedAt: 2026-09-03T08:16:22.382Z
+translatedAt: 2026-12-07T03:27:36.108Z
 translationReview: automatic
 url: https://rafaelpfister.ch/no/blog/seppmail-15-0-6-og-15-0-6-1-sikkerhetsrettelser-og-nye-admin-funksjoner
 ---
 
-# SEPPmail 15.0.6 og 15.0.6.1: Sikkerhetsrettinger og nye administratorfunksjoner
+# SEPPmail 15.0.6 and 15.0.6.1: Security fixes and new admin features
 
-SEPPmail lanserte patch-utgivelsen 15.0.6 21. juli 2026 og hurtigreparasjonen 15.0.6.1 én dag senere. Patch-utgivelsen lukker flere sårbarheter, oppdaterer OpenSSH og OpenSSL og gir merkbare forbedringer for administrasjonen. Hurtigreparasjonen retter to feil i RuleEngine som ble introdusert eller synlige med 15.0.6. Endringene gjelder også Appliances som drives som HIN Mailgateway, ettersom disse er basert på samme SEPPmail-fastvare.
+On 21 July 2026, SEPPmail released patch version 15.0.6, followed by hotfix 15.0.6.1 one day later. The patch release closes several vulnerabilities, updates OpenSSH and OpenSSL, and brings noticeable improvements for administration. The hotfix corrects two errors in the RuleEngine that were introduced or became apparent with 15.0.6. The changes also affect appliances operated as HIN Mailgateway, as they are based on the same SEPPmail firmware.
 
-## Hurtigreparasjon 15.0.6.1 fra 22. juli 2026
+## Hotfix 15.0.6.1 of 22 July 2026
 
-Hurtigreparasjonen løser to punkter i RuleEngine. For det første hindret en udefinert verdi i Message-objektet at loggoppføringer ble skrevet til e-postloggen. Berørte meldinger gikk dermed gjennom systemet uten logging. For det andre gjenkjenner RuleEngine nå retningen til arkiverte e-poster, slik at leveringen deres håndteres korrekt.
+The hotfix resolves two issues in the RuleEngine. First, an undefined value in the message object prevented log entries from being written to the mail log. Affected messages therefore passed through the system without being logged. Second, the RuleEngine now detects the direction of archived emails so that their delivery is handled correctly.
 
-De som allerede har installert 15.0.6 eller planlegger oppdateringen, bør gå direkte til 15.0.6.1.
+Anyone who has already installed 15.0.6 or is planning the update should go straight to 15.0.6.1.
 
-HIN-Appliances har tilsynelatende også mottatt hurtigreparasjonen: En HIN Mailgateway med installert versjon 15.0.6-RC-42-g278c81f84 melder nå 15.0.6-RC-88-g916e513cc som neste versjon i 15.0-grenen. RC-betegnelsene i HIN-fastvaren kan ikke tilordnes direkte til en SEPPmail-utgivelse, men tidspunktet da den ble tilbudt, taler for hurtigreparasjonen.
+The HIN appliances apparently received the hotfix as well: a HIN Mailgateway with version 15.0.6-RC-42-g278c81f84 installed now reports 15.0.6-RC-88-g916e513cc as the next version in the 15.0 branch. The RC designations of the HIN firmware cannot be directly mapped to a SEPPmail release, but the timing of the offer points to the hotfix.
 
-## Sikkerhetsrettinger i 15.0.6
+## Security fixes in 15.0.6
 
-Den viktigste delen av patch-utgivelsen er tre rettinger i sikkerhetsarkitekturen:
+The most important part of the patch release consists of three fixes to the security architecture:
 
-- En mulig path-traversal-sårbarhet i PDF-genereringen ble lukket. Den ble funnet av InfoGuard.
-- Alt innhold dekryptert via PGP Base64-kodes nå for å forhindre MIME-structure-injection.
-- Funksjonen hashencrypt ble lagt om til AES-256-CBC med PBKDF2.
+- A possible path traversal vulnerability in PDF generation was closed. It was discovered by InfoGuard.
+- All content decrypted via PGP is now Base64-encoded to prevent MIME structure injection.
+- The hashencrypt function was changed to AES-256-CBC with PBKDF2.
 
-I tillegg kommer oppdaterte biblioteker: OpenSSH 10.4 og OpenSSL 3.0.21 utbedrer til sammen over tjue CVE-er. Bare på grunn av disse punktene anbefales oppdateringen for produksjonssystemer.
+Updated libraries are also included: OpenSSH 10.4 and OpenSSL 3.0.21 fix more than twenty CVEs between them. These points alone make the update advisable for production systems.
 
-## Nye funksjoner for administrasjon
+## New features for administration
 
-Tre endringer i administrator-GUI-en merkes i hverdagen:
+Three changes in the admin GUI stand out in day-to-day use:
 
-- **Eget MFA-inndatafelt:** Den andre faktoren trenger ikke lenger å legges til passordet, men har sitt eget felt. Dette fjerner en langvarig feilkilde ved innlogging.
-- **LDAP-autentisering for administrator-GUI-en:** Administratorer kan nå autentisere seg mot en ekstern LDAP-server i stedet for å vedlikeholde lokale kontoer på Appliance-en. Oppsettet er beskrevet i artikkelen om [tilkobling av administrator-GUI-en til Active Directory](/blog/seppmail-admin-gui-ldap-authentifizierung). Om HIN Mailgateway også har fått denne funksjonen, tester jeg fortsatt og vil deretter oppdatere artikkelen; siden HIN bruker samme fastvarebase, går jeg ut fra det.
-- **AutoRenew-knapp for MPKI:** I innstillingene for MPKI-Connector kan automatisk sertifikatfornyelse startes manuelt med «Trigger AutoRenew... ».
+- **Separate MFA input field:** The second factor no longer has to be appended to the password, but has its own field. This eliminates a long-standing source of login errors.
+- **LDAP authentication for the admin GUI:** Administrators can now authenticate against an external LDAP server instead of maintaining local accounts on the appliance. Setup is described in the article on [connecting the admin GUI to Active Directory](/blog/seppmail-admin-gui-ldap-authentifizierung). Whether the HIN Mailgateway has also received this feature is still being tested, and I will add the result to the article afterwards; since HIN uses the same firmware base, I assume it has.
+- **AutoRenew button for MPKI:** In the MPKI connector settings, automatic certificate renewal can be triggered manually using «Trigger AutoRenew...». 
 
-I tillegg bruker Appliance-en nå konsekvent gyldige tidssoner (standard: Europe/Zurich), og System Object ID under System >> Advanced View valideres som en gyldig OID.
+In addition, the appliance now consistently uses valid time zones (default: Europe/Zurich), and the System Object ID under System >> Advanced View is validated as a valid OID.
 
-## E-postbehandling og webmail
+## Mail processing and webmail
 
-Fire punkter ble rettet i RuleEngine. Emnebehandlingen fungerer nå også ved ukjent encoding. Meldinger avvises når en signatur er eksplisitt forespurt, men ikke kan opprettes; tidligere kunne slike meldinger fortsette usignert. Arkivkopier går nå gjennom leveringsfunksjonen og får dermed ARC-headere. Og for PGP-meldinger uten MDC-data ignoreres MDC-feil i stedet for å forstyrre behandlingen.
+Four issues were corrected in the RuleEngine. Subject handling now also works with unknown encoding. Messages are bounced if a signature is explicitly requested but cannot be created; previously, such messages could continue unsigned. Archive copies now pass through the delivery function and thus receive ARC headers. And for PGP messages without MDC data, MDC errors are ignored instead of disrupting processing.
 
-I webmail (GINA) ble fire feil rettet: Automatisk sletting av ikke-registrerte kontoer etter utløpet av karensperioden fungerer igjen, funksjonen hashdecrypt ga i enkelte tilfeller et falskt positivt dekrypteringsresultat, tilføyelse av et vedlegg tømte feltene Til og CC, og tidsvisningen i SMS-loggene var feil.
+Four errors were fixed in webmail (GINA): automatic deletion of unregistered accounts after the grace period has expired works again, the hashdecrypt function returned a false-positive decryption result in certain cases, adding an attachment cleared the To and CC fields, and the time output in the SMS logs was incorrect.
 
-## REST-API, cluster og backup
+## REST API, cluster and backup
 
-REST-API-et får rettinger på flere endepunkter: /system/ifaliasconfig (håndtering av null-verdier), /system/applySysconfig (tilgangskonfigurasjon), /crypto/domain/{domainName} (opplasting av domene-sertifikater) samt GET og POST /ssl/csr. Tidsavbruddet for REST-kall ble økt fra 300 til 900 sekunder, noe som gjør langvarige forespørsler som større konfigurasjonsendringer mer pålitelige.
+The REST API receives fixes in several endpoints: /system/ifaliasconfig (handling null values), /system/applySysconfig (access configuration), /crypto/domain/{domainName} (uploading domain certificates), as well as GET and POST /ssl/csr. The timeout for REST calls was increased from 300 to 900 seconds, making long-running requests such as larger configuration changes more reliable.
 
-I cluster-drift blokkerte tidligere en eksisterende CARP-IP IP-innstillingene til et nylig lagt til medlem; dette er rettet. Før den daglige opprettelsen av snapshot kontrollerer backupen nå også om databasen er korrupt før snapshotet skrives.
+In cluster operation, an existing CARP IP previously blocked the IP settings of a newly added member; this has been fixed. Before the daily snapshot is created, the backup now also checks for a corrupt database before writing the snapshot.
 
-## Sammenheng med innloggingsfeilen i 15.0.5
+## Relation to the login outage under 15.0.5
 
-Ved oppdatering av et cluster til 15.0.5 kunne innloggingen feile på begge noder. Feilbildet og gjenopprettingen er beskrevet i artikkelen om [innloggingsfeil etter 15.0.5-oppdateringen](/blog/hin-update-issue-version-15.0.5). Produsenten kjente allerede til problemet på det tidspunktet og varslet en retting i en påfølgende versjon.
+When updating a cluster to 15.0.5, login could fail on both nodes. The issue and recovery are described in the article on the [login outage after the 15.0.5 update](/blog/hin-update-issue-version-15.0.5). The manufacturer was already aware of the issue at the time and announced a fix for a subsequent version.
 
-I Release Notes for 15.0.6 finnes det nå nøyaktig én oppføring som passer med dette feilbildet: «prevent password rehashing when cluster members use different firmware versions». Under en cluster-oppdatering kjører nodene uunngåelig midlertidig med ulike fastvareversjoner. Hvis én node i denne fasen beregner passordhasher på nytt og replikerer dem i clusteret, passer ikke hashene lenger med den andre versjonen, og innloggingen mislykkes på begge noder, akkurat som ved utfallet som ble observert den gangen. Release Notes nevner ikke innloggingsfeilen uttrykkelig, men oppføringen dekker nøyaktig konstellasjonen som utløste den. Årsaken er dermed håndtert i 15.0.6; nødprosedyren med oppløsning av clusteret som var nødvendig i 15.0.5, bør være unødvendig ved fremtidige oppdateringer.
+The release notes for 15.0.6 now contain exactly one entry that matches this issue: «prevent password rehashing when cluster members use different firmware versions». During a cluster update, the nodes inevitably run temporarily with different firmware versions. If one node recalculates password hashes during this phase and replicates them to the cluster, the hashes no longer match on the other version, and login fails on both nodes, exactly as in the outage observed at the time. The release notes do not explicitly mention the login outage, but the entry covers precisely the situation that triggered it. The cause is therefore addressed in 15.0.6; the emergency procedure involving cluster dissolution that was necessary in 15.0.5 should no longer be required for future updates.
 
-## Mindre rettinger
+## Minor fixes
 
-I e-postloggen ble datumsorteringen rettet, som tidligere sorterte alfabetisk i stedet for kronologisk, og den viste størrelsen på LFT-meldinger stemmer igjen. Tilgang til ikke-eksisterende X-headere loggføres ikke lenger. CertCentral-Connectoren for MPKI håndterer inndata- og REST-feil mer robust.
+In the mail log, date sorting was corrected, which had previously sorted alphabetically rather than chronologically, and the displayed size of LFT messages is correct again. Accesses to non-existent X headers are no longer logged. The CertCentral connector of MPKI handles input and REST errors more robustly.
 
-## Vurdering
+## Assessment
 
-De to RuleEngine-feilene fra hurtigreparasjonen taler for å hoppe over 15.0.6 og bruke 15.0.6.1 direkte. For cluster bør du opprette snapshots av begge noder før oppdateringen og følge oppdateringsrekkefølgen i produsentens dokumentasjon. Innloggingsfeilen i 15.0.5 har vist hvorfor denne forberedelsen ikke er en formalitet.
+The two RuleEngine errors addressed by the hotfix suggest skipping 15.0.6 and deploying 15.0.6.1 directly. For clusters, create snapshots of both nodes before updating and follow the update sequence in the manufacturer's documentation. The login outage under 15.0.5 showed why this preparation is not merely a formality.
 
 ## Kilder
 
-1.  [SEPPmail-dokumentasjon – «Revision History»](https://docs.seppmail.com/ch/20_revision-history.html): Offisielle Release Notes for 15.0.6 og 15.0.6.1 med alle enkeltdetaljer.
+1.  [SEPPmail documentation – «Revision History»](https://docs.seppmail.com/ch/20_revision-history.html): Official release notes for 15.0.6 and 15.0.6.1, including all individual items.
 
-2.  [HIN Mailgateway 15.0.5: Løs innloggingsfeil etter cluster-oppdateringen](/blog/hin-update-issue-version-15.0.5): Hvorfor snapshots og riktig oppdateringsrekkefølge i clusteret er avgjørende.
+2.  [HIN Mailgateway 15.0.5: Fixing login outage after the cluster update](/blog/hin-update-issue-version-15.0.5): Why snapshots and the correct update sequence in the cluster are crucial.

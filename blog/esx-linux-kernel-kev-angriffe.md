@@ -3,6 +3,7 @@ title: "VMware ESX und Linux-Kernel: CISA meldet Angriffe auf CVE-2026-41709 und
 navTitle: "ESX + Fragnesia (KEV)"
 description: "CISA hat am 28. Oktober 2026 zwei Lücken in den KEV-Katalog aufgenommen: CVE-2026-41709 in VMware ESX (Operationen ohne Protokolleintrag, CVSS 2.7) und CVE-2026-46300 (Fragnesia) im Linux-Kernel (Rechteausweitung, CVSS 7.8). Beide wurden in realen Angriffsketten eingesetzt. Updates gibt es seit Monaten."
 date: "2026-10-29"
+aktualisiert: "2026-12-06"
 kategorie: "Sicherheitslücken"
 timeToRead: "6 Min. Lesezeit"
 themen:
@@ -120,15 +121,19 @@ Eine lokale Rechteausweitung ist damit auch auf Appliances relevant: Eine Webanw
 
 ## php2shell und PAN-OS
 
-PHP hat die php2shell-Lücken am 21. Oktober 2026 geschlossen (PHP 8.5.12, 8.4.27, 8.3.36 und 8.2.35); CISA führt beide seit dem 26. Oktober im KEV-Katalog. Palo Alto Networks meldet aktive Angriffe auf das Management-Webinterface von PAN-OS über diese Lücken (Advisory CVE-2026-109618, CVSS 4.0 9.2). Betroffen sind PA-Series- und VM-Series-Firewalls sowie Panorama; GlobalProtect und Captive Portal sind laut Hersteller nicht betroffen. Für die unterstützten Versionen 10.2 bis 12.2 sind Hotfixes erschienen; für 11.1.7-h12 nennt das Advisory den 30. Oktober 2026. Das Risiko ist am höchsten, wenn das Management-Interface aus dem Internet erreichbar ist; Palo Alto empfiehlt, den Zugriff auf vertrauenswürdige interne Adressen zu beschränken.
+PHP hat die php2shell-Lücken am 21. Oktober 2026 geschlossen (PHP 8.5.12, 8.4.27, 8.3.36 und 8.2.35); CISA führt beide seit dem 26. Oktober im KEV-Katalog. Am 19. November 2026 veröffentlichte PHP zudem Fixes für 18 weitere Sicherheitslücken in allen unterstützten Versionen. Palo Alto Networks meldet aktive Angriffe auf das Management-Webinterface von PAN-OS über diese Lücken (Advisory CVE-2026-109618, CVSS 4.0 9.2). Betroffen sind PA-Series- und VM-Series-Firewalls sowie Panorama; GlobalProtect und Captive Portal sind laut Hersteller nicht betroffen. Für die unterstützten Versionen 10.2 bis 12.2 sind Hotfixes verfügbar, beispielsweise 11.1.7-h12, 11.1.16-h4 und 12.2.4-h1. Das Risiko ist am höchsten, wenn das Management-Interface aus dem Internet erreichbar ist; Palo Alto empfiehlt, den Zugriff auf vertrauenswürdige interne Adressen zu beschränken.
 
 ## Was jetzt zu tun ist
 
 1. ESX-Hosts auf die Fixversionen aus VMSA-2026-0006 bringen. Das Advisory schliesst zugleich die kritischen Lücken CVE-2026-59309, CVE-2026-59310 und CVE-2026-47876.
 2. Linux-Systeme auf einen Kernel mit Fragnesia-Fix aktualisieren und neu starten. Das betrifft auch Appliances auf Linux-Basis, für die der Hersteller ein eigenes Update liefern muss.
-3. PHP auf die Versionen vom 21. Oktober 2026 oder einen Distributions-Backport aktualisieren; bei PAN-OS die Hotfixes aus dem Advisory einspielen.
+3. PHP auf den aktuellen Patchstand der unterstützten Version aktualisieren oder einen Distributions-Backport installieren; bei PAN-OS die Hotfixes aus dem Advisory einspielen.
 4. Management-Schnittstellen von Firewalls, Hypervisoren und vCenter nicht aus dem Internet erreichbar machen.
 5. Bei Verdacht auf Kompromittierung von ESX-Hosts die Protokolle mit externen Quellen abgleichen, weil das Host-Log vor dem Update unvollständig sein kann.
+
+## Änderungsverlauf
+
+- **6. Dezember 2026:** Ergänzt: PHP veröffentlichte am 19. November Fixes für 18 weitere Sicherheitslücken. Korrigiert: Der PAN-OS-Hotfix 11.1.7-h12 war bereits verfügbar, nicht erst für den 30. Oktober angekündigt.
 
 ## Quellen
 
@@ -151,3 +156,5 @@ PHP hat die php2shell-Lücken am 21. Oktober 2026 geschlossen (PHP 8.5.12, 8.4.2
 9.  [heise online: Angriffe auf Linux- und VMware-ESX-Schwachstellen](https://www.heise.de/news/Angriffe-auf-Linux-und-VMware-ESX-Schwachstellen-11503947.html): deutschsprachige Meldung mit Einordnung der niedrigen Broadcom-Bewertung.
 
 10.  [heise online: Fragnesia: Microsoft warnt vor weiterer Rechteausweitungslücke in Linux](https://www.heise.de/news/Fragnesia-Microsoft-warnt-vor-weiterer-Rechteausweitungsluecke-in-Linux-11294817.html): Details zu Entdeckung, Exploit und Workaround.
+
+11.  [Palo Alto Networks Unit 42: Critical Vulnerabilities in PHP (Updated November 19)](https://unit42.paloaltonetworks.com/cve-2026-109618-cve-2026-109619/): Meldung zu weiteren PHP-Fixes vom 19. November 2026 und zur Ausnutzung gegen exponierte PAN-OS-Management-Interfaces.

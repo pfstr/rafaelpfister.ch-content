@@ -3,6 +3,7 @@ title: "git.kernel.org erklärt: Aufbau der Seite und praktische Nutzung"
 navTitle: "git.kernel.org"
 description: "git.kernel.org ist das Git-Hosting der Linux-Kernel-Entwicklung. Die Übersicht erklärt die Repository-Liste, das Pfadschema, die Ansichten summary, log, tree und commit, die Suchparameter in der URL und die Kurz-URLs, auf die Kernel-CVEs verweisen."
 date: "2026-10-29"
+aktualisiert: "2026-12-06"
 kategorie: "Linux-Kernel"
 timeToRead: "9 Min. Lesezeit"
 themen:
@@ -90,7 +91,7 @@ Ein Klick auf einen Repository-Namen öffnet die Ansicht `summary`. Die Tab-Leis
 
 </details>
 
-In der `summary`-Ansicht ist der Tag-Block nützlich, um die aktuelle Version abzulesen: Die Mainline zeigt Release-Candidates (`v7.3-rc7`) und Releases (`v7.3`). Die Download-Links erzeugen ein Archiv auf Anfrage und sind dafür nicht immer verfügbar; für fertige Releases sind die Tarballs auf [kernel.org](https://kernel.org/) bzw. `cdn.kernel.org` der vorgesehene Bezugsweg, dort auch mit PGP-Signatur.
+In der `summary`-Ansicht ist der Tag-Block nützlich, um die aktuelle Version abzulesen: Die Mainline zeigt Release-Candidates (`v7.4-rc5`) und Releases (`v7.3`). Die Download-Links erzeugen ein Archiv auf Anfrage und sind dafür nicht immer verfügbar; für fertige Releases sind die Tarballs auf [kernel.org](https://kernel.org/) bzw. `cdn.kernel.org` der vorgesehene Bezugsweg, dort auch mit PGP-Signatur.
 
 Am Ende der `summary`-Ansicht stehen die Clone-URLs. Neben `https://` und dem unverschlüsselten `git://` ist ein Spiegel bei Google (`kernel.googlesource.com`) angegeben, der denselben Inhalt liefert.
 
@@ -202,6 +203,10 @@ git clone --depth 1 --branch v7.3 https://git.kernel.org/pub/scm/linux/kernel/gi
 
 Jedes Repository bietet einen Atom-Feed des Standard-Branches unter `…/<repository>.git/atom/`, für die Mainline also `https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git/atom/`. Ein Feed-Reader zeigt damit neue Commits an, ohne dass die Seite regelmässig aufgerufen werden muss. Für die Mainline erzeugt der Feed während des Merge-Windows viele Einträge pro Tag; für Releases und Stable-Updates ist die Versionsübersicht auf [kernel.org](https://kernel.org/) bzw. deren Feed die ruhigere Quelle.
 
+## Änderungsverlauf
+
+- **6. Dezember 2026:** Aktualisiert: Die Versionsangabe in der `summary`-Ansicht auf den Mainline-Release `v7.3` und den Release-Candidate `v7.4-rc5` nachgeführt.
+
 ## Quellen
 
 1.  [git.kernel.org](https://git.kernel.org/): Repository-Liste mit Gruppen, Owner- und Idle-Spalte; Suchfeld der Startseite.
@@ -223,3 +228,5 @@ Jedes Repository bietet einen Atom-Feed des Standard-Branches unter `…/<reposi
 9.  [git-clone](https://git-scm.com/docs/git-clone): Manpage, Optionen `--filter`, `--depth`, `--branch`, `--no-checkout`.
 
 10.  [lore.kernel.org](https://lore.kernel.org/): Archiv der Kernel-Mailinglisten, auf das die `Link:`-Trailer verweisen.
+
+11.  [kernel.org](https://www.kernel.org/): Übersicht der aktuellen Mainline-, Stable- und Longterm-Versionen.
