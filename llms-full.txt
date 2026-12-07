@@ -833,6 +833,197 @@ Aktualisieren Sie alle Clients auf 1.5.4. Unter Linux und macOS gehen Sie nach d
 
 ----
 
+# Exchange-Zero-Day CVE-2026-145693: OWA-Lücke wird ausgenutzt, die Mitigation fehlt auf aktuellen Builds noch
+
+URL: https://rafaelpfister.ch/blog/exchange-owa-zero-day-cve-2026-145693
+Datum: 2026-12-07
+
+# Exchange-Zero-Day CVE-2026-145693: OWA-Lücke wird ausgenutzt, die Mitigation fehlt auf aktuellen Builds noch
+
+Microsoft hat am 6. Dezember 2026 die Schwachstelle CVE-2026-145693 in Exchange Server SE veröffentlicht. Es handelt sich um eine Cross-Site-Scripting-Lücke (CWE-79) in Outlook on the Web (OWA), die Microsoft als *Spoofing* mit CVSS 3.1 9.3 und *Critical* einstuft. Laut Security Update Guide wird die Lücke bereits ausgenutzt. Ein Sicherheitsupdate gibt es nicht; Microsoft kündigt es ohne Datum an und verweist bis dahin auf eine temporäre Mitigation.
+
+Kurzfazit: Betroffen ist jeder Exchange Server SE, unabhängig vom Update-Stand. Exchange Online ist nicht betroffen. Die Mitigation ist identisch mit der vom Mai 2026 für CVE-2026-42897. Prüfen Sie heute, ob sie auf Ihren Servern tatsächlich aktiv ist: Stand 7. Dezember 2026, 14:30 Uhr, verteilt der Emergency Mitigation Service sie nur an Server bis zum Juni-SU. Server mit dem Juli-SU oder neuer, also alle regelmässig gepatchten Systeme, erhalten sie über diesen Weg noch nicht.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Unterstützung bei der Absicherung</p>
+<p>Wenn Sie Hilfe beim Prüfen oder Setzen der Mitigation brauchen, nutzen Sie bitte das <a href="https://adeptio.ch/">Kontaktformular auf adeptio.ch</a>.</p>
+</div>
+
+## Die Lücke im Überblick
+
+| Merkmal | Angabe laut Microsoft |
+|---|---|
+| CVE | CVE-2026-145693 |
+| Titel | Microsoft Exchange Server Spoofing Vulnerability |
+| Schwachstellentyp | Cross-Site-Scripting (CWE-79) in Outlook on the Web |
+| CVSS 3.1 | 9.3, `AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N` |
+| Ausnutzung | «Exploitation Detected» |
+| Öffentlich bekannt vor Veröffentlichung | Nein |
+| Betroffen | Exchange Server SE in jedem Update-Stand |
+| Nicht betroffen | Exchange Online |
+| Sicherheitsupdate | keines, angekündigt ohne Datum |
+| Mitigation | identisch mit CVE-2026-42897 (Mai 2026) |
+
+Ein Angreifer braucht kein Konto in der Organisation. Er schickt eine präparierte E-Mail an ein Postfach auf dem Server. Öffnet die Empfängerin oder der Empfänger diese Nachricht in OWA und sind bestimmte Interaktionsbedingungen erfüllt, läuft Skriptcode des Angreifers in der OWA-Sitzung im Browser. Damit kann er Nachrichten des Postfachs lesen und E-Mails im Namen des Benutzers versenden. Welche Interaktion genau nötig ist, nennt Microsoft nicht. Die Lücke betrifft den Browser des Opfers; Code auf dem Exchange-Server selbst führt der Angreifer damit nicht aus.
+
+Das Muster entspricht CVE-2026-42897 vom 14. Mai 2026: ebenfalls eine OWA-Cross-Site-Scripting-Lücke, die über eine präparierte E-Mail ausgelöst wird. Den Hintergrund zur damaligen Mitigation und ihrem Rückbau beschreibt der [Artikel zum Juli-SU](/blog/exchange-security-updates-juli-2026).
+
+## Exchange 2016 und 2019
+
+Für Exchange Server 2016 und 2019 war das [Oktober-SU 2026](/blog/exchange-security-updates-oktober-2026) das letzte Update, auch im ESU-Programm. Microsoft prüft diese Versionen nicht mehr auf Schwachstellen. Dass sie für CVE-2026-145693 nicht als betroffen aufgeführt sind, bedeutet deshalb nicht, dass sie sicher sind: Der Blogbeitrag des Exchange-Teams bezeichnet sie als dauerhaft verwundbar. Einen Mitigationsweg für diese Versionen beschreibt Microsoft nicht. Für diese Server bleibt nur die Migration auf Exchange Server SE oder Exchange Online; bis dahin lässt sich das Risiko nur durch Einschränkung von OWA verringern (siehe unten).
+
+## Die Mitigation
+
+Microsoft reaktiviert die Mitigation vom Mai 2026. Technisch ist sie eine IIS-URL-Rewrite-Regel, die eine Content Security Policy für OWA setzt. Es gibt zwei Wege, sie einzuspielen.
+
+### Weg 1: Emergency Mitigation Service
+
+Der Emergency Mitigation Service (EM Service) ist seit 2021 standardmässig aktiv. Er fragt stündlich die Mitigationsliste bei Microsoft ab und setzt die passenden Regeln. Neue Mitigationen erhalten laut Microsoft nur Server ab dem Juni-SU 2026.
+
+Die Mitigationsliste ist öffentlich abrufbar. Sie trägt Stand 7. Dezember 2026 die Version **1.0.21**, und der Eintrag **M2** (CVE-2026-42897) endet für Exchange SE bei Build **15.2.2562.45**, dem Juli-SU. Server mit diesem oder einem neueren Build erhalten M2 über den EM Service damit nicht. Das deckt sich mit Rückmeldungen von Administratoren unter dem Blogbeitrag des Exchange-Teams, deren Server mit dem November-SU (15.2.2562.57) die Mitigation mit der Meldung «applicability check for mitigations M2.* failed» übersprungen haben. Ein Microsoft-Mitarbeiter schrieb dort, mit der Listenversion 1.0.23 sollte die Mitigation greifen.
+
+| Build | SU | EM Service setzt M2 (Liste 1.0.21) |
+|---|---|---|
+| 15.2.2562.43 | Juni 2026 | ja |
+| 15.2.2562.45 | Juli 2026 | nein |
+| 15.2.2562.46 bis 15.2.2562.57 | August bis November 2026 | nein |
+
+Die aktuelle Listenversion können Sie selbst abfragen:
+
+```powershell
+$Antwort = Invoke-WebRequest -UseBasicParsing -Uri "https://officeclient.microsoft.com/getexchangemitigations"
+([xml]$Antwort.Content).EOCS.version
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-UseBasicParsing` | lädt die Antwort ohne HTML-Auswertung (nötig in Windows PowerShell 5.1 ohne Internet-Explorer-Engine) |
+| `-Uri` | Adresse der Mitigationsliste, die auch der EM Service abfragt |
+| `[xml]` | wandelt den Inhalt in ein XML-Objekt um |
+| `.EOCS.version` | gibt die Versionsnummer der Liste aus |
+
+</details>
+
+Ob eine Mitigation auf einem Server aktiv ist, zeigt dieses Cmdlet in der Exchange Management Shell:
+
+```powershell
+Get-ExchangeServer | Format-List Name,AdminDisplayVersion,MitigationsEnabled,MitigationsApplied,MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `Name` | Servername |
+| `AdminDisplayVersion` | installierter Build |
+| `MitigationsEnabled` | ob der EM Service Mitigationen automatisch setzt |
+| `MitigationsApplied` | aktuell angewandte Mitigationen; hier muss ein Eintrag `M2.1.x` stehen |
+| `MitigationsBlocked` | Mitigationen, die der EM Service ignoriert |
+
+</details>
+
+**Prüfen Sie `MitigationsBlocked`.** Im Juli 2026 haben viele Administratoren `M2.1.0` auf die Blockliste gesetzt, damit der EM Service die alte Regel nach dem Juli-SU nicht wieder einträgt. Dieser Eintrag verhindert jetzt, dass die Mitigation zurückkommt. Heben Sie ihn auf:
+
+```powershell
+Set-ExchangeServer -Identity "<Servername>" -MitigationsBlocked @()
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-Identity` | der Server, dessen Einstellung geändert wird |
+| `-MitigationsBlocked @()` | leert die Blockliste; enthält sie weitere Einträge, geben Sie diese statt der leeren Liste an |
+
+</details>
+
+Den Gesamtzustand inklusive EM Service prüft der Exchange Health Checker im Abschnitt «EEMS check».
+
+### Weg 2: Exchange On-premises Mitigation Tool
+
+Für Server ohne Verbindung zum Internet oder ohne aktiven EM Service stellt Microsoft das Exchange On-premises Mitigation Tool (EOMT) bereit. Microsoft nennt dafür diesen Aufruf:
+
+```powershell
+Get-ExchangeServer | Where-Object { $_.ServerRole -ne "Edge" } | .\EOMT.ps1 -CVE "CVE-2026-42897"
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `Get-ExchangeServer` | liest alle Exchange-Server der Organisation |
+| `Where-Object { $_.ServerRole -ne "Edge" }` | schliesst Edge-Transport-Server aus |
+| `-CVE "CVE-2026-42897"` | wählt die Mitigation vom Mai 2026; sie gilt laut Microsoft unverändert für CVE-2026-145693 |
+
+</details>
+
+Auch hier gibt es Rückmeldungen unter dem Blogbeitrag: Das EOMT-Skript in der Version 26.07.21.1515 erkennt auf Builds ab dem Juli-SU, dass der Fix für CVE-2026-42897 installiert ist, und überspringt die Mitigation. Microsoft hat dazu bis zum 7. Dezember 2026, 14:30 Uhr, keine korrigierte Version und keine Anleitung veröffentlicht. Prüfen Sie nach dem Aufruf mit dem Cmdlet oben oder im IIS-Manager unter *URL Rewrite*, ob die Regel tatsächlich vorhanden ist. Laden Sie EOMT vor dem Einsatz neu herunter, damit Sie eine allfällig korrigierte Version erhalten.
+
+### Bekannte Nebenwirkungen
+
+Microsoft nennt für die Mitigation diese Einschränkungen:
+
+- Kalender lassen sich in OWA nicht drucken.
+- Eingebettete Bilder werden im Lesebereich eventuell nicht korrekt angezeigt.
+- Veröffentlichte Kalender können den HTTP-Fehler 500 liefern.
+- Das Health Set `OWACalendar.Proxy` kann als *Unhealthy* erscheinen. Microsoft empfiehlt, diese Meldung bis zum Fix zu ignorieren.
+
+Die Mitigation wirkt nicht für OWA-Sitzungen im Internet Explorer oder in Microsoft Edge im IE-Modus, weil diese keine Content Security Policy unterstützen.
+
+## OWA einschränken, solange die Mitigation fehlt
+
+Microsoft nennt nur OWA als Angriffsweg. Solange die Mitigation auf einem Server nicht aktiv ist, lässt sich das Risiko verringern, indem Sie OWA für Postfächer abschalten, die es nicht zwingend brauchen. Das ist eine eigene Einschätzung, keine Empfehlung von Microsoft:
+
+```powershell
+Set-CASMailbox -Identity "<Postfach>" -OWAEnabled $false
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-Identity` | das Postfach, für das OWA abgeschaltet wird |
+| `-OWAEnabled $false` | sperrt den Zugriff auf Outlook on the Web für dieses Postfach; Outlook-Desktop und mobile Clients bleiben unverändert |
+
+</details>
+
+Ein Reverse Proxy mit Vorauthentifizierung vor OWA schützt in diesem Fall nicht: Die schädliche E-Mail kommt über SMTP ins Postfach, und der Angriff läuft in der bereits angemeldeten Sitzung.
+
+## Was jetzt zu tun ist
+
+1. Build aller Exchange-Server mit der [Übersicht der Exchange-Buildnummern](/tools/exchange-builds) abgleichen.
+2. Mit `Get-ExchangeServer` prüfen, ob `M2.1.x` unter `MitigationsApplied` steht und ob `MitigationsBlocked` leer ist.
+3. Fehlt die Mitigation: Blockliste leeren, EOMT versuchen und das Ergebnis im IIS-Manager kontrollieren. Die Listenversion der Mitigationen regelmässig abfragen; ab einer neueren Version als 1.0.21 sollte der EM Service die Regel innerhalb einer Stunde setzen.
+4. Bis dahin OWA für Postfächer abschalten, die es nicht brauchen, und Benutzer mit Internet Explorer oder Edge im IE-Modus auf einen aktuellen Browser umstellen.
+5. Das angekündigte Sicherheitsupdate sofort nach Erscheinen installieren. Danach die Mitigation erst entfernen, wenn Microsoft dies freigibt.
+
+Dieser Artikel wird nachgeführt, sobald Microsoft die Mitigationsliste aktualisiert oder das Sicherheitsupdate veröffentlicht.
+
+## Quellen
+
+1.  [Microsoft Security Response Center: CVE-2026-145693](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693): CVSS-Vektor, CWE-79, Status «Exploitation Detected», betroffenes Produkt Exchange Server SE.
+
+2.  [Microsoft Exchange Team Blog: Addressing the Exchange Server December 2026 vulnerability CVE-2026-145693](https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588): Mitigation, EOMT-Aufruf, Nebenwirkungen, Aussage zu Exchange 2016 und 2019; in den Kommentaren die Rückmeldungen zu EM Service und EOMT auf aktuellen Builds.
+
+3.  [Microsoft: Exchange Emergency Mitigation Service](https://learn.microsoft.com/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): Funktionsweise, Anzeige angewandter und blockierter Mitigationen.
+
+4.  [Microsoft: Mitigationsliste des EM Service](https://officeclient.microsoft.com/getexchangemitigations): am 7. Dezember 2026 um 14:30 Uhr abgefragt, Version 1.0.21, M2 mit Endversion 15.02.2562.045 für Exchange SE.
+
+5.  [CSS-Exchange: Exchange On-premises Mitigation Tool (EOMT)](https://microsoft.github.io/CSS-Exchange/Security/EOMT/): Download und Parameter.
+
+6.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): Prüfung von Build und EEMS-Zustand.
+
+7.  [heise online: Microsoft Exchange: Jetzt handeln! Angreifer nutzen Zero-Day-Lücke](https://www.heise.de/news/Microsoft-Exchange-Jetzt-handeln-Angreifer-nutzen-Zero-Day-Luecke-11551449.html): deutschsprachige Meldung vom 6. Dezember 2026.
+
+----
+
 # OneDrive, SharePoint und Teams bei Wiedereintritt, Namenswechsel und UPN-Änderung: Leitfaden für Admins
 
 URL: https://rafaelpfister.ch/blog/onedrive-wiedereintritt-namenswechsel
@@ -26026,6 +26217,197 @@ Update all clients to 1.5.4. On Linux and macOS, assume that the running RustDes
 
 ----
 
+# Exchange Zero-Day CVE-2026-145693: OWA Vulnerability Is Being Exploited, Mitigation Still Missing on Current Builds
+
+URL: https://rafaelpfister.ch/en/blog/exchange-zero-day-cve-2026-145693-owa-vulnerability-is-being-exploited-mitigation-still-missing
+Datum: 2026-12-07
+
+# Exchange Zero-Day CVE-2026-145693: OWA Vulnerability Is Being Exploited, Mitigation Still Missing on Current Builds
+
+Microsoft published the CVE-2026-145693 vulnerability in Exchange Server SE on December 6, 2026. It is a cross-site scripting vulnerability (CWE-79) in Outlook on the Web (OWA), which Microsoft rates as *Spoofing* with a CVSS 3.1 score of 9.3 and as *Critical*. According to the Security Update Guide, the vulnerability is already being exploited. No security update is available; Microsoft has announced one without specifying a date and refers users to a temporary mitigation in the meantime.
+
+In short: Every Exchange Server SE is affected, regardless of update level. Exchange Online is not affected. The mitigation is identical to the one from May 2026 for CVE-2026-42897. Check today whether it is actually active on your servers: As of December 7, 2026, 2:30 PM, the Emergency Mitigation Service deploys it only to servers up to the June SU. Servers with the July SU or later—that is, all regularly patched systems—do not yet receive it this way.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Help securing your environment</p>
+<p>If you need help checking or applying the mitigation, please use the <a href="https://adeptio.ch/en">contact form on adeptio.ch</a>.</p>
+</div>
+
+## The vulnerability at a glance
+
+| Characteristic | Details according to Microsoft |
+|---|---|
+| CVE | CVE-2026-145693 |
+| Title | Microsoft Exchange Server Spoofing Vulnerability |
+| Vulnerability type | Cross-site scripting (CWE-79) in Outlook on the Web |
+| CVSS 3.1 | 9.3, `AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N` |
+| Exploitation | “Exploitation Detected” |
+| Publicly known before publication | No |
+| Affected | Exchange Server SE at every update level |
+| Not affected | Exchange Online |
+| Security update | none, announced without a date |
+| Mitigation | identical to CVE-2026-42897 (May 2026) |
+
+An attacker does not need an account in the organization. They send a crafted email to a mailbox on the server. If the recipient opens this message in OWA and certain interaction conditions are met, the attacker's script code runs in the OWA session in the browser. This allows them to read mailbox messages and send emails in the user's name. Microsoft does not specify exactly what interaction is required. The vulnerability affects the victim's browser; the attacker does not execute code on the Exchange server itself.
+
+The pattern matches CVE-2026-42897 from May 14, 2026: also an OWA cross-site scripting vulnerability triggered through a crafted email. The [article on the July SU](/blog/exchange-security-updates-juli-2026) describes the background to the mitigation at that time and its removal.
+
+## Exchange 2016 and 2019
+
+For Exchange Server 2016 and 2019, the [October 2026 SU](/blog/exchange-security-updates-oktober-2026) was the final update, including in the ESU program. Microsoft no longer checks these versions for vulnerabilities. Therefore, the fact that they are not listed as affected by CVE-2026-145693 does not mean they are secure: the Exchange Team blog post describes them as permanently vulnerable. Microsoft does not describe a mitigation path for these versions. For these servers, the only option is migration to Exchange Server SE or Exchange Online; until then, risk can only be reduced by restricting OWA access (see below).
+
+## The mitigation
+
+Microsoft is reactivating the mitigation from May 2026. Technically, it is an IIS URL Rewrite rule that sets a Content Security Policy for OWA. There are two ways to apply it.
+
+### Option 1: Emergency Mitigation Service
+
+The Emergency Mitigation Service (EM Service) has been enabled by default since 2021. Every hour, it retrieves the mitigation list from Microsoft and applies the appropriate rules. According to Microsoft, only servers starting with the June 2026 SU receive new mitigations.
+
+The mitigation list is publicly available. As of December 7, 2026, it is version **1.0.21**, and entry **M2** (CVE-2026-42897) ends for Exchange SE at build **15.2.2562.45**, the July SU. Servers with this or a newer build therefore do not receive M2 through the EM Service. This matches reports from administrators in the comments on the Exchange Team blog post whose servers running the November SU (15.2.2562.57) skipped the mitigation with the message “applicability check for mitigations M2.* failed.” A Microsoft employee wrote there that the mitigation should apply with list version 1.0.23.
+
+| Build | SU | EM Service applies M2 (list 1.0.21) |
+|---|---|---|
+| 15.2.2562.43 | June 2026 | yes |
+| 15.2.2562.45 | July 2026 | no |
+| 15.2.2562.46 through 15.2.2562.57 | August through November 2026 | no |
+
+You can query the current list version yourself:
+
+```powershell
+$Antwort = Invoke-WebRequest -UseBasicParsing -Uri "https://officeclient.microsoft.com/getexchangemitigations"
+([xml]$Antwort.Content).EOCS.version
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `-UseBasicParsing` | downloads the response without HTML parsing (required in Windows PowerShell 5.1 without the Internet Explorer engine) |
+| `-Uri` | address of the mitigation list also queried by the EM Service |
+| `[xml]` | converts the content into an XML object |
+| `.EOCS.version` | outputs the list version number |
+
+</details>
+
+This cmdlet in the Exchange Management Shell shows whether a mitigation is active on a server:
+
+```powershell
+Get-ExchangeServer | Format-List Name,AdminDisplayVersion,MitigationsEnabled,MitigationsApplied,MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `Name` | server name |
+| `AdminDisplayVersion` | installed build |
+| `MitigationsEnabled` | whether the EM Service automatically applies mitigations |
+| `MitigationsApplied` | currently applied mitigations; an entry `M2.1.x` must appear here |
+| `MitigationsBlocked` | mitigations ignored by the EM Service |
+
+</details>
+
+**Check `MitigationsBlocked`.** In July 2026, many administrators added `M2.1.0` to the block list so the EM Service would not reapply the old rule after the July SU. This entry now prevents the mitigation from returning. Remove it:
+
+```powershell
+Set-ExchangeServer -Identity "<Servername>" -MitigationsBlocked @()
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `-Identity` | the server whose setting is being changed |
+| `-MitigationsBlocked @()` | clears the block list; if it contains additional entries, specify those instead of the empty list |
+
+</details>
+
+The Exchange Health Checker checks the overall status, including the EM Service, in the “EEMS check” section.
+
+### Option 2: Exchange On-premises Mitigation Tool
+
+For servers without an Internet connection or without an active EM Service, Microsoft provides the Exchange On-premises Mitigation Tool (EOMT). Microsoft specifies this command:
+
+```powershell
+Get-ExchangeServer | Where-Object { $_.ServerRole -ne "Edge" } | .\EOMT.ps1 -CVE "CVE-2026-42897"
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `Get-ExchangeServer` | retrieves all Exchange servers in the organization |
+| `Where-Object { $_.ServerRole -ne "Edge" }` | excludes Edge Transport servers |
+| `-CVE "CVE-2026-42897"` | selects the mitigation from May 2026; according to Microsoft, it applies unchanged to CVE-2026-145693 |
+
+</details>
+
+There are also reports in the comments on the blog post: Version 26.07.21.1515 of the EOMT script recognizes on builds starting with the July SU that the fix for CVE-2026-42897 is installed and skips the mitigation. As of December 7, 2026, 2:30 PM, Microsoft has not published a corrected version or instructions. After running it, use the cmdlet above or check IIS Manager under *URL Rewrite* to verify that the rule is actually present. Download EOMT again before using it to ensure you get any corrected version.
+
+### Known side effects
+
+Microsoft lists these limitations for the mitigation:
+
+- Calendars cannot be printed in OWA.
+- Embedded images may not display correctly in the reading pane.
+- Published calendars may return HTTP error 500.
+- The `OWACalendar.Proxy` Health Set may appear as *Unhealthy*. Microsoft recommends ignoring this alert until the fix is available.
+
+The mitigation does not work for OWA sessions in Internet Explorer or Microsoft Edge in IE mode because they do not support Content Security Policy.
+
+## Restricting OWA while the mitigation is missing
+
+Microsoft names only OWA as an attack vector. As long as the mitigation is not active on a server, risk can be reduced by disabling OWA for mailboxes that do not strictly need it. This is an independent assessment, not a recommendation from Microsoft:
+
+```powershell
+Set-CASMailbox -Identity "<Postfach>" -OWAEnabled $false
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `-Identity` | the mailbox for which OWA is disabled |
+| `-OWAEnabled $false` | blocks access to Outlook on the Web for this mailbox; Outlook desktop and mobile clients remain unchanged |
+
+</details>
+
+A reverse proxy with pre-authentication in front of OWA does not protect in this case: the malicious email reaches the mailbox via SMTP, and the attack runs in the already authenticated session.
+
+## What to do now
+
+1. Compare the build of all Exchange servers with the [Exchange build numbers overview](/tools/exchange-builds).
+2. Use `Get-ExchangeServer` to check whether `M2.1.x` is listed under `MitigationsApplied` and whether `MitigationsBlocked` is empty.
+3. If the mitigation is missing: Clear the block list, try EOMT, and verify the result in IIS Manager. Query the mitigation list version regularly; starting with a version later than 1.0.21, the EM Service should apply the rule within an hour.
+4. Until then, disable OWA for mailboxes that do not need it, and move users of Internet Explorer or Edge in IE mode to a current browser.
+5. Install the announced security update immediately once it becomes available. Do not remove the mitigation afterward until Microsoft approves it.
+
+This article will be updated as soon as Microsoft updates the mitigation list or publishes the security update.
+
+## Sources
+
+1.  [Microsoft Security Response Center: CVE-2026-145693](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693): CVSS vector, CWE-79, “Exploitation Detected” status, affected product Exchange Server SE.
+
+2.  [Microsoft Exchange Team Blog: Addressing the Exchange Server December 2026 vulnerability CVE-2026-145693](https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588): mitigation, EOMT command, side effects, statement on Exchange 2016 and 2019; comments include reports on the EM Service and EOMT on current builds.
+
+3.  [Microsoft: Exchange Emergency Mitigation Service](https://learn.microsoft.com/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): how it works, displaying applied and blocked mitigations.
+
+4.  [Microsoft: EM Service mitigation list](https://officeclient.microsoft.com/getexchangemitigations): queried on December 7, 2026, at 2:30 PM, version 1.0.21, M2 with ending version 15.02.2562.045 for Exchange SE.
+
+5.  [CSS-Exchange: Exchange On-premises Mitigation Tool (EOMT)](https://microsoft.github.io/CSS-Exchange/Security/EOMT/): download and parameters.
+
+6.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): checking build and EEMS status.
+
+7.  [heise online: Microsoft Exchange: Act now! Attackers exploit zero-day vulnerability](https://www.heise.de/news/Microsoft-Exchange-Jetzt-handeln-Angreifer-nutzen-Zero-Day-Luecke-11551449.html): German-language report from December 6, 2026.
+
+----
+
 # OneDrive, SharePoint, and Teams for Rehires, Name Changes, and UPN Changes: A Guide for Admins
 
 URL: https://rafaelpfister.ch/en/blog/onedrive-sharepoint-and-teams-for-rehires-name-changes-and-upn-changes-a-guide-for-admins
@@ -50644,6 +51026,197 @@ Seule la signature électronique qualifiée avec horodatage qualifié est assimi
 11.  [Code de procédure civile (CPC)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 relatif à la libre appréciation des preuves.
 
 12.  [Règlement (UE) n° 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25, al. 2 sur l’assimilation de la signature électronique qualifiée à la signature manuscrite.
+
+----
+
+# Zero Day Exchange CVE-2026-145693 : une faille OWA est exploitée, la mitigation est encore absente des builds récents
+
+URL: https://rafaelpfister.ch/fr/blog/zero-day-exchange-cve-2026-145693-une-faille-owa-est-exploitee-la-mitigation-est-encore-absente
+Datum: 2026-12-07
+
+# Zero Day Exchange CVE-2026-145693 : une faille OWA est exploitée, la mitigation est encore absente des builds récents
+
+Microsoft a publié la vulnérabilité CVE-2026-145693 dans Exchange Server SE le 6 décembre 2026. Il s’agit d’une faille de cross-site scripting (CWE-79) dans Outlook on the Web (OWA), que Microsoft qualifie de *Spoofing*, avec un score CVSS 3.1 de 9.3 et une gravité *Critical*. Selon le Security Update Guide, la faille est déjà exploitée. Aucune mise à jour de sécurité n’est disponible ; Microsoft l’annonce sans donner de date et renvoie, d’ici là, vers une mitigation temporaire.
+
+En bref : tous les serveurs Exchange Server SE sont concernés, quel que soit leur niveau de mise à jour. Exchange Online n’est pas concerné. La mitigation est identique à celle de mai 2026 pour CVE-2026-42897. Vérifiez dès aujourd’hui qu’elle est réellement active sur vos serveurs : au 7 décembre 2026 à 14 h 30, l’Emergency Mitigation Service ne la distribue qu’aux serveurs jusqu’à la SU de juin. Les serveurs avec la SU de juillet ou une version ultérieure, soit tous les systèmes régulièrement corrigés, ne la reçoivent pas encore par cette voie.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Assistance pour la sécurisation</p>
+<p>Si vous avez besoin d’aide pour vérifier ou appliquer la mitigation, utilisez le <a href="https://adeptio.ch/en">formulaire de contact sur adeptio.ch</a>.</p>
+</div>
+
+## La faille en bref
+
+| Caractéristique | Information selon Microsoft |
+|---|---|
+| CVE | CVE-2026-145693 |
+| Titre | Microsoft Exchange Server Spoofing Vulnerability |
+| Type de vulnérabilité | Cross-site scripting (CWE-79) dans Outlook on the Web |
+| CVSS 3.1 | 9.3, `AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N` |
+| Exploitation | «Exploitation Detected» |
+| Connue publiquement avant sa publication | Non |
+| Concerné | Exchange Server SE à tous les niveaux de mise à jour |
+| Non concerné | Exchange Online |
+| Mise à jour de sécurité | aucune, annoncée sans date |
+| Mitigation | identique à CVE-2026-42897 (mai 2026) |
+
+Un attaquant n’a pas besoin d’un compte dans l’organisation. Il envoie un e-mail spécialement conçu à une boîte aux lettres sur le serveur. Si le destinataire ouvre ce message dans OWA et que certaines conditions d’interaction sont réunies, le code de script de l’attaquant s’exécute dans la session OWA du navigateur. Il peut ainsi lire les messages de la boîte aux lettres et envoyer des e-mails au nom de l’utilisateur. Microsoft ne précise pas quelle interaction est exactement nécessaire. La faille concerne le navigateur de la victime ; l’attaquant n’exécute pas ainsi de code sur le serveur Exchange lui-même.
+
+Le schéma correspond à CVE-2026-42897 du 14 mai 2026 : également une faille de cross-site scripting OWA déclenchée par un e-mail spécialement conçu. L’[article sur la SU de juillet](/blog/exchange-security-updates-juli-2026) décrit le contexte de la mitigation de l’époque et de son retrait.
+
+## Exchange 2016 et 2019
+
+Pour Exchange Server 2016 et 2019, la [SU d’octobre 2026](/blog/exchange-security-updates-oktober-2026) était la dernière mise à jour, y compris dans le programme ESU. Microsoft ne vérifie plus ces versions à la recherche de vulnérabilités. Le fait qu’elles ne soient pas indiquées comme concernées par CVE-2026-145693 ne signifie donc pas qu’elles sont sûres : l’article de blog de l’équipe Exchange les décrit comme durablement vulnérables. Microsoft ne décrit aucune voie de mitigation pour ces versions. Pour ces serveurs, seule la migration vers Exchange Server SE ou Exchange Online reste possible ; d’ici là, le risque ne peut être réduit qu’en limitant OWA (voir ci-dessous).
+
+## La mitigation
+
+Microsoft réactive la mitigation de mai 2026. Techniquement, il s’agit d’une règle IIS URL Rewrite qui définit une Content Security Policy pour OWA. Il existe deux moyens de l’appliquer.
+
+### Méthode 1 : Emergency Mitigation Service
+
+L’Emergency Mitigation Service (EM Service) est activé par défaut depuis 2021. Il interroge chaque heure la liste des mitigations auprès de Microsoft et applique les règles appropriées. Selon Microsoft, seuls les serveurs disposant au minimum de la SU de juin 2026 reçoivent les nouvelles mitigations.
+
+La liste des mitigations est accessible publiquement. Au 7 décembre 2026, elle porte la version **1.0.21**, et l’entrée **M2** (CVE-2026-42897) s’arrête pour Exchange SE au build **15.2.2562.45**, la SU de juillet. Les serveurs avec ce build ou un build plus récent ne reçoivent donc pas M2 via l’EM Service. Cela correspond aux retours d’administrateurs dans les commentaires de l’article de blog de l’équipe Exchange : leurs serveurs avec la SU de novembre (15.2.2562.57) ont ignoré la mitigation avec le message «applicability check for mitigations M2.* failed». Un employé de Microsoft y a écrit que la mitigation devrait s’appliquer avec la version 1.0.23 de la liste.
+
+| Build | SU | L’EM Service applique M2 (liste 1.0.21) |
+|---|---|---|
+| 15.2.2562.43 | Juin 2026 | oui |
+| 15.2.2562.45 | Juillet 2026 | non |
+| 15.2.2562.46 à 15.2.2562.57 | Août à novembre 2026 | non |
+
+Vous pouvez interroger vous-même la version actuelle de la liste :
+
+```powershell
+$Antwort = Invoke-WebRequest -UseBasicParsing -Uri "https://officeclient.microsoft.com/getexchangemitigations"
+([xml]$Antwort.Content).EOCS.version
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `-UseBasicParsing` | télécharge la réponse sans évaluation HTML (nécessaire dans Windows PowerShell 5.1 sans moteur Internet Explorer) |
+| `-Uri` | adresse de la liste des mitigations que l’EM Service interroge également |
+| `[xml]` | convertit le contenu en objet XML |
+| `.EOCS.version` | affiche le numéro de version de la liste |
+
+</details>
+
+Cette cmdlet dans Exchange Management Shell indique si une mitigation est active sur un serveur :
+
+```powershell
+Get-ExchangeServer | Format-List Name,AdminDisplayVersion,MitigationsEnabled,MitigationsApplied,MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `Name` | nom du serveur |
+| `AdminDisplayVersion` | build installé |
+| `MitigationsEnabled` | indique si l’EM Service applique automatiquement les mitigations |
+| `MitigationsApplied` | mitigations actuellement appliquées ; une entrée `M2.1.x` doit s’y trouver |
+| `MitigationsBlocked` | mitigations que l’EM Service ignore |
+
+</details>
+
+**Vérifiez `MitigationsBlocked`.** En juillet 2026, de nombreux administrateurs ont ajouté `M2.1.0` à la liste de blocage afin que l’EM Service ne réinstalle pas l’ancienne règle après la SU de juillet. Cette entrée empêche désormais le retour de la mitigation. Supprimez-la :
+
+```powershell
+Set-ExchangeServer -Identity "<Servername>" -MitigationsBlocked @()
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `-Identity` | le serveur dont le paramètre est modifié |
+| `-MitigationsBlocked @()` | vide la liste de blocage ; si elle contient d’autres entrées, indiquez-les à la place de la liste vide |
+
+</details>
+
+L’Exchange Health Checker vérifie l’état global, y compris l’EM Service, dans la section «EEMS check».
+
+### Méthode 2 : Exchange On-premises Mitigation Tool
+
+Pour les serveurs sans connexion Internet ou sans EM Service actif, Microsoft fournit l’Exchange On-premises Mitigation Tool (EOMT). Microsoft indique cette commande :
+
+```powershell
+Get-ExchangeServer | Where-Object { $_.ServerRole -ne "Edge" } | .\EOMT.ps1 -CVE "CVE-2026-42897"
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `Get-ExchangeServer` | lit tous les serveurs Exchange de l’organisation |
+| `Where-Object { $_.ServerRole -ne "Edge" }` | exclut les serveurs Edge Transport |
+| `-CVE "CVE-2026-42897"` | sélectionne la mitigation de mai 2026 ; selon Microsoft, elle reste inchangée pour CVE-2026-145693 |
+
+</details>
+
+Ici aussi, des retours figurent sous l’article de blog : la version 26.07.21.1515 du script EOMT détecte, sur les builds à partir de la SU de juillet, que le correctif de CVE-2026-42897 est installé et ignore la mitigation. Jusqu’au 7 décembre 2026 à 14 h 30, Microsoft n’a publié ni version corrigée ni instructions à ce sujet. Après l’exécution, vérifiez à l’aide de la cmdlet ci-dessus ou dans le gestionnaire IIS sous *URL Rewrite* que la règle est effectivement présente. Téléchargez à nouveau EOMT avant utilisation afin d’obtenir une éventuelle version corrigée.
+
+### Effets secondaires connus
+
+Microsoft indique les limitations suivantes pour la mitigation :
+
+- Les calendriers ne peuvent pas être imprimés dans OWA.
+- Les images incorporées risquent de ne pas s’afficher correctement dans le volet de lecture.
+- Les calendriers publiés peuvent renvoyer l’erreur HTTP 500.
+- Le Health Set `OWACalendar.Proxy` peut apparaître comme *Unhealthy*. Microsoft recommande d’ignorer ce message jusqu’au correctif.
+
+La mitigation ne s’applique pas aux sessions OWA dans Internet Explorer ou dans Microsoft Edge en mode IE, car ceux-ci ne prennent pas en charge les Content Security Policies.
+
+## Restreindre OWA tant que la mitigation est absente
+
+Microsoft ne cite qu’OWA comme vecteur d’attaque. Tant que la mitigation n’est pas active sur un serveur, le risque peut être réduit en désactivant OWA pour les boîtes aux lettres qui n’en ont pas impérativement besoin. Il s’agit d’une évaluation personnelle, et non d’une recommandation de Microsoft :
+
+```powershell
+Set-CASMailbox -Identity "<Postfach>" -OWAEnabled $false
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `-Identity` | la boîte aux lettres pour laquelle OWA est désactivé |
+| `-OWAEnabled $false` | bloque l’accès à Outlook on the Web pour cette boîte aux lettres ; Outlook pour bureau et les clients mobiles restent inchangés |
+
+</details>
+
+Un reverse proxy avec préauthentification devant OWA ne protège pas dans ce cas : l’e-mail malveillant arrive dans la boîte aux lettres via SMTP et l’attaque s’exécute dans la session déjà authentifiée.
+
+## Ce qu’il faut faire maintenant
+
+1. Comparer le build de tous les serveurs Exchange avec l’[aperçu des numéros de build Exchange](/tools/exchange-builds).
+2. Utiliser `Get-ExchangeServer` pour vérifier si `M2.1.x` figure sous `MitigationsApplied` et si `MitigationsBlocked` est vide.
+3. Si la mitigation est absente : vider la liste de blocage, essayer EOMT et contrôler le résultat dans le gestionnaire IIS. Interroger régulièrement la version de la liste des mitigations ; à partir d’une version plus récente que 1.0.21, l’EM Service devrait appliquer la règle dans l’heure.
+4. D’ici là, désactiver OWA pour les boîtes aux lettres qui n’en ont pas besoin et faire passer les utilisateurs d’Internet Explorer ou Edge en mode IE à un navigateur actuel.
+5. Installer immédiatement la mise à jour de sécurité annoncée dès sa publication. Ne retirer ensuite la mitigation que lorsque Microsoft l’autorise.
+
+Cet article sera mis à jour dès que Microsoft actualisera la liste des mitigations ou publiera la mise à jour de sécurité.
+
+## Sources
+
+1.  [Microsoft Security Response Center : CVE-2026-145693](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693): vecteur CVSS, CWE-79, statut «Exploitation Detected», produit concerné Exchange Server SE.
+
+2.  [Microsoft Exchange Team Blog : Addressing the Exchange Server December 2026 vulnerability CVE-2026-145693](https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588): mitigation, commande EOMT, effets secondaires, déclaration concernant Exchange 2016 et 2019 ; dans les commentaires, retours sur l’EM Service et EOMT sur les builds récents.
+
+3.  [Microsoft : Exchange Emergency Mitigation Service](https://learn.microsoft.com/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): fonctionnement, affichage des mitigations appliquées et bloquées.
+
+4.  [Microsoft : liste des mitigations de l’EM Service](https://officeclient.microsoft.com/getexchangemitigations): consultée le 7 décembre 2026 à 14 h 30, version 1.0.21, M2 avec version finale 15.02.2562.045 pour Exchange SE.
+
+5.  [CSS-Exchange : Exchange On-premises Mitigation Tool (EOMT)](https://microsoft.github.io/CSS-Exchange/Security/EOMT/): téléchargement et paramètres.
+
+6.  [CSS-Exchange : Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): vérification du build et de l’état EEMS.
+
+7.  [heise online : Microsoft Exchange : Jetzt handeln! Angreifer nutzen Zero-Day-Lücke](https://www.heise.de/news/Microsoft-Exchange-Jetzt-handeln-Angreifer-nutzen-Zero-Day-Luecke-11551449.html): article en allemand du 6 décembre 2026.
 
 ----
 
@@ -75786,6 +76359,197 @@ Ai sensi dell'art. 14 cpv. 2bis CO, soltanto la firma elettronica qualificata co
 
 ----
 
+# Zero-day di Exchange CVE-2026-145693: la vulnerabilità OWA viene sfruttata, la mitigazione manca ancora nelle build attuali
+
+URL: https://rafaelpfister.ch/it/blog/zero-day-di-exchange-cve-2026-145693-la-vulnerabilita-owa-viene-sfruttata-la-mitigazione-manca
+Datum: 2026-12-07
+
+# Zero-day di Exchange CVE-2026-145693: la vulnerabilità OWA viene sfruttata, la mitigazione manca ancora nelle build attuali
+
+Microsoft ha pubblicato il 6 dicembre 2026 la vulnerabilità CVE-2026-145693 in Exchange Server SE. Si tratta di una vulnerabilità Cross-Site Scripting (CWE-79) in Outlook on the Web (OWA), che Microsoft classifica come *Spoofing* con CVSS 3.1 9.3 e *Critical*. Secondo la Security Update Guide, la vulnerabilità è già sfruttata. Non esiste un aggiornamento di sicurezza; Microsoft lo annuncia senza indicare una data e nel frattempo rimanda a una mitigazione temporanea.
+
+In breve: è interessato qualsiasi Exchange Server SE, indipendentemente dal livello di aggiornamento. Exchange Online non è interessato. La mitigazione è identica a quella di maggio 2026 per CVE-2026-42897. Verificate oggi se è effettivamente attiva sui vostri server: al 7 dicembre 2026, alle 14:30, l'Emergency Mitigation Service la distribuisce solo ai server fino al SU di giugno. I server con il SU di luglio o successivo, ovvero tutti i sistemi aggiornati regolarmente, non la ricevono ancora attraverso questa via.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Supporto per la messa in sicurezza</p>
+<p>Se avete bisogno di aiuto per verificare o applicare la mitigazione, utilizzate il <a href="https://adeptio.ch/en">modulo di contatto su adeptio.ch</a>.</p>
+</div>
+
+## La vulnerabilità in sintesi
+
+| Caratteristica | Indicazione secondo Microsoft |
+|---|---|
+| CVE | CVE-2026-145693 |
+| Titolo | Microsoft Exchange Server Spoofing Vulnerability |
+| Tipo di vulnerabilità | Cross-Site Scripting (CWE-79) in Outlook on the Web |
+| CVSS 3.1 | 9.3, `AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N` |
+| Sfruttamento | «Exploitation Detected» |
+| Pubblicamente nota prima della pubblicazione | No |
+| Interessati | Exchange Server SE a qualsiasi livello di aggiornamento |
+| Non interessato | Exchange Online |
+| Aggiornamento di sicurezza | nessuno, annunciato senza data |
+| Mitigazione | identica a CVE-2026-42897 (maggio 2026) |
+
+Un aggressore non necessita di un account nell'organizzazione. Invia un'e-mail predisposta a una casella di posta sul server. Se la destinataria o il destinatario apre il messaggio in OWA e sono soddisfatte determinate condizioni di interazione, il codice script dell'aggressore viene eseguito nella sessione OWA del browser. In questo modo può leggere i messaggi della casella di posta e inviare e-mail a nome dell'utente. Microsoft non precisa quale interazione sia esattamente necessaria. La vulnerabilità riguarda il browser della vittima; l'aggressore non esegue quindi codice sul server Exchange stesso.
+
+Lo schema corrisponde a CVE-2026-42897 del 14 maggio 2026: anche in quel caso una vulnerabilità Cross-Site Scripting di OWA attivata tramite un'e-mail predisposta. Il [articolo sul SU di luglio](/blog/exchange-security-updates-juli-2026) descrive il contesto della mitigazione di allora e della sua rimozione.
+
+## Exchange 2016 e 2019
+
+Per Exchange Server 2016 e 2019, il [SU di ottobre 2026](/blog/exchange-security-updates-oktober-2026) è stato l'ultimo aggiornamento, anche nel programma ESU. Microsoft non verifica più queste versioni per le vulnerabilità. Il fatto che non siano elencate come interessate da CVE-2026-145693 non significa quindi che siano sicure: il post del blog del team Exchange le descrive come permanentemente vulnerabili. Microsoft non descrive una procedura di mitigazione per queste versioni. Per questi server resta solo la migrazione a Exchange Server SE o Exchange Online; fino ad allora il rischio può essere ridotto solo limitando OWA (vedere sotto).
+
+## La mitigazione
+
+Microsoft riattiva la mitigazione di maggio 2026. Tecnicamente si tratta di una regola IIS URL Rewrite che imposta una Content Security Policy per OWA. Esistono due modi per applicarla.
+
+### Metodo 1: Emergency Mitigation Service
+
+L'Emergency Mitigation Service (EM Service) è attivo per impostazione predefinita dal 2021. Ogni ora interroga Microsoft per l'elenco delle mitigazioni e applica le regole appropriate. Secondo Microsoft, solo i server dal SU di giugno 2026 in poi ricevono nuove mitigazioni.
+
+L'elenco delle mitigazioni è disponibile pubblicamente. Al 7 dicembre 2026 porta la versione **1.0.21** e la voce **M2** (CVE-2026-42897) termina per Exchange SE alla build **15.2.2562.45**, il SU di luglio. I server con questa build o una più recente non ricevono quindi M2 tramite l'EM Service. Ciò coincide con i riscontri degli amministratori nei commenti al post del blog del team Exchange, i cui server con il SU di novembre (15.2.2562.57) hanno ignorato la mitigazione con il messaggio «applicability check for mitigations M2.* failed». Un dipendente Microsoft ha scritto che con la versione dell'elenco 1.0.23 la mitigazione dovrebbe essere applicata.
+
+| Build | SU | EM Service applica M2 (elenco 1.0.21) |
+|---|---|---|
+| 15.2.2562.43 | giugno 2026 | sì |
+| 15.2.2562.45 | luglio 2026 | no |
+| 15.2.2562.46 fino a 15.2.2562.57 | agosto fino a novembre 2026 | no |
+
+Potete interrogare personalmente la versione attuale dell'elenco:
+
+```powershell
+$Antwort = Invoke-WebRequest -UseBasicParsing -Uri "https://officeclient.microsoft.com/getexchangemitigations"
+([xml]$Antwort.Content).EOCS.version
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-UseBasicParsing` | carica la risposta senza elaborazione HTML (necessario in Windows PowerShell 5.1 senza motore Internet Explorer) |
+| `-Uri` | indirizzo dell'elenco delle mitigazioni interrogato anche dall'EM Service |
+| `[xml]` | converte il contenuto in un oggetto XML |
+| `.EOCS.version` | restituisce il numero di versione dell'elenco |
+
+</details>
+
+Questo cmdlet nella Exchange Management Shell mostra se una mitigazione è attiva su un server:
+
+```powershell
+Get-ExchangeServer | Format-List Name,AdminDisplayVersion,MitigationsEnabled,MitigationsApplied,MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `Name` | nome del server |
+| `AdminDisplayVersion` | build installata |
+| `MitigationsEnabled` | se l'EM Service applica automaticamente le mitigazioni |
+| `MitigationsApplied` | mitigazioni attualmente applicate; qui deve essere presente una voce `M2.1.x` |
+| `MitigationsBlocked` | mitigazioni ignorate dall'EM Service |
+
+</details>
+
+**Verificate `MitigationsBlocked`.** A luglio 2026 molti amministratori hanno inserito `M2.1.0` nella lista di blocco affinché l'EM Service non ripristinasse la vecchia regola dopo il SU di luglio. Questa voce ora impedisce il ritorno della mitigazione. Rimuovetela:
+
+```powershell
+Set-ExchangeServer -Identity "<Servername>" -MitigationsBlocked @()
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-Identity` | il server di cui viene modificata l'impostazione |
+| `-MitigationsBlocked @()` | svuota la lista di blocco; se contiene altre voci, indicatele al posto dell'elenco vuoto |
+
+</details>
+
+L'Exchange Health Checker verifica lo stato complessivo, incluso l'EM Service, nella sezione «EEMS check».
+
+### Metodo 2: Exchange On-premises Mitigation Tool
+
+Per i server senza connessione Internet o senza EM Service attivo, Microsoft mette a disposizione l'Exchange On-premises Mitigation Tool (EOMT). Microsoft indica questo comando:
+
+```powershell
+Get-ExchangeServer | Where-Object { $_.ServerRole -ne "Edge" } | .\EOMT.ps1 -CVE "CVE-2026-42897"
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `Get-ExchangeServer` | legge tutti i server Exchange dell'organizzazione |
+| `Where-Object { $_.ServerRole -ne "Edge" }` | esclude i server Edge Transport |
+| `-CVE "CVE-2026-42897"` | seleziona la mitigazione di maggio 2026; secondo Microsoft è valida senza modifiche per CVE-2026-145693 |
+
+</details>
+
+Anche qui vi sono riscontri nei commenti al post del blog: lo script EOMT nella versione 26.07.21.1515 rileva sulle build dal SU di luglio in poi che la correzione per CVE-2026-42897 è installata e ignora la mitigazione. Fino al 7 dicembre 2026, alle 14:30, Microsoft non ha pubblicato una versione corretta né istruzioni. Dopo il comando, verificate con il cmdlet sopra o in Gestione IIS sotto *URL Rewrite* se la regola è effettivamente presente. Scaricate nuovamente EOMT prima dell'uso, per ottenere un'eventuale versione corretta.
+
+### Effetti collaterali noti
+
+Microsoft indica queste limitazioni per la mitigazione:
+
+- I calendari non possono essere stampati in OWA.
+- Le immagini incorporate potrebbero non essere visualizzate correttamente nel riquadro di lettura.
+- I calendari pubblicati possono restituire l'errore HTTP 500.
+- L'Health Set `OWACalendar.Proxy` può apparire come *Unhealthy*. Microsoft raccomanda di ignorare questo messaggio fino alla correzione.
+
+La mitigazione non è efficace per le sessioni OWA in Internet Explorer o in Microsoft Edge in modalità IE, poiché non supportano una Content Security Policy.
+
+## Limitare OWA finché manca la mitigazione
+
+Microsoft indica solo OWA come vettore di attacco. Finché la mitigazione non è attiva su un server, il rischio può essere ridotto disattivando OWA per le caselle di posta che non ne hanno strettamente bisogno. Questa è una valutazione indipendente, non una raccomandazione di Microsoft:
+
+```powershell
+Set-CASMailbox -Identity "<Postfach>" -OWAEnabled $false
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-Identity` | la casella di posta per cui OWA viene disattivato |
+| `-OWAEnabled $false` | blocca l'accesso a Outlook on the Web per questa casella di posta; Outlook desktop e i client mobili restano invariati |
+
+</details>
+
+Un reverse proxy con preautenticazione davanti a OWA non protegge in questo caso: l'e-mail dannosa arriva nella casella tramite SMTP e l'attacco si svolge nella sessione già autenticata.
+
+## Cosa fare ora
+
+1. Confrontate la build di tutti i server Exchange con la [panoramica dei numeri di build di Exchange](/tools/exchange-builds).
+2. Con `Get-ExchangeServer` verificate se `M2.1.x` è presente in `MitigationsApplied` e se `MitigationsBlocked` è vuoto.
+3. Se manca la mitigazione: svuotate la lista di blocco, provate EOMT e controllate il risultato in Gestione IIS. Interrogate regolarmente la versione dell'elenco delle mitigazioni; da una versione successiva alla 1.0.21, l'EM Service dovrebbe applicare la regola entro un'ora.
+4. Fino ad allora disattivate OWA per le caselle di posta che non ne hanno bisogno e fate passare gli utenti con Internet Explorer o Edge in modalità IE a un browser aggiornato.
+5. Installate l'aggiornamento di sicurezza annunciato non appena disponibile. Rimuovete la mitigazione solo dopo che Microsoft lo avrà autorizzato.
+
+Questo articolo verrà aggiornato non appena Microsoft aggiornerà l'elenco delle mitigazioni o pubblicherà l'aggiornamento di sicurezza.
+
+## Fonti
+
+1.  [Microsoft Security Response Center: CVE-2026-145693](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693): vettore CVSS, CWE-79, stato «Exploitation Detected», prodotto interessato Exchange Server SE.
+
+2.  [Microsoft Exchange Team Blog: Addressing the Exchange Server December 2026 vulnerability CVE-2026-145693](https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588): mitigazione, comando EOMT, effetti collaterali, dichiarazione su Exchange 2016 e 2019; nei commenti, i riscontri su EM Service ed EOMT nelle build attuali.
+
+3.  [Microsoft: Exchange Emergency Mitigation Service](https://learn.microsoft.com/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): funzionamento, visualizzazione delle mitigazioni applicate e bloccate.
+
+4.  [Microsoft: elenco delle mitigazioni dell'EM Service](https://officeclient.microsoft.com/getexchangemitigations): interrogato il 7 dicembre 2026 alle 14:30, versione 1.0.21, M2 con versione finale 15.02.2562.045 per Exchange SE.
+
+5.  [CSS-Exchange: Exchange On-premises Mitigation Tool (EOMT)](https://microsoft.github.io/CSS-Exchange/Security/EOMT/): download e parametri.
+
+6.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): verifica della build e dello stato EEMS.
+
+7.  [heise online: Microsoft Exchange: agite ora! Gli aggressori sfruttano una vulnerabilità zero-day](https://www.heise.de/news/Microsoft-Exchange-Jetzt-handeln-Angreifer-nutzen-Zero-Day-Luecke-11551449.html): notizia in lingua tedesca del 6 dicembre 2026.
+
+----
+
 # S/MIME nelle banche: quadro giuridico in Svizzera e scelta tra Silver e Gold
 
 URL: https://rafaelpfister.ch/it/blog/s-mime-con-le-banche-certificato-silver-o-gold-di-swisssign
@@ -100922,6 +101686,197 @@ Según el art. 14, apdo. 2bis, OR, solo la firma electrónica cualificada con se
 11.  [Código Procesal Civil (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 sobre la libre valoración de la prueba.
 
 12.  [Reglamento (UE) n.º 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25, apdo. 2, sobre la equivalencia de la firma electrónica cualificada con la firma manuscrita.
+
+----
+
+# Zero-day de Exchange CVE-2026-145693: se explota una vulnerabilidad de OWA y la mitigación aún falta en las compilaciones actuales
+
+URL: https://rafaelpfister.ch/es/blog/zero-day-de-exchange-cve-2026-145693-se-explota-una-vulnerabilidad-de-owa-y-la-mitigacion-aun
+Datum: 2026-12-07
+
+# Zero-day de Exchange CVE-2026-145693: se explota una vulnerabilidad de OWA y la mitigación aún falta en las compilaciones actuales
+
+Microsoft publicó la vulnerabilidad CVE-2026-145693 en Exchange Server SE el 6 de diciembre de 2026. Se trata de una vulnerabilidad de cross-site scripting (CWE-79) en Outlook on the Web (OWA), que Microsoft clasifica como *Spoofing*, con CVSS 3.1 9.3 y como *Critical*. Según la Security Update Guide, la vulnerabilidad ya está siendo explotada. No hay actualización de seguridad; Microsoft la anuncia sin fecha y remite mientras tanto a una mitigación temporal.
+
+Resumen: todos los servidores Exchange Server SE están afectados, independientemente de su nivel de actualización. Exchange Online no está afectado. La mitigación es idéntica a la de mayo de 2026 para CVE-2026-42897. Compruebe hoy si realmente está activa en sus servidores: a fecha de 7 de diciembre de 2026, 14:30, el Emergency Mitigation Service solo la distribuye a servidores hasta la SU de junio. Los servidores con la SU de julio o posterior, es decir, todos los sistemas actualizados regularmente, aún no la reciben por esta vía.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Ayuda para reforzar la seguridad</p>
+<p>Si necesita ayuda para comprobar o aplicar la mitigación, utilice el <a href="https://adeptio.ch/en">formulario de contacto en adeptio.ch</a>.</p>
+</div>
+
+## La vulnerabilidad de un vistazo
+
+| Característica | Datos según Microsoft |
+|---|---|
+| CVE | CVE-2026-145693 |
+| Título | Microsoft Exchange Server Spoofing Vulnerability |
+| Tipo de vulnerabilidad | Cross-site scripting (CWE-79) en Outlook on the Web |
+| CVSS 3.1 | 9.3, `AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N` |
+| Explotación | «Exploitation Detected» |
+| Conocida públicamente antes de su publicación | No |
+| Afectado | Exchange Server SE en cualquier nivel de actualización |
+| No afectado | Exchange Online |
+| Actualización de seguridad | ninguna, anunciada sin fecha |
+| Mitigación | idéntica a CVE-2026-42897 (mayo de 2026) |
+
+Un atacante no necesita una cuenta en la organización. Envía un correo electrónico manipulado a un buzón del servidor. Si la destinataria o el destinatario abre ese mensaje en OWA y se cumplen determinadas condiciones de interacción, el código de script del atacante se ejecuta en la sesión de OWA del navegador. Así puede leer los mensajes del buzón y enviar correos electrónicos en nombre del usuario. Microsoft no especifica qué interacción es exactamente necesaria. La vulnerabilidad afecta al navegador de la víctima; con ella, el atacante no ejecuta código en el propio servidor Exchange.
+
+El patrón corresponde a CVE-2026-42897 del 14 de mayo de 2026: también una vulnerabilidad de cross-site scripting de OWA desencadenada mediante un correo electrónico manipulado. El contexto de la mitigación de entonces y su retirada se describe en el [artículo sobre la SU de julio](/blog/exchange-security-updates-juli-2026).
+
+## Exchange 2016 y 2019
+
+Para Exchange Server 2016 y 2019, la [SU de octubre de 2026](/blog/exchange-security-updates-oktober-2026) fue la última actualización, también dentro del programa ESU. Microsoft ya no revisa estas versiones en busca de vulnerabilidades. Que no figuren como afectadas por CVE-2026-145693 no significa, por tanto, que sean seguras: la entrada de blog del equipo de Exchange las califica como permanentemente vulnerables. Microsoft no describe ninguna vía de mitigación para estas versiones. Para estos servidores solo queda migrar a Exchange Server SE o Exchange Online; hasta entonces, el riesgo solo puede reducirse limitando OWA (véase más abajo).
+
+## La mitigación
+
+Microsoft reactiva la mitigación de mayo de 2026. Técnicamente, consiste en una regla de IIS URL Rewrite que establece una Content Security Policy para OWA. Hay dos formas de aplicarla.
+
+### Vía 1: Emergency Mitigation Service
+
+El Emergency Mitigation Service (EM Service) está activo de forma predeterminada desde 2021. Consulta cada hora la lista de mitigaciones de Microsoft y aplica las reglas correspondientes. Según Microsoft, las nuevas mitigaciones solo las reciben los servidores a partir de la SU de junio de 2026.
+
+La lista de mitigaciones está disponible públicamente. A fecha de 7 de diciembre de 2026 tiene la versión **1.0.21**, y la entrada **M2** (CVE-2026-42897) termina para Exchange SE en la compilación **15.2.2562.45**, la SU de julio. Por tanto, los servidores con esta compilación o una posterior no reciben M2 a través del EM Service. Esto coincide con los comentarios de administradores en la entrada de blog del equipo de Exchange, cuyos servidores con la SU de noviembre (15.2.2562.57) omitieron la mitigación con el mensaje «applicability check for mitigations M2.* failed». Un empleado de Microsoft escribió allí que la mitigación debería aplicarse con la versión 1.0.23 de la lista.
+
+| Compilación | SU | EM Service aplica M2 (lista 1.0.21) |
+|---|---|---|
+| 15.2.2562.43 | Junio de 2026 | sí |
+| 15.2.2562.45 | Julio de 2026 | no |
+| 15.2.2562.46 a 15.2.2562.57 | Agosto a noviembre de 2026 | no |
+
+Puede consultar usted mismo la versión actual de la lista:
+
+```powershell
+$Antwort = Invoke-WebRequest -UseBasicParsing -Uri "https://officeclient.microsoft.com/getexchangemitigations"
+([xml]$Antwort.Content).EOCS.version
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-UseBasicParsing` | descarga la respuesta sin evaluar HTML (necesario en Windows PowerShell 5.1 sin el motor de Internet Explorer) |
+| `-Uri` | dirección de la lista de mitigaciones que también consulta el EM Service |
+| `[xml]` | convierte el contenido en un objeto XML |
+| `.EOCS.version` | muestra el número de versión de la lista |
+
+</details>
+
+Este cmdlet muestra si una mitigación está activa en un servidor en la Exchange Management Shell:
+
+```powershell
+Get-ExchangeServer | Format-List Name,AdminDisplayVersion,MitigationsEnabled,MitigationsApplied,MitigationsBlocked
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `Name` | nombre del servidor |
+| `AdminDisplayVersion` | compilación instalada |
+| `MitigationsEnabled` | si el EM Service aplica mitigaciones automáticamente |
+| `MitigationsApplied` | mitigaciones aplicadas actualmente; aquí debe figurar una entrada `M2.1.x` |
+| `MitigationsBlocked` | mitigaciones que el EM Service ignora |
+
+</details>
+
+**Compruebe `MitigationsBlocked`.** En julio de 2026, muchos administradores añadieron `M2.1.0` a la lista de bloqueo para impedir que el EM Service volviera a aplicar la regla antigua tras la SU de julio. Esta entrada impide ahora que regrese la mitigación. Elimínela:
+
+```powershell
+Set-ExchangeServer -Identity "<Servername>" -MitigationsBlocked @()
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-Identity` | el servidor cuya configuración se modifica |
+| `-MitigationsBlocked @()` | vacía la lista de bloqueo; si contiene más entradas, indique estas en lugar de la lista vacía |
+
+</details>
+
+El Exchange Health Checker comprueba el estado general, incluido el EM Service, en la sección «EEMS check».
+
+### Vía 2: Exchange On-premises Mitigation Tool
+
+Para servidores sin conexión a Internet o sin EM Service activo, Microsoft proporciona la Exchange On-premises Mitigation Tool (EOMT). Microsoft indica este comando:
+
+```powershell
+Get-ExchangeServer | Where-Object { $_.ServerRole -ne "Edge" } | .\EOMT.ps1 -CVE "CVE-2026-42897"
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `Get-ExchangeServer` | obtiene todos los servidores Exchange de la organización |
+| `Where-Object { $_.ServerRole -ne "Edge" }` | excluye servidores Edge Transport |
+| `-CVE "CVE-2026-42897"` | selecciona la mitigación de mayo de 2026; según Microsoft, sigue siendo válida sin cambios para CVE-2026-145693 |
+
+</details>
+
+También hay comentarios al respecto en la entrada de blog: el script EOMT en la versión 26.07.21.1515 detecta en compilaciones a partir de la SU de julio que está instalada la corrección para CVE-2026-42897 y omite la mitigación. Hasta el 7 de diciembre de 2026 a las 14:30, Microsoft no había publicado una versión corregida ni instrucciones al respecto. Tras ejecutar el comando, compruebe con el cmdlet anterior o en el Administrador de IIS, en *URL Rewrite*, si la regla existe realmente. Antes de utilizar EOMT, vuelva a descargarlo para obtener una posible versión corregida.
+
+### Efectos secundarios conocidos
+
+Microsoft menciona estas limitaciones para la mitigación:
+
+- No se pueden imprimir calendarios en OWA.
+- Es posible que las imágenes incrustadas no se muestren correctamente en el panel de lectura.
+- Los calendarios publicados pueden devolver el error HTTP 500.
+- El Health Set `OWACalendar.Proxy` puede aparecer como *Unhealthy*. Microsoft recomienda ignorar este aviso hasta que haya una corrección.
+
+La mitigación no funciona para sesiones de OWA en Internet Explorer ni en Microsoft Edge en modo IE, ya que estos no admiten Content Security Policy.
+
+## Limitar OWA mientras falte la mitigación
+
+Microsoft solo menciona OWA como vía de ataque. Mientras la mitigación no esté activa en un servidor, el riesgo puede reducirse desactivando OWA para los buzones que no lo necesiten de forma imprescindible. Esta es una valoración propia, no una recomendación de Microsoft:
+
+```powershell
+Set-CASMailbox -Identity "<Postfach>" -OWAEnabled $false
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-Identity` | el buzón para el que se desactiva OWA |
+| `-OWAEnabled $false` | bloquea el acceso a Outlook on the Web para este buzón; Outlook de escritorio y los clientes móviles no cambian |
+
+</details>
+
+Un proxy inverso con preautenticación delante de OWA no protege en este caso: el correo electrónico malicioso llega al buzón a través de SMTP y el ataque se ejecuta en la sesión ya iniciada.
+
+## Qué hacer ahora
+
+1. Compare la compilación de todos los servidores Exchange con la [vista general de números de compilación de Exchange](/tools/exchange-builds).
+2. Con `Get-ExchangeServer` compruebe si `M2.1.x` figura en `MitigationsApplied` y si `MitigationsBlocked` está vacío.
+3. Si falta la mitigación: vacíe la lista de bloqueo, pruebe EOMT y compruebe el resultado en el Administrador de IIS. Consulte regularmente la versión de la lista de mitigaciones; con una versión posterior a 1.0.21, el EM Service debería aplicar la regla en el plazo de una hora.
+4. Hasta entonces, desactive OWA para los buzones que no lo necesiten y cambie a los usuarios de Internet Explorer o Edge en modo IE a un navegador actual.
+5. Instale la actualización de seguridad anunciada inmediatamente cuando esté disponible. Después, elimine la mitigación solo cuando Microsoft lo autorice.
+
+Este artículo se actualizará en cuanto Microsoft actualice la lista de mitigaciones o publique la actualización de seguridad.
+
+## Fuentes
+
+1.  [Microsoft Security Response Center: CVE-2026-145693](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-145693): vector CVSS, CWE-79, estado «Exploitation Detected», producto afectado Exchange Server SE.
+
+2.  [Microsoft Exchange Team Blog: Addressing the Exchange Server December 2026 vulnerability CVE-2026-145693](https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588): mitigación, comando de EOMT, efectos secundarios, declaración sobre Exchange 2016 y 2019; en los comentarios, las observaciones sobre EM Service y EOMT en compilaciones actuales.
+
+3.  [Microsoft: Exchange Emergency Mitigation Service](https://learn.microsoft.com/exchange/plan-and-deploy/post-installation-tasks/security-best-practices/exchange-emergency-mitigation-service): funcionamiento y visualización de mitigaciones aplicadas y bloqueadas.
+
+4.  [Microsoft: lista de mitigaciones del EM Service](https://officeclient.microsoft.com/getexchangemitigations): consultada el 7 de diciembre de 2026 a las 14:30, versión 1.0.21, M2 con versión final 15.02.2562.045 para Exchange SE.
+
+5.  [CSS-Exchange: Exchange On-premises Mitigation Tool (EOMT)](https://microsoft.github.io/CSS-Exchange/Security/EOMT/): descarga y parámetros.
+
+6.  [CSS-Exchange: Exchange Health Checker](https://microsoft.github.io/CSS-Exchange/Diagnostics/HealthChecker/): comprobación de la compilación y del estado de EEMS.
+
+7.  [heise online: Microsoft Exchange: ¡Actúe ahora! Los atacantes explotan una vulnerabilidad zero-day](https://www.heise.de/news/Microsoft-Exchange-Jetzt-handeln-Angreifer-nutzen-Zero-Day-Luecke-11551449.html): noticia en alemán del 6 de diciembre de 2026.
 
 ----
 
