@@ -8,8 +8,10 @@ timeToRead: "7 min lesetid"
 themen:
   - sicherheitsluecken
 produkte:
-  - "cloudflare-workers"
+  - "sicherheitsluecken"
+  - "mail-header-analyzer"
 protokolle:
+  - "mail-auth"
   - "haertung"
   - "apis"
 hauptthema: "sicherheitsluecken"
