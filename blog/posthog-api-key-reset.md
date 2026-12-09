@@ -4,7 +4,7 @@ navTitle: "PostHog Key-Reset"
 description: "PostHog informiert Kunden per E-Mail über einen Sicherheitsvorfall und setzt Personal API Keys vorsorglich zurück. Eine öffentliche Mitteilung des Herstellers fehlt bisher. Die Prüfung des Mailheaders zeigt: SPF, DKIM und DMARC bestehen für posthog.com, die Benachrichtigung ist echt. Der Artikel enthält den Wortlaut, die Header-Analyse, die öffentlich nachvollziehbaren Änderungen im PostHog-Repository und die nötigen Schritte."
 date: "2026-12-09"
 kategorie: "Sicherheitslücken"
-timeToRead: "8 Min. Lesezeit"
+timeToRead: "7 Min. Lesezeit"
 themen:
   - "sicherheitsluecken"
 produkte:
@@ -84,25 +84,6 @@ Return-Path: ...@feedback.posthog.com
 | Exchange Online | `compauth=pass reason=100`, `SCL:1`, `SFV:NSPM` | von Microsoft als authentisiert und nicht als Spam eingestuft |
 
 Das Ergebnis: Die E-Mail wurde über die Versandinfrastruktur von PostHog verschickt und mit dem DKIM-Schlüssel der Domain `posthog.com` signiert. Sie ist kein Phishing. Mit der Header-Prüfung ist die Herkunft der Nachricht belegt, der beschriebene Hergang jedoch nicht; dafür bleibt PostHog die einzige Quelle.
-
-### Die Prüfung selbst nachvollziehen
-
-Kopieren Sie den vollständigen Header der Benachrichtigung (in Outlook über Datei, Eigenschaften, Internetkopfzeilen) und werten Sie ihn aus, zum Beispiel mit dem [Mail-Header-Analyzer](/tools/header-analyzer) auf dieser Website, der den Header ausschliesslich im Browser verarbeitet. Die DNS-Einträge lassen sich unabhängig davon abfragen:
-
-```powershell
-Resolve-DnsName -Type TXT _dmarc.posthog.com
-```
-
-```powershell
-Resolve-DnsName -Type TXT feedback.posthog.com
-```
-
-```powershell
-$selector = "ko7criftaufkxyak4pe4mulhgiqmgb6e"
-Resolve-DnsName -Type CNAME "$selector._domainkey.posthog.com"
-```
-
-Unabhängig vom Ergebnis gilt: Verwenden Sie keine Links aus der E-Mail. Öffnen Sie PostHog über Ihr Lesezeichen (`eu.posthog.com` oder `us.posthog.com`) und prüfen Sie den Zustand Ihrer Keys dort.
 
 ## Was sich öffentlich nachvollziehen lässt
 
