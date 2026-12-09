@@ -314,6 +314,106 @@ Der eigenhändigen Unterschrift gleichgestellt ist nach Art. 14 Abs. 2bis OR nur
 
 ----
 
+# RustDesk 1.5.5: IPC-Schutz für portable Windows-Services und uinput bei Sitzungswechsel
+
+URL: https://rafaelpfister.ch/blog/rustdesk-1-5-5
+Datum: 2026-12-09
+
+# RustDesk 1.5.5: IPC-Schutz für portable Windows-Services und uinput bei Sitzungswechsel
+
+RustDesk hat Version 1.5.5 am 8. Dezember 2026 veröffentlicht. Der Client authentisiert den IPC-Service der portablen Windows-Variante vor der Token-Übergabe und trennt unter Linux uinput-Verbindungen bei einem Wechsel der aktiven logind-Sitzung. Hinzu kommen Steuerungsmöglichkeiten für Custom Clients sowie Fixes für Zwischenablage, abgelehnte Verbindungen und die Tastaturbedienung. Das Release richtet sich an Betreiber verwalteter RustDesk-Clients und an Anwender der portablen Windows-Variante. Der vorherige Stand ist im Artikel [RustDesk 1.5.4: Unix-IPC mit Peer-Prüfung, Telegram-2FA ohne TLS-Fallback und Installer ohne Firewall-Regeln](/blog/rustdesk-1-5-4) beschrieben.
+
+## Die Versionen im Überblick
+
+| Version | Datum | Art | Kernpunkte |
+|---|---|---|---|
+| 1.5.5 | 08.12.2026 | Client-Release | Authentisierung des IPC-Service der portablen Windows-Variante, uinput-Widerruf bei logind-Sitzungswechseln, Custom-Client-Optionen, Zwischenablage-Fixes und Verbindungs-Fixes |
+
+Der Open-Source-Server `rustdesk-server` hat zu diesem Client-Release kein neues Release erhalten. Seine Release-Liste führt weiterhin 1.1.16 vom 20. Juli 2026 als aktuelle Version.
+
+## Portable Windows-Variante prüft IPC vor der Token-Übergabe
+
+Bei der portablen Windows-Variante besitzt der RustDesk-Hauptprozess den IPC-Listener, während ein LocalSystem-Helper zurückverbindet. Laut PR #17455 konnte der Hauptprozess den Helper starten, nachdem die Listener-Erstellung fehlgeschlagen war. Der Helper übermittelte sein Einmal-Token dabei, bevor er den Eigentümer der verbundenen Pipe geprüft hatte.
+
+Version 1.5.5 wartet vor beiden Elevation-Pfaden auf die Listener-Erstellung. Der Helper prüft den gestarteten Prozess anhand von Erstellungszeit und nativem Pfad der ausführbaren Datei. Anschliessend prüft er PID und Sitzung des Pipe-Servers und führt den Token-Handshake auf derselben Verbindung aus. Screen- und Cursor-Worker erhalten Shared Memory erst nach erfolgreichem Handshake. Verbindungen von einem unerwarteten Launcher oder einer unerwarteten ausführbaren Datei weist RustDesk ab.
+
+Für Betreiber portabler Clients ist die Pfadprüfung relevant: Der PR beschreibt eine Pfadidentität, jedoch keine gesonderte Attestierung der in Prozesse eingeblendeten Bytes. Für Logon muss das Konto die Berechtigung `WRITE_DAC` für das Verzeichnis der ausführbaren Datei haben, sonst startet der Helper nicht. Bei der gepackten Sciter-Ausgabe liegt dieses Verzeichnis unter `%LOCALAPPDATA%` des startenden Benutzers.
+
+## Linux: uinput bei Wechsel der aktiven Sitzung widerrufen
+
+Der Linux-Dienst kann nach einem Verlust des Seats eine uinput-Verbindung zu einer Desktop-Sitzung behalten. PR #17483 abonniert deshalb die Änderungen der aktiven `seat0`-Sitzung von logind und widerruft Tastatur-, Maus- und Steuerungsverbindungen, sobald das Monitoring einen Wechsel meldet. Der verwaltete Wayland-Server kann danach für die aktive Sitzung neu starten und frische Eingabekanäle öffnen.
+
+Dieser Neustart trennt aktive Viewer und Terminal-Sitzungen. Ein Neustart von logind oder von System D-Bus setzt uinput aus, bis das Monitoring wieder verfügbar ist; danach startet der verwaltete Wayland-`--server` einmal neu. Bei Root-Greeter-Servern ohne DRM oder mit `RUSTDESK_FORCED_DISPLAY_SERVER=x11` gilt weiterhin die Seat-Prüfung. Erfolgt ein Sitzungswechsel zwischen Service-Aktualisierung und Start, wartet der Start bis zum nächsten Service-Takt.
+
+## Funktionen für Verbindungssteuerung und Custom Clients
+
+Mit der lokalen Option `allow-close-other-connections-on-remote-desktop-window-close` und dem Wert `Y` kann RustDesk beim Schliessen des letzten Remote-Desktop-Tabs oder -Fensters weitere Verbindungen zum selben Peer schliessen. Dies betrifft Dateiübertragung, TCP-Tunnel, RDP, Kamera und Terminal. Die Option ist standardmässig ausgeschaltet. Mehrere Desktop-Ansichten desselben Peers bleiben bestehen, solange noch eine davon geöffnet ist.
+
+Die Zuordnung erfolgt innerhalb eines Controller-Prozesses über die Peer-ID. Eine Peer-ID und eine IP-Adresse derselben Maschine gelten dabei als unterschiedliche Ziele. Eine Verbindung im Aufbau kann den Schliessauftrag verpassen, wenn Rust-Command-Channel und Flutter-Event-Stream noch nicht initialisiert sind.
+
+Custom Clients erhalten drei neue Optionen für ausgehende Verbindungsaktionen auf dem steuernden Gerät:
+
+- `hide-view-camera-menu` blendet «View camera» aus.
+- `hide-terminal-menu` blendet «Terminal» und «Terminal (Run as administrator)» aus.
+- `hide-tcp-tunneling-menu` blendet «TCP tunneling and RDP» aus.
+
+Die Optionen wirken auf Peer-Karten, Remote-ID-Menüs, Request-Approval-Untermenüs und die Session-Toolbar, soweit die jeweilige Plattform die Aktion anbietet. Ein fehlender Wert oder `N` belässt die üblichen Menüs. Kommandozeilenstarts, `rustdesk://`-Links, Session-Erstellung und Berechtigungen auf dem gesteuerten Gerät ändern sich dadurch nicht.
+
+## Weitere Fixes
+
+- **macOS-Zwischenablage:** RustDesk nimmt die Date-URL-Eigentümerprüfung aus 1.5.4 zurück, nachdem Anwender Abstürze beim Zugriff auf die Zwischenablage meldeten. Damit entspricht der Code wieder dem Stand von 1.5.3. Eine vom Peer kopierte Datei muss auf dem Mac erneut innerhalb von 30 Sekunden eingefügt werden.
+- **Windows-Zwischenablage:** Im File-only-Modus weist RustDesk Anfragen für ungültige oder nicht erlaubte Formate zurück. Dateiübertragungen über die Zwischenablage bleiben erhalten.
+- **Abgelehnte Verbindungen:** Nach einer manuellen Ablehnung wartet der Host bis zu einer Sekunde auf das Schliessen durch die Gegenstelle. So erhält die Gegenstelle Zeit für den Schliessgrund. Bei einem blockierten Relay ist die Zustellung damit nicht garantiert.
+- **Tastaturbedienung:** Mit der Tabulatortaste kann der Fokus im Shortcut-Recorder wieder zu den Dialogschaltflächen wechseln. Modifizierte Tab-Kombinationen bleiben für die Aufzeichnung verfügbar.
+- **Session-Namen:** Die Dropdown-Liste im CM-Tab zeigt Session-Namen an.
+
+Die Release Notes nennen keine CVE-Nummern und keine CVSS-Werte. Die Security-Advisories-Seite des Projekts weist am 9. Dezember 2026 keine veröffentlichten Advisories aus.
+
+## Bekannte Probleme
+
+- **Rollback-Schutz bei signierten Updates:** offen. Die Quellen zu 1.5.5 nennen keine Änderung.
+- **Portable Windows-Variante:** Ein erneuter Start kann bei einem blockierten Helper scheitern. Der Listener erholt sich laut PR #17455 innerhalb von 15 Sekunden. Für Logon ist `WRITE_DAC` im Verzeichnis der ausführbaren Datei erforderlich.
+- **Trusted Devices V2:** Die bekannten Grenzen zum asynchronen Widerruf und zum Ablauf nach der Systemuhr des Hosts werden in den Quellen zu 1.5.5 nicht behandelt.
+- **Relay-Fallback mit `--mask`, vorab belegter Pipe-Name und nicht authentisierte Strategie-Antworten:** Die Quellen zu 1.5.5 nennen dazu keine Änderung.
+- **Übernahme des Unix-IPC-Listeners, Android-Gesten und DRM-Capture:** Die Quellen zu 1.5.5 nennen dazu keine Änderung.
+- **macOS-Datei-Zwischenablage:** Dateien vom Peer müssen innerhalb von 30 Sekunden eingefügt werden. Die Einschränkung besteht wieder, weil der Fix aus 1.5.4 wegen Abstürzen zurückgenommen wurde.
+- **Linux-uinput:** Bei Neustart von logind oder System D-Bus setzt RustDesk uinput bis zur Wiederherstellung des Monitorings aus und startet den verwalteten Wayland-`--server` neu. Aktive Viewer und offene Terminals werden dabei getrennt.
+- **Schliessen weiterer Verbindungen:** Eine Verbindung im Aufbau kann den Schliessauftrag verpassen, wenn die dafür benötigten Kanäle noch nicht initialisiert sind.
+
+## Empfohlenes Vorgehen
+
+Aktualisieren Sie die Clients auf 1.5.5. Prüfen Sie bei portablen Windows-Installationen die Berechtigung `WRITE_DAC` für das Verzeichnis der ausführbaren Datei, wenn RustDesk am Logon verwendet wird. Planen Sie bei Linux-Geräten mit verwaltetem Wayland-Server Sitzungsunterbrüche bei logind- oder System-D-Bus-Neustarts ein. Setzen Sie die neue Option zum Schliessen weiterer Verbindungen nur nach einem Test ein, wenn Dateiübertragungen, Terminal- oder Tunnel-Sitzungen beim Schliessen des letzten Remote-Desktop-Fensters mit beendet werden sollen. Die Release Notes nennen keine Update-Befehle oder Supportfristen (Stand 9. Dezember 2026).
+
+## Quellen
+
+1.  [GitHub: RustDesk Release 1.5.5](https://github.com/rustdesk/rustdesk/releases/tag/1.5.5): Release Notes mit Datum, Funktionen und Fixes.
+
+2.  [GitHub: RustDesk Releases](https://github.com/rustdesk/rustdesk/releases): Versionsliste mit 1.5.5 und 1.5.4.
+
+3.  [GitHub: PR #17455, portable service IPC](https://github.com/rustdesk/rustdesk/pull/17455): Authentisierung des IPC-Service, Token-Handshake und bekannte Grenzen.
+
+4.  [GitHub: PR #17483, uinput bei logind-Sitzungswechseln](https://github.com/rustdesk/rustdesk/pull/17483): Widerruf von uinput-Verbindungen, Wayland-Neustart und Einschränkungen.
+
+5.  [GitHub: PR #17447, weitere Verbindungen schliessen](https://github.com/rustdesk/rustdesk/pull/17447): Option, Verhalten und bekannte Timing-Einschränkung.
+
+6.  [GitHub: PR #17442, Menüs in Custom Clients ausblenden](https://github.com/rustdesk/rustdesk/pull/17442): Optionen und Geltungsbereich für Kamera, Terminal und TCP-Tunneling.
+
+7.  [GitHub: PR #17476, macOS-Datei-Zwischenablage](https://github.com/rustdesk/rustdesk/pull/17476): Rücknahme der Eigentümerprüfung, Absturzberichte und 30-Sekunden-Einschränkung.
+
+8.  [GitHub: PR #17463, File-only-Modus unter Windows](https://github.com/rustdesk/rustdesk/pull/17463): Zurückweisung nicht erlaubter Zwischenablageformate.
+
+9.  [GitHub: PR #17445, abgelehnte Verbindungen](https://github.com/rustdesk/rustdesk/pull/17445): Wartezeit für die Übermittlung des Schliessgrunds.
+
+10.  [GitHub: PR #17421, Tab im Shortcut-Recorder](https://github.com/rustdesk/rustdesk/pull/17421): Tastaturfokus und Shortcut-Aufzeichnung.
+
+11.  [GitHub: RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories): keine veröffentlichten Advisories am 9. Dezember 2026.
+
+12.  [GitHub: rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases): weiterhin 1.1.16 vom 20. Juli 2026.
+
+13.  [RustDesk 1.5.4: Unix-IPC mit Peer-Prüfung, Telegram-2FA ohne TLS-Fallback und Installer ohne Firewall-Regeln](/blog/rustdesk-1-5-4): vorheriger Release-Stand.
+
+----
+
 # TeamViewer CVE-2026-125690: kritische Lückenkette, Update auf 15.84.7 oder Deinstallation
 
 URL: https://rafaelpfister.ch/blog/teamviewer-cve-2026-125690
@@ -25960,6 +26060,304 @@ Under Art. 14 para. 2bis OR, only a qualified electronic signature with a qualif
 
 ----
 
+# RustDesk 1.5.5: IPC protection for portable Windows services and uinput during session changes
+
+URL: https://rafaelpfister.ch/en/blog/rustdesk-1-5-5-ipc-protection-for-portable-windows-services-and-uinput-during-session-changes
+Datum: 2026-12-09
+
+# RustDesk 1.5.5: IPC protection for portable Windows services and uinput during session changes
+
+RustDesk released version 1.5.5 on December 8, 2026. The client authenticates the IPC service of the portable Windows variant before transferring the token and disconnects uinput connections on Linux when the active logind session changes. It also adds controls for custom clients and fixes for the clipboard, rejected connections, and keyboard operation. The release is aimed at operators of managed RustDesk clients and users of the portable Windows variant. The previous state is described in the article [RustDesk 1.5.4: Unix IPC with peer verification, Telegram 2FA without TLS fallback, and installer without firewall rules](/blog/rustdesk-1-5-4).
+
+## Version overview
+
+| Version | Date | Type | Key points |
+|---|---|---|---|
+| 1.5.5 | 12/08/2026 | Client release | Authentication of the IPC service in the portable Windows variant, uinput revocation during logind session changes, custom client options, clipboard fixes, and connection fixes |
+
+The open-source server `rustdesk-server` did not receive a new release for this client release. Its release list still shows 1.1.16 from July 20, 2026, as the current version.
+
+## Portable Windows variant verifies IPC before token transfer
+
+In the portable Windows variant, the RustDesk main process owns the IPC listener, while a LocalSystem helper connects back. According to PR #17455, the main process could start the helper after listener creation had failed. The helper transferred its one-time token before verifying the owner of the connected pipe.
+
+Version 1.5.5 waits for listener creation before both elevation paths. The helper verifies the launched process by its creation time and the native path of the executable. It then verifies the PID and session of the pipe server and performs the token handshake over the same connection. Screen and cursor workers receive shared memory only after a successful handshake. RustDesk rejects connections from an unexpected launcher or executable.
+
+For operators of portable clients, path verification is relevant: the PR describes path identity, but no separate attestation of the bytes mapped into processes. For logon, the account must have the `WRITE_DAC` permission for the executable's directory, otherwise the helper will not start. For the packaged Sciter build, this directory is located under `%LOCALAPPDATA%` of the launching user.
+
+## Linux: revoke uinput when the active session changes
+
+After losing the seat, the Linux service can retain a uinput connection to a desktop session. PR #17483 therefore subscribes to changes in logind's active `seat0` session and revokes keyboard, mouse, and control connections as soon as monitoring reports a change. The managed Wayland server can then restart for the active session and open fresh input channels.
+
+This restart disconnects active viewers and terminal sessions. Restarting logind or the system D-Bus suspends uinput until monitoring is available again; the managed Wayland `--server` then restarts once. For root greeter servers without DRM or with `RUSTDESK_FORCED_DISPLAY_SERVER=x11`, the seat check still applies. If a session change occurs between the service update and startup, startup waits until the next service cycle.
+
+## Connection control and custom client features
+
+With the local option `allow-close-other-connections-on-remote-desktop-window-close` and the value `Y`, RustDesk can close additional connections to the same peer when the last remote desktop tab or window is closed. This affects file transfer, TCP tunnels, RDP, camera, and terminal connections. The option is disabled by default. Multiple desktop views of the same peer remain open as long as at least one is still open.
+
+Assignment occurs within a controller process through the peer ID. A peer ID and an IP address for the same machine are treated as different targets. A connection being established can miss the close request if the Rust command channel and Flutter event stream have not yet been initialized.
+
+Custom clients receive three new options for outgoing connection actions on the controlling device:
+
+- `hide-view-camera-menu` hides “View camera.”
+- `hide-terminal-menu` hides “Terminal” and “Terminal (Run as administrator).”
+- `hide-tcp-tunneling-menu` hides “TCP tunneling and RDP.”
+
+The options apply to peer cards, remote ID menus, request approval submenus, and the session toolbar, where the respective platform offers the action. A missing value or `N` leaves the usual menus unchanged. Command-line launches, `rustdesk://` links, session creation, and permissions on the controlled device are unaffected.
+
+## Additional fixes
+
+- **macOS clipboard:** RustDesk reverts the file URL owner check from 1.5.4 after users reported crashes when accessing the clipboard. The code therefore returns to the 1.5.3 state. A file copied from the peer must be pasted again on the Mac within 30 seconds.
+- **Windows clipboard:** In file-only mode, RustDesk rejects requests for invalid or disallowed formats. Clipboard-based file transfers remain available.
+- **Rejected connections:** After a manual rejection, the host waits up to one second for the remote side to close. This gives the remote side time to receive the close reason. Delivery is therefore not guaranteed when a relay is blocked.
+- **Keyboard operation:** The Tab key can again move focus to the dialog buttons in the shortcut recorder. Modified Tab combinations remain available for recording.
+- **Session names:** The drop-down list in the CM tab displays session names.
+
+The release notes do not list CVE numbers or CVSS scores. The project's security advisories page showed no published advisories as of December 9, 2026.
+
+## Known issues
+
+- **Rollback protection for signed updates:** Open. The Sources for 1.5.5 do not mention any change.
+- **Portable Windows variant:** Restarting can fail when a helper is blocked. According to PR #17455, the listener recovers within 15 seconds. For logon, `WRITE_DAC` is required in the executable's directory.
+- **Trusted Devices V2:** The known limitations regarding asynchronous revocation and expiration based on the host's system clock are not addressed in the Sources for 1.5.5.
+- **Relay fallback with `--mask`, preoccupied pipe name, and unauthenticated strategy responses:** The Sources for 1.5.5 do not mention any change.
+- **Unix IPC listener takeover, Android gestures, and DRM capture:** The Sources for 1.5.5 do not mention any change.
+- **macOS file clipboard:** Files from the peer must be pasted within 30 seconds. This limitation applies again because the 1.5.4 fix was reverted due to crashes.
+- **Linux uinput:** When logind or the system D-Bus restarts, RustDesk suspends uinput until monitoring is restored and restarts the managed Wayland `--server`. Active viewers and open terminals are disconnected in the process.
+- **Closing additional connections:** A connection being established can miss the close request if the required channels have not yet been initialized.
+
+## Recommended approach
+
+Update clients to 1.5.5. For portable Windows installations, verify the `WRITE_DAC` permission for the executable's directory if RustDesk is used at logon. On Linux devices with a managed Wayland server, plan for session interruptions during logind or system D-Bus restarts. Use the new option for closing additional connections only after testing if file transfers, terminal sessions, or tunnel sessions should also end when the last remote desktop window is closed. The release notes do not list update commands or support periods as of December 9, 2026.
+
+## Sources
+
+1.  [GitHub: RustDesk Release 1.5.5](https://github.com/rustdesk/rustdesk/releases/tag/1.5.5): Release notes with date, features, and fixes.
+
+2.  [GitHub: RustDesk Releases](https://github.com/rustdesk/rustdesk/releases): Version list with 1.5.5 and 1.5.4.
+
+3.  [GitHub: PR #17455, portable service IPC](https://github.com/rustdesk/rustdesk/pull/17455): IPC service authentication, token handshake, and known limitations.
+
+4.  [GitHub: PR #17483, uinput during logind session changes](https://github.com/rustdesk/rustdesk/pull/17483): Revocation of uinput connections, Wayland restart, and limitations.
+
+5.  [GitHub: PR #17447, close additional connections](https://github.com/rustdesk/rustdesk/pull/17447): Option, behavior, and known timing limitation.
+
+6.  [GitHub: PR #17442, hide menus in custom clients](https://github.com/rustdesk/rustdesk/pull/17442): Options and scope for camera, terminal, and TCP tunneling.
+
+7.  [GitHub: PR #17476, macOS file clipboard](https://github.com/rustdesk/rustdesk/pull/17476): Reversal of the owner check, crash reports, and 30-second limitation.
+
+8.  [GitHub: PR #17463, file-only mode on Windows](https://github.com/rustdesk/rustdesk/pull/17463): Rejection of disallowed clipboard formats.
+
+9.  [GitHub: PR #17445, rejected connections](https://github.com/rustdesk/rustdesk/pull/17445): Wait time for transmitting the close reason.
+
+10.  [GitHub: PR #17421, Tab in the shortcut recorder](https://github.com/rustdesk/rustdesk/pull/17421): Keyboard focus and shortcut recording.
+
+11.  [GitHub: RustDesk Security Advisories](https://github.com/rustdesk/rustdesk/security/advisories): No published advisories as of December 9, 2026.
+
+12.  [GitHub: rustdesk-server Releases](https://github.com/rustdesk/rustdesk-server/releases): Still 1.1.16 from July 20, 2026.
+
+13.  [RustDesk 1.5.4: Unix IPC with peer verification, Telegram 2FA without TLS fallback, and installer without firewall rules](/blog/rustdesk-1-5-4): Previous release state.
+
+----
+
+# TeamViewer CVE-2026-125690: Critical Vulnerability Chain, Update to 15.84.7 or Uninstall
+
+URL: https://rafaelpfister.ch/en/blog/teamviewer-cve-2026-125690-critical-vulnerability-chain-update-to-15-84-7-or-uninstall
+Datum: 2026-12-08
+
+# TeamViewer CVE-2026-125690: Critical Vulnerability Chain, Update to 15.84.7 or Uninstall
+
+On December 7, 2026, TeamViewer published Security Bulletin TV-2026-1017. It describes a chain of vulnerabilities in TeamViewer clients, tracked as CVE-2026-125690 and rated CVSS 3.1 10.0. According to TeamViewer, an attacker can execute code over the network on an affected device without authentication and without any user interaction. The vulnerability was reported through the vendor's bug bounty program. According to the bulletin, there are currently no indications of exploitation.
+
+In short: Update every TeamViewer installation to 15.84.7 (or the fixed version for its branch), or remove TeamViewer where you no longer need it. Do not forget QuickSupport and Portable files, which often remain in Downloads folders for years. I uninstalled TeamViewer from my own devices and the computers I support after the bulletin; for remote maintenance, I have been using [RustDesk](/blog/rustdesk-teamviewer-alternative).
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Help with updating</p>
+<p>If you need help inventorying or updating your TeamViewer installations, please use the <a href="https://adeptio.ch/en">contact form on adeptio.ch</a>.</p>
+</div>
+
+## The vulnerability at a glance
+
+| Attribute | Information according to TeamViewer |
+|---|---|
+| Bulletin | TV-2026-1017, “Critical Vulnerability Chain in TeamViewer Clients” |
+| CVE | CVE-2026-125690 |
+| Published | December 7, 2026 |
+| CVSS 3.1 | 10.0 (Critical), `AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` |
+| Impact | Remote Code Execution over the network |
+| Affected products | TeamViewer Remote, TeamViewer Tensor, TeamViewer ONE |
+| Not affected | TeamViewer DEX, TeamViewer Frontline, TeamViewer Engage |
+| Exploitation | no indications at the time of publication |
+| Technical details | withheld; to follow in an update to the bulletin |
+
+The vector describes the worst-case scenario: an attack over the network, low complexity, no privileges, no user interaction, and an impact that extends beyond the attacked component (`S:C`). Because TeamViewer is withholding the technical details, it is not possible to assess which configuration makes the attack more likely. Therefore, assume that every installation with an older version is affected.
+
+## Fixed versions
+
+For current desktop clients on Windows, macOS, and Linux, the fix is included in version **15.84.7**. This applies to the Full Client, TeamViewer Host, QuickSupport, the Portable version (Windows only), and the Windows ARM client.
+
+| Product | Platform | Version with fix |
+|---|---|---|
+| Full Client, Host, QuickSupport | Windows, macOS, Linux | 15.84.7 |
+| Portable, Windows ARM client | Windows | 15.84.7 |
+| Full Client, Host, QuickSupport, Portable 15.64 | Windows 7 and 8 | 15.64.12 |
+| Full Client 14.7 | Windows, macOS, Linux | 14.7.48883 (in-product update only) |
+| Host and QuickSupport 14.7 | Windows, macOS, Linux | 14.7.48883 |
+| Full Client 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 (in-product update only) |
+| Host and QuickSupport 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 |
+| QuickSupport Android / iOS | Mobile | 15.84.325 / 15.84.419 |
+| Host Android | Mobile | 15.84.326 |
+
+The bulletin additionally lists fixed versions for Assist AR and the Android SDK. So there are also fixes for licenses pinned to version 13 or 14; however, the Full Client in these branches can only be updated through the update function in the program, not with a new installer.
+
+## The server-side protective measure
+
+TeamViewer has also enabled a restriction on its servers: Devices with an affected version now accept connections only from partners that have successfully connected to them before. New connections to such a device are only possible again after the update.
+
+This has two consequences for day-to-day support. First, you can only reach a customer who starts an old QuickSupport file if you have connected to that exact installation before; otherwise, they must first download the current version. Second, the measure protects only against connections from unknown partners. A known partner whose account or device is compromised can still connect. TeamViewer explicitly states that the measure does not replace the update.
+
+## Finding installations on Windows
+
+Installed versions are listed in the Registry uninstall keys. The following command lists Full Client and Host with version and uninstall command:
+
+```powershell
+$pfade = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+Get-ItemProperty -Path $pfade -ErrorAction SilentlyContinue |
+    Where-Object DisplayName -like 'TeamViewer*' |
+    Select-Object DisplayName, DisplayVersion, UninstallString
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `-Path $pfade` | reads uninstall entries for 64-bit and 32-bit programs |
+| `-ErrorAction SilentlyContinue` | suppresses errors for entries that cannot be read |
+| `Where-Object DisplayName -like 'TeamViewer*'` | keeps only entries whose display name begins with TeamViewer |
+| `Select-Object …` | outputs the name, installed version, and path to the uninstaller |
+
+</details>
+
+If `DisplayVersion` is below 15.84.7 (or below the fixed version for the relevant branch), the installation is affected. `Invoke-Command -ComputerName` can run the same command on multiple computers.
+
+QuickSupport and the Portable version do not appear in the Registry because they run without installation. These files in particular often remain in Downloads folders for years and are started again during the next remote support session. On one computer I support, 18 such files from 2017 through 2020 were in the Downloads folder, even though TeamViewer itself had long been uninstalled. Find the files as follows:
+
+```powershell
+$orte = @(
+    'C:\Users\*\Downloads'
+    'C:\Users\*\Desktop'
+    'C:\Users\*\Documents'
+)
+Get-ChildItem -Path $orte -Filter 'TeamViewer*.exe' -Recurse -ErrorAction SilentlyContinue |
+    Select-Object FullName, Length, LastWriteTime
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `-Path $orte` | searches Downloads, Desktop, and Documents in all user profiles |
+| `-Filter 'TeamViewer*.exe'` | finds installers, QuickSupport (`TeamViewerQS*.exe`) and Portable files |
+| `-Recurse` | includes subfolders |
+| `Select-Object …` | displays the path, size, and date modified |
+
+</details>
+
+If user folders have been moved to another drive or share through folder redirection, add that path to `$orte`. Delete old files. If QuickSupport is still needed, download the current version again for the next session.
+
+## Updating
+
+If automatic updating is enabled in TeamViewer, the update is deployed automatically. Still check the version, because automatic updating is not enabled on every device. You can trigger the update specifically through winget:
+
+```powershell
+winget upgrade --id TeamViewer.TeamViewer --exact
+winget upgrade --id TeamViewer.TeamViewer.Host --exact
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `upgrade` | updates an installed package to the latest version in the repository |
+| `--id TeamViewer.TeamViewer` | package ID of the Full Client |
+| `--id TeamViewer.TeamViewer.Host` | package ID of TeamViewer Host |
+| `--exact` | requires an exact match for the ID |
+
+</details>
+
+As of December 8, 2026, version 15.84.7 is available for both packages in the winget repository. For managed devices, TeamViewer recommends an update policy with daily updates in the Management Console.
+
+## Uninstalling
+
+If you no longer need TeamViewer on a device, uninstalling it is the more thorough measure. The included uninstaller runs with `/S` without prompts; it requires administrator privileges:
+
+```powershell
+Start-Process -FilePath 'C:\Program Files\TeamViewer\uninstall.exe' -ArgumentList '/S' -Wait
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `-FilePath` | uninstaller from the TeamViewer installation folder; `UninstallString` from the Registry query above provides the exact path |
+| `-ArgumentList '/S'` | silent uninstallation without dialogs |
+| `-Wait` | waits until uninstallation is complete |
+
+</details>
+
+Afterward, the `TeamViewer` service and the uninstall entry should be gone. The `%LOCALAPPDATA%\TeamViewer` and `%APPDATA%\TeamViewer` folders in user profiles remain; they contain logs and caches, but no executable files.
+
+## If the update is not immediately possible
+
+TeamViewer recommends stopping TeamViewer applications and services on affected devices until the update is installed. On Windows, the service is called `TeamViewer`:
+
+```powershell
+Stop-Service -Name TeamViewer
+Set-Service -Name TeamViewer -StartupType Disabled
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `Stop-Service -Name TeamViewer` | stops the service; incoming connections are no longer possible afterward |
+| `Set-Service … -StartupType Disabled` | prevents the service from starting again at the next restart |
+
+</details>
+
+Set the startup type back to `Automatic` after the update. For servers that you can reach only through TeamViewer, arrange a second access method beforehand.
+
+## What to do now
+
+1. Check all Windows, macOS, and Linux devices for installed TeamViewer clients and compare the version with the table above.
+2. Search Downloads folders, Desktops, and Documents for QuickSupport and Portable files, and delete old files.
+3. Update required installations to 15.84.7 or the fixed version for the relevant branch; uninstall those no longer needed.
+4. Check whether automatic updating is enabled in TeamViewer.
+5. Update QuickSupport and Host on Android and iOS through the respective store.
+6. Continue to monitor bulletin TV-2026-1017; TeamViewer will publish technical details and changes to the server-side protective measure there.
+
+## Sources
+
+1.  [TeamViewer: Security Bulletin TV-2026-1017](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/): CVSS vector, affected products, table of fixed versions, server-side protective measure, and recommendation to stop services until the update is installed.
+
+2.  [TeamViewer: Security Bulletins](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/): overview of all bulletins with date and priority.
+
+3.  [TeamViewer: Update TeamViewer via policy](https://www.teamviewer.com/en/global/support/knowledge-base/teamviewer-remote/update/update-teamviewer-via-policy/): update policy for managed devices.
+
+4.  [Security Affairs: TeamViewer fixes maximum-severity vulnerability chain allowing remote code execution](https://securityaffairs.com/204955/security/teamviewer-fixes-maximum-severity-vulnerability-chain-allowing-remote-code-execution.html): report from December 8, 2026; report received on December 4, 2026.
+
+5.  [ITPro-Tips: Update TeamViewer to 15.84.7 now (CVE-2026-125690)](https://itpro-tips.com/teamviewer-cve-2026-125690/): note about forgotten Host and QuickSupport copies on servers and older workstations.
+
+----
+
 # Store and retrieve shared mailbox owners in Active Directory
 
 URL: https://rafaelpfister.ch/en/blog/store-and-retrieve-shared-mailbox-owners-in-active-directory
@@ -51352,6 +51750,204 @@ Seule la signature électronique qualifiée avec horodatage qualifié est assimi
 11.  [Code de procédure civile (CPC)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 relatif à la libre appréciation des preuves.
 
 12.  [Règlement (UE) n° 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25, al. 2 sur l’assimilation de la signature électronique qualifiée à la signature manuscrite.
+
+----
+
+# TeamViewer CVE-2026-125690 : chaîne de vulnérabilités critique, mise à jour vers 15.84.7 ou désinstallation
+
+URL: https://rafaelpfister.ch/fr/blog/teamviewer-cve-2026-125690-chaine-de-vulnerabilites-critique-mise-a-jour-vers-15-84-7-ou
+Datum: 2026-12-08
+
+# TeamViewer CVE-2026-125690 : chaîne de vulnérabilités critique, mise à jour vers 15.84.7 ou désinstallation
+
+TeamViewer a publié le Security Bulletin TV-2026-1017 le 7 décembre 2026. Il décrit une chaîne de vulnérabilités dans les clients TeamViewer, référencée sous CVE-2026-125690 et évaluée à CVSS 3.1 10.0. Selon TeamViewer, un attaquant peut exécuter du code via le réseau sur un appareil concerné, sans authentification et sans qu’un utilisateur ait à faire quoi que ce soit. La vulnérabilité a été signalée via le programme de bug bounty de l’éditeur. Selon le bulletin, aucun indice d’exploitation n’existe à ce jour.
+
+En bref : mettez à jour chaque installation de TeamViewer vers 15.84.7 (ou vers la version corrigée de sa branche) ou supprimez TeamViewer là où vous n’en avez plus besoin. N’oubliez pas les fichiers QuickSupport et Portable, qui restent souvent pendant des années dans les dossiers de téléchargement. J’ai désinstallé TeamViewer de mes propres appareils et des ordinateurs dont j’assure le suivi après le bulletin ; j’utilise depuis quelque temps [RustDesk](/blog/rustdesk-teamviewer-alternative).
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Assistance pour la mise à jour</p>
+<p>Si vous avez besoin d’aide pour inventorier ou mettre à jour vos installations TeamViewer, utilisez le <a href="https://adeptio.ch/en">formulaire de contact sur adeptio.ch</a>.</p>
+</div>
+
+## La vulnérabilité en bref
+
+| Caractéristique | Information selon TeamViewer |
+|---|---|
+| Bulletin | TV-2026-1017, « Critical Vulnerability Chain in TeamViewer Clients » |
+| CVE | CVE-2026-125690 |
+| Publié le | 7 décembre 2026 |
+| CVSS 3.1 | 10.0 (Critical), `AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` |
+| Impact | Exécution de code à distance via le réseau |
+| Produits concernés | TeamViewer Remote, TeamViewer Tensor, TeamViewer ONE |
+| Non concernés | TeamViewer DEX, TeamViewer Frontline, TeamViewer Engage |
+| Exploitation | aucun indice au moment de la publication |
+| Détails techniques | retenus, suivront dans une mise à jour du bulletin |
+
+Le vecteur décrit le cas le plus défavorable : attaque via le réseau, faible complexité, aucun privilège, aucune interaction utilisateur, et l’impact dépasse le composant attaqué (`S:C`). Comme TeamViewer ne divulgue pas les détails techniques, il est impossible d’évaluer quelle configuration favorise l’attaque. Partez donc du principe que toute installation utilisant une version antérieure est concernée.
+
+## Versions corrigées
+
+Pour les clients de bureau actuels sous Windows, macOS et Linux, le correctif est inclus dans la version **15.84.7**. Cela s’applique au Full Client, à TeamViewer Host, à QuickSupport, à la version Portable (Windows uniquement) et au client Windows ARM.
+
+| Produit | Plateforme | Version avec correctif |
+|---|---|---|
+| Full Client, Host, QuickSupport | Windows, macOS, Linux | 15.84.7 |
+| Portable, client Windows ARM | Windows | 15.84.7 |
+| Full Client, Host, QuickSupport, Portable 15.64 | Windows 7 et 8 | 15.64.12 |
+| Full Client 14.7 | Windows, macOS, Linux | 14.7.48883 (uniquement via une mise à jour dans le produit) |
+| Host et QuickSupport 14.7 | Windows, macOS, Linux | 14.7.48883 |
+| Full Client 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 (uniquement via une mise à jour dans le produit) |
+| Host et QuickSupport 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 |
+| QuickSupport Android / iOS | Mobile | 15.84.325 / 15.84.419 |
+| Host Android | Mobile | 15.84.326 |
+
+Le bulletin indique également des versions corrigées pour Assist AR et le SDK Android. Il existe donc aussi des correctifs pour les licences bloquées sur la version 13 ou 14 ; le Full Client de ces branches ne peut toutefois être mis à jour que par la fonction de mise à jour du programme, et non au moyen d’un nouvel installateur.
+
+## La mesure de protection côté serveur
+
+TeamViewer a également activé une restriction sur ses serveurs : les appareils exécutant une version concernée n’acceptent plus que les connexions de partenaires qui s’y étaient déjà connectés avec succès auparavant. Les nouvelles connexions vers un tel appareil ne sont de nouveau possibles qu’après la mise à jour.
+
+Cela a deux conséquences au quotidien pour l’assistance. Premièrement, vous ne pouvez joindre un client qui lance un ancien fichier QuickSupport que si vous vous êtes déjà connecté précisément à cette installation ; sinon, il doit d’abord télécharger la version actuelle. Deuxièmement, la mesure ne protège que contre les connexions de partenaires inconnus. Un partenaire connu dont le compte ou l’appareil est compromis peut toujours se connecter. TeamViewer précise expressément que cette mesure ne remplace pas la mise à jour.
+
+## Trouver les installations sous Windows
+
+Les versions installées figurent dans les clés de désinstallation du registre. La commande suivante répertorie le Full Client et Host avec la version et la commande de désinstallation :
+
+```powershell
+$pfade = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+Get-ItemProperty -Path $pfade -ErrorAction SilentlyContinue |
+    Where-Object DisplayName -like 'TeamViewer*' |
+    Select-Object DisplayName, DisplayVersion, UninstallString
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `-Path $pfade` | lit les entrées de désinstallation des programmes 64 bits et 32 bits |
+| `-ErrorAction SilentlyContinue` | masque les erreurs pour les entrées qui ne peuvent pas être lues |
+| `Where-Object DisplayName -like 'TeamViewer*'` | ne conserve que les entrées dont le nom d’affichage commence par TeamViewer |
+| `Select-Object …` | affiche le nom, la version installée et le chemin vers le programme de désinstallation |
+
+</details>
+
+Si `DisplayVersion` est inférieur à 15.84.7 (ou à la version corrigée de votre branche), l’installation est concernée. Avec `Invoke-Command -ComputerName`, vous pouvez exécuter la même commande sur plusieurs ordinateurs.
+
+QuickSupport et la version Portable n’apparaissent pas dans le registre, car ils fonctionnent sans installation. Ces fichiers restent fréquemment pendant des années dans les dossiers de téléchargement et sont relancés lors de la prochaine session d’assistance à distance. Sur un ordinateur dont j’assure le suivi, 18 fichiers de ce type datant de 2017 à 2020 se trouvaient dans le dossier Téléchargements, alors que TeamViewer lui-même avait été désinstallé depuis longtemps. Vous pouvez trouver ces fichiers ainsi :
+
+```powershell
+$orte = @(
+    'C:\Users\*\Downloads'
+    'C:\Users\*\Desktop'
+    'C:\Users\*\Documents'
+)
+Get-ChildItem -Path $orte -Filter 'TeamViewer*.exe' -Recurse -ErrorAction SilentlyContinue |
+    Select-Object FullName, Length, LastWriteTime
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `-Path $orte` | recherche dans Téléchargements, Bureau et Documents de tous les profils utilisateur |
+| `-Filter 'TeamViewer*.exe'` | trouve les installateurs, QuickSupport (`TeamViewerQS*.exe`) et les fichiers Portable |
+| `-Recurse` | inclut les sous-dossiers |
+| `Select-Object …` | affiche le chemin, la taille et la date de modification |
+
+</details>
+
+Si les dossiers utilisateur ont été déplacés vers un autre lecteur ou un partage par redirection de dossiers, ajoutez ce chemin dans `$orte`. Supprimez les anciens fichiers. Si QuickSupport reste nécessaire, téléchargez à nouveau la version actuelle lors de la prochaine session.
+
+## Mettre à jour
+
+Si la mise à jour automatique est activée dans TeamViewer, la mise à jour est distribuée automatiquement. Vérifiez néanmoins la version, car la mise à jour automatique n’est pas activée sur tous les appareils. Avec winget, vous pouvez déclencher la mise à jour de manière ciblée :
+
+```powershell
+winget upgrade --id TeamViewer.TeamViewer --exact
+winget upgrade --id TeamViewer.TeamViewer.Host --exact
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `upgrade` | met à jour un paquet installé vers la version la plus récente du dépôt |
+| `--id TeamViewer.TeamViewer` | ID de paquet du Full Client |
+| `--id TeamViewer.TeamViewer.Host` | ID de paquet de TeamViewer Host |
+| `--exact` | exige une correspondance exacte de l’ID |
+
+</details>
+
+Le 8 décembre 2026, la version 15.84.7 est disponible dans le dépôt winget pour les deux paquets. Pour les appareils gérés, TeamViewer recommande une stratégie de mise à jour quotidienne dans la Management Console.
+
+## Désinstaller
+
+Si vous n’avez plus besoin de TeamViewer sur un appareil, la désinstallation est la mesure la plus complète. Le programme de désinstallation fourni s’exécute avec `/S` sans demander de confirmation ; il nécessite des droits d’administrateur :
+
+```powershell
+Start-Process -FilePath 'C:\Program Files\TeamViewer\uninstall.exe' -ArgumentList '/S' -Wait
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `-FilePath` | programme de désinstallation du dossier d’installation TeamViewer ; `UninstallString` de la requête de registre ci-dessus indique le chemin exact |
+| `-ArgumentList '/S'` | désinstallation silencieuse sans boîtes de dialogue |
+| `-Wait` | attend la fin de la désinstallation |
+
+</details>
+
+Ensuite, le service `TeamViewer` et l’entrée de désinstallation devraient avoir disparu. Les dossiers `%LOCALAPPDATA%\TeamViewer` et `%APPDATA%\TeamViewer` dans les profils utilisateur restent en place ; ils contiennent des journaux et des caches, mais aucun fichier exécutable.
+
+## Si la mise à jour n’est pas immédiatement possible
+
+TeamViewer recommande d’arrêter les applications et services TeamViewer sur les appareils concernés jusqu’à l’installation de la mise à jour. Sous Windows, le service s’appelle `TeamViewer` :
+
+```powershell
+Stop-Service -Name TeamViewer
+Set-Service -Name TeamViewer -StartupType Disabled
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `Stop-Service -Name TeamViewer` | arrête le service ; les connexions entrantes ne sont alors plus possibles |
+| `Set-Service … -StartupType Disabled` | empêche le redémarrage du service au prochain redémarrage |
+
+</details>
+
+Après la mise à jour, rétablissez le type de démarrage sur `Automatic`. Pour les serveurs auxquels vous n’accédez que via TeamViewer, prévoyez au préalable un second accès.
+
+## Ce qu’il faut faire maintenant
+
+1. Vérifier tous les appareils Windows, macOS et Linux pour détecter les clients TeamViewer installés et comparer leur version avec le tableau ci-dessus.
+2. Rechercher les fichiers QuickSupport et Portable dans les dossiers de téléchargement, sur les bureaux et dans les documents, puis supprimer les anciens fichiers.
+3. Mettre à jour les installations nécessaires vers 15.84.7 ou la version corrigée de leur branche, et désinstaller celles qui ne sont plus nécessaires.
+4. Vérifier que la mise à jour automatique est activée dans TeamViewer.
+5. Mettre à jour QuickSupport et Host sur Android et iOS via le store correspondant.
+6. Continuer à suivre le bulletin TV-2026-1017 ; TeamViewer y publiera les détails techniques et les modifications de la mesure de protection côté serveur.
+
+## Sources
+
+1.  [TeamViewer : Security Bulletin TV-2026-1017](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/): vecteur CVSS, produits concernés, tableau des versions corrigées, mesure de protection côté serveur et recommandation d’arrêter les services jusqu’à la mise à jour.
+
+2.  [TeamViewer : Security Bulletins](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/): aperçu de tous les bulletins avec date et priorité.
+
+3.  [TeamViewer : Update TeamViewer via policy](https://www.teamviewer.com/en/global/support/knowledge-base/teamviewer-remote/update/update-teamviewer-via-policy/): stratégie de mise à jour pour les appareils gérés.
+
+4.  [Security Affairs : TeamViewer fixes maximum-severity vulnerability chain allowing remote code execution](https://securityaffairs.com/204955/security/teamviewer-fixes-maximum-severity-vulnerability-chain-allowing-remote-code-execution.html): article du 8 décembre 2026, réception du rapport le 4 décembre 2026.
+
+5.  [ITPro-Tips : Update TeamViewer to 15.84.7 now (CVE-2026-125690)](https://itpro-tips.com/teamviewer-cve-2026-125690/): indication concernant des copies Host et QuickSupport oubliées sur des serveurs et des postes de travail plus anciens.
 
 ----
 
@@ -76749,6 +77345,204 @@ Ai sensi dell'art. 14 cpv. 2bis CO, soltanto la firma elettronica qualificata co
 
 ----
 
+# TeamViewer CVE-2026-125690: catena critica di vulnerabilità, aggiornamento alla 15.84.7 o disinstallazione
+
+URL: https://rafaelpfister.ch/it/blog/teamviewer-cve-2026-125690-catena-critica-di-vulnerabilita-aggiornamento-alla-15-84-7-o
+Datum: 2026-12-08
+
+# TeamViewer CVE-2026-125690: catena critica di vulnerabilità, aggiornamento alla 15.84.7 o disinstallazione
+
+Il 7 dicembre 2026 TeamViewer ha pubblicato il Security Bulletin TV-2026-1017. Descrive una catena di vulnerabilità nei client TeamViewer, identificata come CVE-2026-125690 e valutata con CVSS 3.1 10.0. Secondo TeamViewer, un aggressore può eseguire codice su un dispositivo interessato tramite la rete, senza autenticazione e senza che l'utente debba fare nulla. La vulnerabilità è stata segnalata attraverso il programma bug bounty del produttore. Secondo il bollettino, finora non vi sono indicazioni di sfruttamento.
+
+In breve: aggiornate ogni installazione di TeamViewer alla versione 15.84.7 (o alla versione corretta del rispettivo ramo) oppure rimuovete TeamViewer dove non è più necessario. Non dimenticate i file QuickSupport e Portable, che spesso restano per anni nelle cartelle Download. Dopo il bollettino ho disinstallato TeamViewer dai miei dispositivi e dai computer di cui mi occupo; per l'assistenza remota utilizzo da qualche tempo [RustDesk](/blog/rustdesk-teamviewer-alternative).
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Assistenza per l'aggiornamento</p>
+<p>Se avete bisogno di aiuto per inventariare o aggiornare le vostre installazioni di TeamViewer, utilizzate il <a href="https://adeptio.ch/en">modulo di contatto su adeptio.ch</a>.</p>
+</div>
+
+## Panoramica della vulnerabilità
+
+| Caratteristica | Indicazione secondo TeamViewer |
+|---|---|
+| Bollettino | TV-2026-1017, «Critical Vulnerability Chain in TeamViewer Clients» |
+| CVE | CVE-2026-125690 |
+| Pubblicato | 7 dicembre 2026 |
+| CVSS 3.1 | 10.0 (Critical), `AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` |
+| Impatto | Remote Code Execution tramite la rete |
+| Prodotti interessati | TeamViewer Remote, TeamViewer Tensor, TeamViewer ONE |
+| Non interessati | TeamViewer DEX, TeamViewer Frontline, TeamViewer Engage |
+| Sfruttamento | nessuna indicazione al momento della pubblicazione |
+| Dettagli tecnici | non divulgati, seguiranno in un aggiornamento del bollettino |
+
+Il vettore descrive il caso più sfavorevole: attacco tramite la rete, bassa complessità, nessun privilegio, nessuna interazione dell'utente e impatto che va oltre il componente attaccato (`S:C`). Poiché TeamViewer non divulga i dettagli tecnici, non è possibile valutare quale configurazione favorisca l'attacco. Considerate quindi interessata ogni installazione con una versione precedente.
+
+## Versioni corrette
+
+Per gli attuali client desktop su Windows, macOS e Linux, la correzione è inclusa nella versione **15.84.7**. Questo vale per Full Client, TeamViewer Host, QuickSupport, la versione Portable (solo Windows) e il client Windows ARM.
+
+| Prodotto | Piattaforma | Versione con correzione |
+|---|---|---|
+| Full Client, Host, QuickSupport | Windows, macOS, Linux | 15.84.7 |
+| Portable, client Windows ARM | Windows | 15.84.7 |
+| Full Client, Host, QuickSupport, Portable 15.64 | Windows 7 e 8 | 15.64.12 |
+| Full Client 14.7 | Windows, macOS, Linux | 14.7.48883 (solo come aggiornamento in-product) |
+| Host e QuickSupport 14.7 | Windows, macOS, Linux | 14.7.48883 |
+| Full Client 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 (solo come aggiornamento in-product) |
+| Host e QuickSupport 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 |
+| QuickSupport Android / iOS | Mobile | 15.84.325 / 15.84.419 |
+| Host Android | Mobile | 15.84.326 |
+
+Il bollettino elenca inoltre versioni corrette per Assist AR e l'SDK Android. Esistono quindi correzioni anche per le licenze vincolate alla versione 13 o 14; tuttavia, il Full Client di questi rami può essere aggiornato solo tramite la funzione di aggiornamento nel programma, non con un nuovo installer.
+
+## La misura di protezione lato server
+
+TeamViewer ha inoltre attivato una restrizione sui propri server: i dispositivi con una versione interessata accettano solo connessioni da partner che si sono già collegati con successo in precedenza. Nuove connessioni a tali dispositivi sono di nuovo possibili solo dopo l'aggiornamento.
+
+Per l'assistenza quotidiana questo ha due conseguenze. Innanzitutto, potete raggiungere un cliente che avvia un vecchio file QuickSupport solo se vi siete già collegati in precedenza proprio a quell'installazione; altrimenti dovrà prima scaricare la versione attuale. In secondo luogo, la misura protegge solo dalle connessioni di partner sconosciuti. Un partner noto il cui account o dispositivo sia compromesso può continuare a collegarsi. TeamViewer scrive esplicitamente che la misura non sostituisce l'aggiornamento.
+
+## Trovare le installazioni in Windows
+
+Le versioni installate sono presenti nelle chiavi Uninstall del registro. Il comando seguente elenca Full Client e Host con versione e comando di disinstallazione:
+
+```powershell
+$pfade = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+Get-ItemProperty -Path $pfade -ErrorAction SilentlyContinue |
+    Where-Object DisplayName -like 'TeamViewer*' |
+    Select-Object DisplayName, DisplayVersion, UninstallString
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-Path $pfade` | legge le voci di disinstallazione dei programmi a 64 e 32 bit |
+| `-ErrorAction SilentlyContinue` | sopprime gli errori per le voci che non possono essere lette |
+| `Where-Object DisplayName -like 'TeamViewer*'` | mantiene solo le voci il cui nome visualizzato inizia con TeamViewer |
+| `Select-Object …` | restituisce nome, versione installata e percorso del programma di disinstallazione |
+
+</details>
+
+Se `DisplayVersion` è inferiore alla 15.84.7 (o alla versione corretta del proprio ramo), l'installazione è interessata. Con `Invoke-Command -ComputerName` è possibile eseguire lo stesso comando su più computer.
+
+QuickSupport e la versione Portable non compaiono nel registro perché funzionano senza installazione. Proprio questi file rimangono spesso per anni nelle cartelle Download e vengono avviati di nuovo alla successiva sessione di assistenza remota. Su un computer di cui mi occupo erano presenti 18 file di questo tipo, dal 2017 al 2020, nella cartella Download, benché TeamViewer fosse stato disinstallato da tempo. Potete trovare i file in questo modo:
+
+```powershell
+$orte = @(
+    'C:\Users\*\Downloads'
+    'C:\Users\*\Desktop'
+    'C:\Users\*\Documents'
+)
+Get-ChildItem -Path $orte -Filter 'TeamViewer*.exe' -Recurse -ErrorAction SilentlyContinue |
+    Select-Object FullName, Length, LastWriteTime
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-Path $orte` | cerca in Download, Desktop e Documenti di tutti i profili utente |
+| `-Filter 'TeamViewer*.exe'` | trova installer, QuickSupport (`TeamViewerQS*.exe`) e file Portable |
+| `-Recurse` | include le sottocartelle |
+| `Select-Object …` | mostra percorso, dimensione e data di modifica |
+
+</details>
+
+Se le cartelle utente sono state spostate su un'altra unità o condivisione tramite reindirizzamento delle cartelle, aggiungete questo percorso in `$orte`. Eliminate i vecchi file. Se QuickSupport continua a essere necessario, scaricate nuovamente la versione attuale alla prossima sessione.
+
+## Aggiornare
+
+Se l'aggiornamento automatico è attivo in TeamViewer, l'update viene distribuito automaticamente. Verificate comunque la versione, poiché l'aggiornamento automatico non è attivato su tutti i dispositivi. Con winget potete avviare l'aggiornamento in modo mirato:
+
+```powershell
+winget upgrade --id TeamViewer.TeamViewer --exact
+winget upgrade --id TeamViewer.TeamViewer.Host --exact
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `upgrade` | aggiorna un pacchetto installato alla versione più recente nel repository |
+| `--id TeamViewer.TeamViewer` | ID pacchetto del Full Client |
+| `--id TeamViewer.TeamViewer.Host` | ID pacchetto di TeamViewer Host |
+| `--exact` | richiede una corrispondenza esatta dell'ID |
+
+</details>
+
+Nel repository winget, l'8 dicembre 2026 la versione 15.84.7 è disponibile per entrambi i pacchetti. Per i dispositivi gestiti, TeamViewer raccomanda un criterio di aggiornamento con aggiornamento giornaliero nella Management Console.
+
+## Disinstallare
+
+Se TeamViewer non è più necessario su un dispositivo, la disinstallazione è la misura più approfondita. Il programma di disinstallazione incluso viene eseguito con `/S` senza richieste di conferma; richiede diritti di amministratore:
+
+```powershell
+Start-Process -FilePath 'C:\Program Files\TeamViewer\uninstall.exe' -ArgumentList '/S' -Wait
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-FilePath` | programma di disinstallazione dalla cartella di installazione di TeamViewer; il percorso esatto è indicato da `UninstallString` dalla query del registro sopra |
+| `-ArgumentList '/S'` | disinstallazione silenziosa senza finestre di dialogo |
+| `-Wait` | attende il completamento della disinstallazione |
+
+</details>
+
+Successivamente, il servizio `TeamViewer` e la voce Uninstall dovrebbero essere assenti. Le cartelle `%LOCALAPPDATA%\TeamViewer` e `%APPDATA%\TeamViewer` nei profili utente rimangono; contengono log e cache, ma nessun file eseguibile.
+
+## Se l'aggiornamento non è immediatamente possibile
+
+TeamViewer raccomanda di chiudere le applicazioni e i servizi TeamViewer sui dispositivi interessati finché non viene installato l'aggiornamento. In Windows il servizio si chiama `TeamViewer`:
+
+```powershell
+Stop-Service -Name TeamViewer
+Set-Service -Name TeamViewer -StartupType Disabled
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `Stop-Service -Name TeamViewer` | arresta il servizio; le connessioni in entrata non sono più possibili |
+| `Set-Service … -StartupType Disabled` | impedisce che il servizio si avvii di nuovo al prossimo riavvio |
+
+</details>
+
+Dopo l'aggiornamento, reimpostate il tipo di avvio su `Automatic`. Per i server raggiungibili solo tramite TeamViewer, predisponete prima un secondo accesso.
+
+## Cosa fare ora
+
+1. Verificare tutti i dispositivi Windows, macOS e Linux alla ricerca di client TeamViewer installati e confrontare la versione con la tabella sopra.
+2. Cercare file QuickSupport e Portable nelle cartelle Download, Desktop e Documenti ed eliminare i file vecchi.
+3. Aggiornare le installazioni necessarie alla 15.84.7 o alla versione corretta del proprio ramo e disinstallare quelle non più necessarie.
+4. Verificare che l'aggiornamento automatico sia attivato in TeamViewer.
+5. Su Android e iOS, aggiornare QuickSupport e Host tramite il rispettivo store.
+6. Continuare a seguire il bollettino TV-2026-1017; TeamViewer vi pubblicherà i dettagli tecnici e le modifiche alla misura di protezione lato server.
+
+## Fonti
+
+1.  [TeamViewer: Security Bulletin TV-2026-1017](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/): vettore CVSS, prodotti interessati, tabella delle versioni corrette, misura di protezione lato server e raccomandazione di arrestare i servizi fino all'aggiornamento.
+
+2.  [TeamViewer: Security Bulletins](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/): panoramica di tutti i bollettini con data e priorità.
+
+3.  [TeamViewer: Update TeamViewer via policy](https://www.teamviewer.com/en/global/support/knowledge-base/teamviewer-remote/update/update-teamviewer-via-policy/): criterio di aggiornamento per dispositivi gestiti.
+
+4.  [Security Affairs: TeamViewer fixes maximum-severity vulnerability chain allowing remote code execution](https://securityaffairs.com/204955/security/teamviewer-fixes-maximum-severity-vulnerability-chain-allowing-remote-code-execution.html): notizia dell'8 dicembre 2026, ricezione della segnalazione il 4 dicembre 2026.
+
+5.  [ITPro-Tips: Update TeamViewer to 15.84.7 now (CVE-2026-125690)](https://itpro-tips.com/teamviewer-cve-2026-125690/): avviso sulle copie dimenticate di Host e QuickSupport su server e postazioni di lavoro meno recenti.
+
+----
+
 # Zero-day di Exchange CVE-2026-145693: viene sfruttata una falla in OWA, la mitigazione manca ancora nelle build attuali
 
 URL: https://rafaelpfister.ch/it/blog/zero-day-di-exchange-cve-2026-145693-la-vulnerabilita-owa-viene-sfruttata-la-mitigazione-manca
@@ -102143,6 +102937,204 @@ Según el art. 14, apdo. 2bis, OR, solo la firma electrónica cualificada con se
 
 ----
 
+# TeamViewer CVE-2026-125690: cadena crítica de vulnerabilidades, actualización a 15.84.7 o desinstalación
+
+URL: https://rafaelpfister.ch/es/blog/teamviewer-cve-2026-125690-cadena-critica-de-vulnerabilidades-actualizacion-a-15-84-7-o
+Datum: 2026-12-08
+
+# TeamViewer CVE-2026-125690: cadena crítica de vulnerabilidades, actualización a 15.84.7 o desinstalación
+
+TeamViewer publicó el 7 de diciembre de 2026 el boletín de seguridad TV-2026-1017. Describe una cadena de vulnerabilidades en los clientes de TeamViewer, registrada como CVE-2026-125690 y valorada con CVSS 3.1 10.0. Según TeamViewer, un atacante puede ejecutar código a través de la red en un dispositivo afectado, sin autenticación y sin que el usuario tenga que hacer nada. La vulnerabilidad se notificó a través del programa de recompensas por errores del fabricante. Según el boletín, hasta ahora no hay indicios de explotación.
+
+Conclusión breve: actualice cada instalación de TeamViewer a la versión 15.84.7 (o a la versión corregida de su rama) o elimine TeamViewer donde ya no lo necesite. No olvide los archivos QuickSupport y Portable, que a menudo permanecen durante años en las carpetas de descargas. Tras el boletín, desinstalé TeamViewer de mis propios dispositivos y de los equipos que gestiono; desde hace algún tiempo utilizo [RustDesk](/blog/rustdesk-teamviewer-alternative).
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Ayuda para actualizar</p>
+<p>Si necesita ayuda para inventariar o actualizar sus instalaciones de TeamViewer, utilice el <a href="https://adeptio.ch/en">formulario de contacto en adeptio.ch</a>.</p>
+</div>
+
+## La vulnerabilidad de un vistazo
+
+| Característica | Información según TeamViewer |
+|---|---|
+| Boletín | TV-2026-1017, «Critical Vulnerability Chain in TeamViewer Clients» |
+| CVE | CVE-2026-125690 |
+| Publicado | 7 de diciembre de 2026 |
+| CVSS 3.1 | 10.0 (Critical), `AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` |
+| Impacto | Ejecución remota de código a través de la red |
+| Productos afectados | TeamViewer Remote, TeamViewer Tensor, TeamViewer ONE |
+| No afectados | TeamViewer DEX, TeamViewer Frontline, TeamViewer Engage |
+| Explotación | sin indicios en el momento de la publicación |
+| Detalles técnicos | retenidos; se incluirán en una actualización del boletín |
+
+El vector describe el peor caso: ataque a través de la red, baja complejidad, sin privilegios, sin interacción del usuario, y el impacto se extiende más allá del componente atacado (`S:C`). Como TeamViewer retiene los detalles técnicos, no es posible evaluar qué configuración favorece el ataque. Por tanto, dé por hecho que está afectada cualquier instalación con una versión anterior.
+
+## Versiones corregidas
+
+Para los clientes de escritorio actuales en Windows, macOS y Linux, la corrección está incluida en la versión **15.84.7**. Esto se aplica al cliente completo, TeamViewer Host, QuickSupport, la versión Portable (solo Windows) y el cliente Windows ARM.
+
+| Producto | Plataforma | Versión con corrección |
+|---|---|---|
+| Cliente completo, Host, QuickSupport | Windows, macOS, Linux | 15.84.7 |
+| Portable, cliente Windows ARM | Windows | 15.84.7 |
+| Cliente completo, Host, QuickSupport, Portable 15.64 | Windows 7 y 8 | 15.64.12 |
+| Cliente completo 14.7 | Windows, macOS, Linux | 14.7.48883 (solo como actualización dentro del producto) |
+| Host y QuickSupport 14.7 | Windows, macOS, Linux | 14.7.48883 |
+| Cliente completo 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 (solo como actualización dentro del producto) |
+| Host y QuickSupport 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 |
+| QuickSupport Android / iOS | Móvil | 15.84.325 / 15.84.419 |
+| Host Android | Móvil | 15.84.326 |
+
+El boletín también enumera versiones corregidas para Assist AR y el SDK de Android. Por tanto, también hay correcciones para las licencias fijadas en la versión 13 o 14; sin embargo, el cliente completo de estas ramas solo puede actualizarse mediante la función de actualización del programa, no con un instalador nuevo.
+
+## La medida de protección del lado del servidor
+
+TeamViewer también ha activado una restricción en sus servidores: los dispositivos con una versión afectada solo aceptan conexiones de partners que ya se hubieran conectado correctamente a ellos anteriormente. Las nuevas conexiones a uno de estos dispositivos solo vuelven a ser posibles tras la actualización.
+
+Esto tiene dos consecuencias para el soporte diario. En primer lugar, solo podrá acceder a un cliente que inicie un archivo QuickSupport antiguo si ya se conectó anteriormente a esa instalación concreta; de lo contrario, primero deberá descargar la versión actual. En segundo lugar, la medida solo protege frente a conexiones de partners desconocidos. Un partner conocido cuya cuenta o dispositivo esté comprometido puede seguir conectándose. TeamViewer indica expresamente que esta medida no sustituye la actualización.
+
+## Encontrar instalaciones en Windows
+
+Las versiones instaladas figuran en las claves de desinstalación del registro. El siguiente comando lista el cliente completo y Host con la versión y el comando de desinstalación:
+
+```powershell
+$pfade = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+Get-ItemProperty -Path $pfade -ErrorAction SilentlyContinue |
+    Where-Object DisplayName -like 'TeamViewer*' |
+    Select-Object DisplayName, DisplayVersion, UninstallString
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-Path $pfade` | lee las entradas de desinstalación de programas de 64 y 32 bits |
+| `-ErrorAction SilentlyContinue` | suprime los errores de entradas que no se pueden leer |
+| `Where-Object DisplayName -like 'TeamViewer*'` | conserva únicamente las entradas cuyo nombre visible empieza por TeamViewer |
+| `Select-Object …` | muestra el nombre, la versión instalada y la ruta del programa de desinstalación |
+
+</details>
+
+Si `DisplayVersion` es inferior a 15.84.7 (o a la versión corregida de su propia rama), la instalación está afectada. Con `Invoke-Command -ComputerName` se puede ejecutar el mismo comando en varios equipos.
+
+QuickSupport y la versión Portable no aparecen en el registro porque se ejecutan sin instalación. Precisamente estos archivos suelen permanecer durante años en las carpetas de descargas y se vuelven a iniciar en la siguiente sesión de soporte remoto. En un equipo que gestiono había 18 archivos de este tipo, de los años 2017 a 2020, en la carpeta de descargas, aunque TeamViewer ya llevaba mucho tiempo desinstalado. Puede encontrar los archivos así:
+
+```powershell
+$orte = @(
+    'C:\Users\*\Downloads'
+    'C:\Users\*\Desktop'
+    'C:\Users\*\Documents'
+)
+Get-ChildItem -Path $orte -Filter 'TeamViewer*.exe' -Recurse -ErrorAction SilentlyContinue |
+    Select-Object FullName, Length, LastWriteTime
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-Path $orte` | busca en Descargas, Escritorio y Documentos de todos los perfiles de usuario |
+| `-Filter 'TeamViewer*.exe'` | encuentra instaladores, QuickSupport (`TeamViewerQS*.exe`) y archivos Portable |
+| `-Recurse` | incluye subcarpetas |
+| `Select-Object …` | muestra la ruta, el tamaño y la fecha de modificación |
+
+</details>
+
+Si las carpetas de usuario se han trasladado a otra unidad o a un recurso compartido mediante redirección de carpetas, añada esta ruta en `$orte`. Elimine los archivos antiguos. Si sigue necesitando QuickSupport, descargue de nuevo la versión actual en la próxima sesión.
+
+## Actualizar
+
+Si la actualización automática está activa en TeamViewer, la actualización se distribuirá por sí sola. Aun así, compruebe la versión, ya que la actualización automática no está activada en todos los dispositivos. Con winget puede iniciar la actualización de forma específica:
+
+```powershell
+winget upgrade --id TeamViewer.TeamViewer --exact
+winget upgrade --id TeamViewer.TeamViewer.Host --exact
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `upgrade` | actualiza un paquete instalado a la versión más reciente del repositorio |
+| `--id TeamViewer.TeamViewer` | ID del paquete del cliente completo |
+| `--id TeamViewer.TeamViewer.Host` | ID del paquete de TeamViewer Host |
+| `--exact` | exige una coincidencia exacta del ID |
+
+</details>
+
+En el repositorio de winget, el 8 de diciembre de 2026 está disponible la versión 15.84.7 para ambos paquetes. Para los dispositivos gestionados, TeamViewer recomienda una política de actualización diaria en la Management Console.
+
+## Desinstalar
+
+Si ya no necesita TeamViewer en un dispositivo, la desinstalación es la medida más exhaustiva. El desinstalador incluido se ejecuta con `/S` sin consultas; requiere derechos de administrador:
+
+```powershell
+Start-Process -FilePath 'C:\Program Files\TeamViewer\uninstall.exe' -ArgumentList '/S' -Wait
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-FilePath` | programa de desinstalación de la carpeta de instalación de TeamViewer; `UninstallString` de la consulta del registro anterior indica la ruta exacta |
+| `-ArgumentList '/S'` | desinstalación silenciosa sin diálogos |
+| `-Wait` | espera hasta que finalice la desinstalación |
+
+</details>
+
+Después, el servicio `TeamViewer` y la entrada de desinstalación deberían haber desaparecido. Las carpetas `%LOCALAPPDATA%\TeamViewer` y `%APPDATA%\TeamViewer` permanecen en los perfiles de usuario; contienen registros y cachés, pero ningún archivo ejecutable.
+
+## Si la actualización no es posible de inmediato
+
+TeamViewer recomienda cerrar las aplicaciones y los servicios de TeamViewer en los dispositivos afectados hasta instalar la actualización. En Windows, el servicio se llama `TeamViewer`:
+
+```powershell
+Stop-Service -Name TeamViewer
+Set-Service -Name TeamViewer -StartupType Disabled
+```
+
+<details class="options-details">
+<summary>Explicación de las opciones</summary>
+
+| Opción | Efecto |
+|---|---|
+| `Stop-Service -Name TeamViewer` | detiene el servicio; después ya no son posibles las conexiones entrantes |
+| `Set-Service … -StartupType Disabled` | impide que el servicio vuelva a iniciarse en el próximo reinicio |
+
+</details>
+
+Tras la actualización, vuelva a establecer el tipo de inicio en `Automatic`. En los servidores a los que solo accede mediante TeamViewer, planifique previamente un segundo acceso.
+
+## Qué hacer ahora
+
+1. Compruebe todos los dispositivos Windows, macOS y Linux en busca de clientes TeamViewer instalados y compare la versión con la tabla anterior.
+2. Busque archivos QuickSupport y Portable en las carpetas de descargas, escritorios y documentos, y elimine los archivos antiguos.
+3. Actualice las instalaciones necesarias a 15.84.7 o a la versión corregida de su propia rama, y desinstale las que ya no necesite.
+4. Compruebe si la actualización automática está activada en TeamViewer.
+5. En Android e iOS, actualice QuickSupport y Host a través de la tienda correspondiente.
+6. Siga el boletín TV-2026-1017; TeamViewer publicará allí los detalles técnicos y los cambios en la medida de protección del lado del servidor.
+
+## Fuentes
+
+1.  [TeamViewer: Security Bulletin TV-2026-1017](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/): vector CVSS, productos afectados, tabla de versiones corregidas, medida de protección del lado del servidor y recomendación de detener los servicios hasta la actualización.
+
+2.  [TeamViewer: Security Bulletins](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/): resumen de todos los boletines con fecha y prioridad.
+
+3.  [TeamViewer: Update TeamViewer via policy](https://www.teamviewer.com/en/global/support/knowledge-base/teamviewer-remote/update/update-teamviewer-via-policy/): política de actualización para dispositivos gestionados.
+
+4.  [Security Affairs: TeamViewer fixes maximum-severity vulnerability chain allowing remote code execution](https://securityaffairs.com/204955/security/teamviewer-fixes-maximum-severity-vulnerability-chain-allowing-remote-code-execution.html): informe del 8 de diciembre de 2026, recepción del informe el 4 de diciembre de 2026.
+
+5.  [ITPro-Tips: Update TeamViewer to 15.84.7 now (CVE-2026-125690)](https://itpro-tips.com/teamviewer-cve-2026-125690/): aviso sobre copias olvidadas de Host y QuickSupport en servidores y puestos de trabajo antiguos.
+
+----
+
 # Zero-day de Exchange CVE-2026-145693: se explota una vulnerabilidad de OWA y la mitigación aún falta en las compilaciones actuales
 
 URL: https://rafaelpfister.ch/es/blog/zero-day-de-exchange-cve-2026-145693-se-explota-una-vulnerabilidad-de-owa-y-la-mitigacion-aun
@@ -127531,6 +128523,204 @@ Endast den kvalificerade elektroniska signaturen med kvalificerad tidsstämpel �
 11.  [Civilprocesslagen (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 om fri bevisvärdering.
 
 12.  [Förordning (EU) nr 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25 stycke 2 om likställandet av den kvalificerade elektroniska signaturen med handskriven underskrift.
+
+----
+
+# TeamViewer CVE-2026-125690: kritisk sårbarhetskedja, uppdatera till 15.84.7 eller avinstallera
+
+URL: https://rafaelpfister.ch/sv/blog/teamviewer-cve-2026-125690-kritisk-sarbarhetskedja-uppdatera-till-15-84-7-eller-avinstallera
+Datum: 2026-12-08
+
+# TeamViewer CVE-2026-125690: kritisk sårbarhetskedja, uppdatera till 15.84.7 eller avinstallera
+
+TeamViewer publicerade säkerhetsbulletinen TV-2026-1017 den 7 december 2026. Den beskriver en kedja av sårbarheter i TeamViewer-klienterna, registrerad som CVE-2026-125690 och bedömd till CVSS 3.1 10.0. Enligt TeamViewer kan en angripare köra kod på en berörd enhet via nätverket, utan inloggning och utan att användaren behöver göra något. Sårbarheten rapporterades via tillverkarens bug bounty-program. Enligt bulletinen finns det hittills inga tecken på att den har utnyttjats.
+
+Kort slutsats: Uppdatera varje TeamViewer-installation till 15.84.7 (eller till korrigeringsversionen för dess gren) eller ta bort TeamViewer där du inte längre behöver det. Glöm inte QuickSupport- och Portable-filerna, som ofta ligger kvar i nedladdningsmappar i åratal. Jag avinstallerade TeamViewer på mina egna enheter och på de datorer jag ansvarar för efter bulletinen; för fjärrsupport har jag sedan en tid använt [RustDesk](/blog/rustdesk-teamviewer-alternative).
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Hjälp med uppdatering</p>
+<p>Om du behöver hjälp med att inventera eller uppdatera dina TeamViewer-installationer kan du använda <a href="https://adeptio.ch/en">kontaktformuläret på adeptio.ch</a>.</p>
+</div>
+
+## Sårbarheten i korthet
+
+| Egenskap | Uppgift enligt TeamViewer |
+|---|---|
+| Bulletin | TV-2026-1017, «Critical Vulnerability Chain in TeamViewer Clients» |
+| CVE | CVE-2026-125690 |
+| Publicerad | 7 december 2026 |
+| CVSS 3.1 | 10.0 (Critical), `AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` |
+| Påverkan | Remote Code Execution via nätverket |
+| Berörda produkter | TeamViewer Remote, TeamViewer Tensor, TeamViewer ONE |
+| Inte berörda | TeamViewer DEX, TeamViewer Frontline, TeamViewer Engage |
+| Utnyttjande | inga tecken vid tidpunkten för publiceringen |
+| Tekniska detaljer | hålls tillbaka, kommer i en uppdatering av bulletinen |
+
+Vektorn beskriver värsta fall: en attack via nätverket, låg komplexitet, inga behörigheter, ingen användarinteraktion och en påverkan som sträcker sig bortom den angripna komponenten (`S:C`). Eftersom TeamViewer håller tillbaka de tekniska detaljerna går det inte att bedöma vilken konfiguration som underlättar attacken. Utgå därför från att varje installation med en äldre version är berörd.
+
+## Korrigerade versioner
+
+För de aktuella skrivbordsklienterna i Windows, macOS och Linux ingår korrigeringen i version **15.84.7**. Det gäller Full Client, TeamViewer Host, QuickSupport, Portable-versionen (endast Windows) och Windows ARM-klienten.
+
+| Produkt | Plattform | Version med korrigering |
+|---|---|---|
+| Full Client, Host, QuickSupport | Windows, macOS, Linux | 15.84.7 |
+| Portable, Windows ARM-klient | Windows | 15.84.7 |
+| Full Client, Host, QuickSupport, Portable 15.64 | Windows 7 och 8 | 15.64.12 |
+| Full Client 14.7 | Windows, macOS, Linux | 14.7.48883 (endast som uppdatering i produkten) |
+| Host och QuickSupport 14.7 | Windows, macOS, Linux | 14.7.48883 |
+| Full Client 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 (endast som uppdatering i produkten) |
+| Host och QuickSupport 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 |
+| QuickSupport Android / iOS | Mobil | 15.84.325 / 15.84.419 |
+| Host Android | Mobil | 15.84.326 |
+
+Bulletinen listar dessutom korrigerade versioner för Assist AR och Android SDK. Det finns alltså även korrigeringar för licenser som är låsta till version 13 eller 14; Full Client för dessa grenar kan dock endast uppdateras via programmets uppdateringsfunktion, inte med ett nytt installationsprogram.
+
+## Den serversidiga skyddsåtgärden
+
+TeamViewer har dessutom aktiverat en begränsning på sina servrar: enheter med en berörd version accepterar endast anslutningar från partners som tidigare redan har anslutit till dem framgångsrikt. Nya anslutningar till en sådan enhet är möjliga först efter uppdateringen.
+
+För den dagliga supporten får detta två konsekvenser. För det första når du en kund som startar en gammal QuickSupport-fil endast om du redan tidigare har anslutit till just den installationen; annars måste kunden först hämta den aktuella versionen. För det andra skyddar åtgärden bara mot anslutningar från okända partners. En känd partner vars konto eller enhet har komprometterats kan fortfarande ansluta. TeamViewer skriver uttryckligen att åtgärden inte ersätter uppdateringen.
+
+## Hitta installationer i Windows
+
+Installerade versioner finns i registrets Uninstall-nycklar. Följande kommando listar Full Client och Host med version och avinstallationskommando:
+
+```powershell
+$pfade = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+Get-ItemProperty -Path $pfade -ErrorAction SilentlyContinue |
+    Where-Object DisplayName -like 'TeamViewer*' |
+    Select-Object DisplayName, DisplayVersion, UninstallString
+```
+
+<details class="options-details">
+<summary>Alternativ förklarade</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `-Path $pfade` | läser avinstallationsposterna för 64-bitars- och 32-bitarsprogram |
+| `-ErrorAction SilentlyContinue` | undertrycker fel för poster som inte går att läsa |
+| `Where-Object DisplayName -like 'TeamViewer*'` | behåller endast poster vars visningsnamn börjar med TeamViewer |
+| `Select-Object …` | visar namn, installerad version och sökvägen till avinstallationsprogrammet |
+
+</details>
+
+Om `DisplayVersion` är lägre än 15.84.7 (eller lägre än korrigeringsversionen för den egna grenen) är installationen berörd. Med `Invoke-Command -ComputerName` kan samma kommando köras på flera datorer.
+
+QuickSupport och Portable-versionen visas inte i registret eftersom de körs utan installation. Just dessa filer ligger ofta kvar i nedladdningsmappar i flera år och startas igen vid nästa fjärrsupportsession. På en dator som jag ansvarar för låg 18 sådana filer från åren 2017 till 2020 i nedladdningsmappen, trots att TeamViewer självt sedan länge var avinstallerat. Du hittar filerna så här:
+
+```powershell
+$orte = @(
+    'C:\Users\*\Downloads'
+    'C:\Users\*\Desktop'
+    'C:\Users\*\Documents'
+)
+Get-ChildItem -Path $orte -Filter 'TeamViewer*.exe' -Recurse -ErrorAction SilentlyContinue |
+    Select-Object FullName, Length, LastWriteTime
+```
+
+<details class="options-details">
+<summary>Alternativ förklarade</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `-Path $orte` | genomsöker Nedladdningar, Skrivbord och Dokument för alla användarprofiler |
+| `-Filter 'TeamViewer*.exe'` | hittar installationsprogram, QuickSupport (`TeamViewerQS*.exe`) och Portable-filer |
+| `-Recurse` | inkluderar undermappar |
+| `Select-Object …` | visar sökväg, storlek och ändringsdatum |
+
+</details>
+
+Om användarmappar har flyttats till en annan enhet eller utdelning genom mappomdirigering lägger du till denna sökväg i `$orte`. Radera gamla filer. Om QuickSupport fortfarande behövs hämtar du den aktuella versionen på nytt vid nästa session.
+
+## Uppdatera
+
+Om automatisk uppdatering är aktiverad i TeamViewer distribueras uppdateringen automatiskt. Kontrollera ändå versionen, eftersom automatisk uppdatering inte är aktiverad på alla enheter. Med winget kan uppdateringen startas specifikt:
+
+```powershell
+winget upgrade --id TeamViewer.TeamViewer --exact
+winget upgrade --id TeamViewer.TeamViewer.Host --exact
+```
+
+<details class="options-details">
+<summary>Alternativ förklarade</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `upgrade` | uppdaterar ett installerat paket till den senaste versionen i repot |
+| `--id TeamViewer.TeamViewer` | paket-ID för Full Client |
+| `--id TeamViewer.TeamViewer.Host` | paket-ID för TeamViewer Host |
+| `--exact` | kräver en exakt matchning av ID:t |
+
+</details>
+
+I winget-repot finns version 15.84.7 tillgänglig för båda paketen den 8 december 2026. För hanterade enheter rekommenderar TeamViewer en uppdateringsprincip med daglig uppdatering i Management Console.
+
+## Avinstallera
+
+Om du inte längre behöver TeamViewer på en enhet är avinstallation den mer grundliga åtgärden. Det medföljande avinstallationsprogrammet körs med `/S` utan frågor; det kräver administratörsbehörighet:
+
+```powershell
+Start-Process -FilePath 'C:\Program Files\TeamViewer\uninstall.exe' -ArgumentList '/S' -Wait
+```
+
+<details class="options-details">
+<summary>Alternativ förklarade</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `-FilePath` | avinstallationsprogram från TeamViewer-installationsmappen; den exakta sökvägen anges av `UninstallString` från registerfrågan ovan |
+| `-ArgumentList '/S'` | tyst avinstallation utan dialogrutor |
+| `-Wait` | väntar tills avinstallationen är klar |
+
+</details>
+
+Därefter bör tjänsten `TeamViewer` och avinstallationsposten saknas. Mapparna `%LOCALAPPDATA%\TeamViewer` och `%APPDATA%\TeamViewer` i användarprofilerna finns kvar; de innehåller loggar och cachefiler, men inga körbara filer.
+
+## Om uppdateringen inte är möjlig direkt
+
+TeamViewer rekommenderar att TeamViewer-programmen och -tjänsterna på berörda enheter avslutas tills uppdateringen har installerats. I Windows heter tjänsten `TeamViewer`:
+
+```powershell
+Stop-Service -Name TeamViewer
+Set-Service -Name TeamViewer -StartupType Disabled
+```
+
+<details class="options-details">
+<summary>Alternativ förklarade</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `Stop-Service -Name TeamViewer` | stoppar tjänsten; inkommande anslutningar är därefter inte längre möjliga |
+| `Set-Service … -StartupType Disabled` | förhindrar att tjänsten startar igen vid nästa omstart |
+
+</details>
+
+Ställ tillbaka starttypen till `Automatic` efter uppdateringen. Planera i förväg en andra åtkomst för servrar som du endast når via TeamViewer.
+
+## Vad som behöver göras nu
+
+1. Kontrollera alla Windows-, macOS- och Linux-enheter för installerade TeamViewer-klienter och jämför versionen med tabellen ovan.
+2. Sök igenom nedladdningsmappar, skrivbord och dokument efter QuickSupport- och Portable-filer och radera gamla filer.
+3. Uppdatera nödvändiga installationer till 15.84.7 respektive korrigeringsversionen för den egna grenen, och avinstallera sådana som inte längre behövs.
+4. Kontrollera om automatisk uppdatering är aktiverad i TeamViewer.
+5. Uppdatera QuickSupport och Host på Android och iOS via respektive butik.
+6. Fortsätt följa bulletin TV-2026-1017; TeamViewer publicerar där de tekniska detaljerna och ändringar i den serversidiga skyddsåtgärden.
+
+## Källor
+
+1.  [TeamViewer: Security Bulletin TV-2026-1017](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/): CVSS-vektor, berörda produkter, tabell över korrigerade versioner, serversidig skyddsåtgärd och rekommendation att stoppa tjänster tills uppdateringen är installerad.
+
+2.  [TeamViewer: Security Bulletins](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/): Översikt över alla bulletiner med datum och prioritet.
+
+3.  [TeamViewer: Update TeamViewer via policy](https://www.teamviewer.com/en/global/support/knowledge-base/teamviewer-remote/update/update-teamviewer-via-policy/): Uppdateringsprincip för hanterade enheter.
+
+4.  [Security Affairs: TeamViewer fixes maximum-severity vulnerability chain allowing remote code execution](https://securityaffairs.com/204955/security/teamviewer-fixes-maximum-severity-vulnerability-chain-allowing-remote-code-execution.html): Rapport från den 8 december 2026, rapporten mottogs den 4 december 2026.
+
+5.  [ITPro-Tips: Update TeamViewer to 15.84.7 now (CVE-2026-125690)](https://itpro-tips.com/teamviewer-cve-2026-125690/): Information om bortglömda Host- och QuickSupport-kopior på servrar och äldre arbetsstationer.
 
 ----
 
@@ -152926,6 +154116,204 @@ Bare den kvalifiserte elektroniske signaturen med kvalifisert tidsstempel er lik
 11.  [Zivilprozessordnung (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 om fri bevisvurdering.
 
 12.  [Forordning (EU) nr. 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): Art. 25 avsnitt 2 om likestilling av den kvalifiserte elektroniske signaturen med den håndskrevne underskriften.
+
+----
+
+# TeamViewer CVE-2026-125690: Kritisk sårbarhetskjede, oppdater til 15.84.7 eller avinstaller
+
+URL: https://rafaelpfister.ch/no/blog/teamviewer-cve-2026-125690-kritisk-sarbarhetskjede-oppdater-til-15-84-7-eller-avinstaller
+Datum: 2026-12-08
+
+# TeamViewer CVE-2026-125690: Kritisk sårbarhetskjede, oppdater til 15.84.7 eller avinstaller
+
+TeamViewer publiserte sikkerhetsbulletin TV-2026-1017 7. desember 2026. Den beskriver en kjede av sårbarheter i TeamViewer-klientene, registrert som CVE-2026-125690 og vurdert til CVSS 3.1 10.0. Ifølge TeamViewer kan en angriper kjøre kode på en berørt enhet via nettverket, uten innlogging og uten at brukeren trenger å gjøre noe. Sårbarheten ble rapportert gjennom produsentens bug bounty-program. Ifølge bulletinen finnes det foreløpig ingen indikasjoner på utnyttelse.
+
+Kort oppsummert: Oppdater hver TeamViewer-installasjon til 15.84.7 (eller til rettelsesversjonen for den aktuelle grenen), eller fjern TeamViewer der du ikke lenger trenger det. Ikke glem QuickSupport- og Portable-filene, som ofte blir liggende i nedlastingsmapper i årevis. Jeg avinstallerte TeamViewer på mine egne enheter og maskinene jeg administrerer etter bulletinen; til fjernsupport har jeg brukt [RustDesk](/blog/rustdesk-teamviewer-alternative).
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Hjelp med oppdatering</p>
+<p>Hvis du trenger hjelp til å inventarisere eller oppdatere TeamViewer-installasjonene dine, kan du bruke <a href="https://adeptio.ch/en">kontaktskjemaet på adeptio.ch</a>.</p>
+</div>
+
+## Sårbarheten i oversikt
+
+| Kjennetegn | Opplysning fra TeamViewer |
+|---|---|
+| Bulletin | TV-2026-1017, «Critical Vulnerability Chain in TeamViewer Clients» |
+| CVE | CVE-2026-125690 |
+| Publisert | 7. desember 2026 |
+| CVSS 3.1 | 10.0 (Critical), `AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H` |
+| Konsekvens | Ekstern kjøring av kode via nettverket |
+| Berørte produkter | TeamViewer Remote, TeamViewer Tensor, TeamViewer ONE |
+| Ikke berørt | TeamViewer DEX, TeamViewer Frontline, TeamViewer Engage |
+| Utnyttelse | ingen indikasjoner på publiseringstidspunktet |
+| Tekniske detaljer | holdes tilbake, kommer i en oppdatering av bulletinen |
+
+Vektoren beskriver verst tenkelige tilfelle: angrep via nettverket, lav kompleksitet, ingen rettigheter, ingen brukerinteraksjon, og konsekvensen strekker seg utover den angrepne komponenten (`S:C`). Fordi TeamViewer holder tilbake de tekniske detaljene, kan det ikke vurderes hvilken konfigurasjon som legger til rette for angrepet. Gå derfor ut fra at hver installasjon med en eldre versjon er berørt.
+
+## Rettelsesversjoner
+
+For de aktuelle skrivebordsklientene på Windows, macOS og Linux er rettelsen inkludert i versjon **15.84.7**. Dette gjelder Full Client, TeamViewer Host, QuickSupport, Portable-versjonen (kun Windows) og Windows ARM-klienten.
+
+| Produkt | Plattform | Versjon med rettelse |
+|---|---|---|
+| Full Client, Host, QuickSupport | Windows, macOS, Linux | 15.84.7 |
+| Portable, Windows ARM-klient | Windows | 15.84.7 |
+| Full Client, Host, QuickSupport, Portable 15.64 | Windows 7 og 8 | 15.64.12 |
+| Full Client 14.7 | Windows, macOS, Linux | 14.7.48883 (kun som oppdatering i produktet) |
+| Host og QuickSupport 14.7 | Windows, macOS, Linux | 14.7.48883 |
+| Full Client 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 (kun som oppdatering i produktet) |
+| Host og QuickSupport 13.2 | Windows / Linux / macOS | 13.2.36233 / 13.2.154025 / 13.2.154024 |
+| QuickSupport Android / iOS | Mobil | 15.84.325 / 15.84.419 |
+| Host Android | Mobil | 15.84.326 |
+
+Bulletinen oppgir også rettelsesversjoner for Assist AR og Android SDK. For lisenser som er låst til versjon 13 eller 14, finnes det altså også rettelser; Full Client i disse grenene kan imidlertid bare oppdateres via oppdateringsfunksjonen i programmet, ikke med et nytt installasjonsprogram.
+
+## Det serversidige beskyttelsestiltaket
+
+TeamViewer har i tillegg aktivert en begrensning på serverne sine: Enheter med en berørt versjon godtar bare forbindelser fra partnere som tidligere har koblet seg til dem uten problemer. Nye forbindelser til en slik enhet blir først mulig igjen etter oppdateringen.
+
+Dette har to konsekvenser i den daglige supporten. For det første kan du bare nå en kunde som starter en gammel QuickSupport-fil dersom du tidligere har koblet deg til akkurat denne installasjonen; ellers må kunden først laste ned den aktuelle versjonen. For det andre beskytter tiltaket bare mot forbindelser fra ukjente partnere. En kjent partner hvis konto eller enhet er kompromittert, kan fortsatt koble seg til. TeamViewer skriver uttrykkelig at tiltaket ikke erstatter oppdateringen.
+
+## Finn installasjoner i Windows
+
+Installerte versjoner står i avinstalleringsnøklene i registeret. Følgende kommando lister Full Client og Host med versjon og avinstalleringskommando:
+
+```powershell
+$pfade = @(
+    'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+)
+Get-ItemProperty -Path $pfade -ErrorAction SilentlyContinue |
+    Where-Object DisplayName -like 'TeamViewer*' |
+    Select-Object DisplayName, DisplayVersion, UninstallString
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `-Path $pfade` | leser avinstalleringsoppføringene for 64-bit- og 32-bit-programmer |
+| `-ErrorAction SilentlyContinue` | undertrykker feil for oppføringer som ikke kan leses |
+| `Where-Object DisplayName -like 'TeamViewer*'` | beholder bare oppføringer der visningsnavnet begynner med TeamViewer |
+| `Select-Object …` | viser navn, installert versjon og banen til avinstalleringsprogrammet |
+
+</details>
+
+Hvis `DisplayVersion` er lavere enn 15.84.7 (eller lavere enn rettelsesversjonen for egen gren), er installasjonen berørt. Med `Invoke-Command -ComputerName` kan den samme kommandoen kjøres på flere maskiner.
+
+QuickSupport og Portable-versjonen vises ikke i registeret, fordi de kjører uten installasjon. Nettopp disse filene blir ofte liggende i nedlastingsmapper i årevis og startes igjen ved neste fjernsupportøkt. På en maskin jeg administrerer, lå det 18 slike filer fra årene 2017 til 2020 i nedlastingsmappen, selv om TeamViewer for lengst var avinstallert. Slik finner du filene:
+
+```powershell
+$orte = @(
+    'C:\Users\*\Downloads'
+    'C:\Users\*\Desktop'
+    'C:\Users\*\Documents'
+)
+Get-ChildItem -Path $orte -Filter 'TeamViewer*.exe' -Recurse -ErrorAction SilentlyContinue |
+    Select-Object FullName, Length, LastWriteTime
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `-Path $orte` | søker gjennom Nedlastinger, Skrivebord og Dokumenter i alle brukerprofiler |
+| `-Filter 'TeamViewer*.exe'` | finner installasjonsprogrammer, QuickSupport (`TeamViewerQS*.exe`) og Portable-filer |
+| `-Recurse` | inkluderer undermapper |
+| `Select-Object …` | viser bane, størrelse og endringsdato |
+
+</details>
+
+Hvis brukermapper er flyttet til en annen stasjon eller nettverksdeling ved hjelp av mappeomdirigering, legg til denne banen i `$orte`. Slett gamle filer. Hvis QuickSupport fortsatt trengs, last ned den aktuelle versjonen på nytt ved neste økt.
+
+## Oppdatering
+
+Hvis automatisk oppdatering er aktivert i TeamViewer, blir oppdateringen distribuert automatisk. Kontroller likevel versjonen, for automatisk oppdatering er ikke aktivert på alle enheter. Med winget kan oppdateringen startes målrettet:
+
+```powershell
+winget upgrade --id TeamViewer.TeamViewer --exact
+winget upgrade --id TeamViewer.TeamViewer.Host --exact
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `upgrade` | oppdaterer en installert pakke til den nyeste versjonen i registeret |
+| `--id TeamViewer.TeamViewer` | pakke-ID for Full Client |
+| `--id TeamViewer.TeamViewer.Host` | pakke-ID for TeamViewer Host |
+| `--exact` | krever eksakt samsvar med ID-en |
+
+</details>
+
+I winget-registeret er versjon 15.84.7 tilgjengelig for begge pakkene 8. desember 2026. For administrerte enheter anbefaler TeamViewer en oppdateringspolicy med daglig oppdatering i Management Console.
+
+## Avinstallering
+
+Hvis du ikke lenger trenger TeamViewer på en enhet, er avinstallering det grundigere tiltaket. Det medfølgende avinstalleringsprogrammet kjører med `/S` uten spørsmål; det krever administratorrettigheter:
+
+```powershell
+Start-Process -FilePath 'C:\Program Files\TeamViewer\uninstall.exe' -ArgumentList '/S' -Wait
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `-FilePath` | avinstalleringsprogram fra TeamViewer-installasjonsmappen; den nøyaktige banen oppgis av `UninstallString` fra registerspørringen over |
+| `-ArgumentList '/S'` | stille avinstallering uten dialogbokser |
+| `-Wait` | venter til avinstalleringen er fullført |
+
+</details>
+
+Deretter skal tjenesten `TeamViewer` og avinstalleringsoppføringen være borte. Mappene `%LOCALAPPDATA%\TeamViewer` og `%APPDATA%\TeamViewer` i brukerprofilene blir stående; de inneholder logger og cacher, men ingen kjørbare filer.
+
+## Hvis oppdateringen ikke er mulig umiddelbart
+
+TeamViewer anbefaler å avslutte TeamViewer-applikasjonene og -tjenestene på berørte enheter til oppdateringen er installert. I Windows heter tjenesten `TeamViewer`:
+
+```powershell
+Stop-Service -Name TeamViewer
+Set-Service -Name TeamViewer -StartupType Disabled
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `Stop-Service -Name TeamViewer` | stopper tjenesten; innkommende forbindelser er deretter ikke lenger mulig |
+| `Set-Service … -StartupType Disabled` | hindrer at tjenesten starter igjen ved neste omstart |
+
+</details>
+
+Sett oppstartstypen tilbake til `Automatic` etter oppdateringen. For servere du bare når via TeamViewer, bør du planlegge en alternativ tilgang på forhånd.
+
+## Hva du bør gjøre nå
+
+1. Kontroller alle Windows-, macOS- og Linux-enheter for installerte TeamViewer-klienter og sammenlign versjonen med tabellen over.
+2. Søk gjennom nedlastingsmapper, skrivebord og dokumenter etter QuickSupport- og Portable-filer, og slett gamle filer.
+3. Oppdater nødvendige installasjoner til 15.84.7 eller rettelsesversjonen for egen gren, og avinstaller dem som ikke lenger er nødvendige.
+4. Kontroller om automatisk oppdatering er aktivert i TeamViewer.
+5. Oppdater QuickSupport og Host på Android og iOS via den aktuelle butikken.
+6. Følg fortsatt med på bulletin TV-2026-1017; TeamViewer publiserer de tekniske detaljene og endringer i det serversidige beskyttelsestiltaket der.
+
+## Kilder
+
+1.  [TeamViewer: Security Bulletin TV-2026-1017](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/tv-2026-1017/): CVSS-vektor, berørte produkter, tabell over rettelsesversjoner, serversidig beskyttelsestiltak og anbefaling om å stoppe tjenester frem til oppdateringen.
+
+2.  [TeamViewer: Security Bulletins](https://www.teamviewer.com/en/resources/trust-center/security-bulletins/): Oversikt over alle bulletiner med dato og prioritet.
+
+3.  [TeamViewer: Update TeamViewer via policy](https://www.teamviewer.com/en/global/support/knowledge-base/teamviewer-remote/update/update-teamviewer-via-policy/): Oppdateringspolicy for administrerte enheter.
+
+4.  [Security Affairs: TeamViewer fixes maximum-severity vulnerability chain allowing remote code execution](https://securityaffairs.com/204955/security/teamviewer-fixes-maximum-severity-vulnerability-chain-allowing-remote-code-execution.html): Melding fra 8. desember 2026, mottak av rapporten 4. desember 2026.
+
+5.  [ITPro-Tips: Update TeamViewer to 15.84.7 now (CVE-2026-125690)](https://itpro-tips.com/teamviewer-cve-2026-125690/): Merknad om glemte Host- og QuickSupport-kopier på servere og eldre arbeidsstasjoner.
 
 ----
 

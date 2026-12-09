@@ -26,7 +26,7 @@ Articles that analyse or reference these vulnerabilities (generated from the art
 | --- | --- |
 | CVE-2026-145693 | [Exchange Zero-Day CVE-2026-145693: OWA Vulnerability Is Being Exploited, but the Mitigation Is Still Missing on Current Builds](https://rafaelpfister.ch/en/blog/exchange-zero-day-cve-2026-145693-owa-vulnerability-is-being-exploited-mitigation-still-missing) |
 | CVE-2026-130637 | [SEPPmail 15.1.2: Eleven CVE Fixes, Mainly in GINA, and Post-Quantum TLS](https://rafaelpfister.ch/en/blog/seppmail-15-1-2-eleven-cve-fixes-mainly-in-gina-and-post-quantum-tls) |
-| CVE-2026-125690 | [TeamViewer CVE-2026-125690: kritische Lückenkette, Update auf 15.84.7 oder Deinstallation](https://rafaelpfister.ch/blog/teamviewer-cve-2026-125690) (German) |
+| CVE-2026-125690 | [TeamViewer CVE-2026-125690: Critical Vulnerability Chain, Update to 15.84.7 or Uninstall](https://rafaelpfister.ch/en/blog/teamviewer-cve-2026-125690-critical-vulnerability-chain-update-to-15-84-7-or-uninstall) |
 | CVE-2026-124845 | [SEPPmail 15.1.2: Eleven CVE Fixes, Mainly in GINA, and Post-Quantum TLS](https://rafaelpfister.ch/en/blog/seppmail-15-1-2-eleven-cve-fixes-mainly-in-gina-and-post-quantum-tls) |
 | CVE-2026-124844 | [SEPPmail 15.1.2: Eleven CVE Fixes, Mainly in GINA, and Post-Quantum TLS](https://rafaelpfister.ch/en/blog/seppmail-15-1-2-eleven-cve-fixes-mainly-in-gina-and-post-quantum-tls) |
 | CVE-2026-124843 | [SEPPmail 15.1.2: Eleven CVE Fixes, Mainly in GINA, and Post-Quantum TLS](https://rafaelpfister.ch/en/blog/seppmail-15-1-2-eleven-cve-fixes-mainly-in-gina-and-post-quantum-tls) |
