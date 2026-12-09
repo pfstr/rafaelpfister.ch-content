@@ -414,6 +414,280 @@ Aktualisieren Sie die Clients auf 1.5.5. Prüfen Sie bei portablen Windows-Insta
 
 ----
 
+# PostHog setzt Personal API Keys zurück: Benachrichtigung prüfen, Key ersetzen, Ausfälle erkennen
+
+URL: https://rafaelpfister.ch/blog/posthog-api-key-reset
+Datum: 2026-12-09
+
+# PostHog setzt Personal API Keys zurück: Benachrichtigung prüfen, Key ersetzen, Ausfälle erkennen
+
+PostHog verschickt seit Anfang Dezember 2026 Sicherheitshinweise an Kunden und setzt Personal API Keys vorsorglich zurück. Ich habe die Benachrichtigung ebenfalls erhalten: Bei mir liest ein Cloudflare Worker einmal täglich über die Query-API Web-Analytics-Daten aus, und genau dieser Key ist betroffen. Eine öffentliche Mitteilung von PostHog zum Vorfall habe ich bis zum 9. Dezember 2026 nicht gefunden. Die folgenden Angaben stammen deshalb aus der Kundenbenachrichtigung und sind als solche gekennzeichnet.
+
+## Das Wichtigste in Kürze
+
+| Merkmal | Angabe |
+|---|---|
+| Quelle | Kundenbenachrichtigung von PostHog per E-Mail, interne Kennung INC-1107; kein öffentliches Advisory (Stand 9. Dezember 2026) |
+| Vorfall laut PostHog | Am 16. November 2026 konnte ein Angreifer über einen Fehler in einer Open-Source-Bibliothek kleine Teile des Arbeitsspeichers von PostHog-Servern auslesen |
+| Möglicherweise betroffen | Personal API Keys und weitere Daten aus Anfragen, die zu diesem Zeitpunkt verarbeitet wurden; Login-Sessions, die inzwischen abgelaufen sind |
+| Behoben laut PostHog | auf allen betroffenen Diensten bis 6. Dezember 2026, 21:29 UTC |
+| Hinweise auf Abfluss | laut PostHog keine, weder für Keys noch für Events oder andere Produktdaten |
+| Folge für Kunden | zurückgesetzte Personal API Keys sind ungültig; Automationen, die sie verwenden, schlagen fehl, bis ein neuer Key hinterlegt ist |
+| Nicht betroffen | der Projekt-Key (`phc_…`) im Tracking-Snippet; er ist öffentlich und nur zum Senden von Events gedacht |
+
+## Was PostHog mitteilt
+
+Nach der Benachrichtigung verwendet PostHog eine Open-Source-Bibliothek, um Verbindungen zu Datenbanken von Kunden aufzubauen. Ein Fehler in dieser Bibliothek erlaubte es einer vom Angreifer kontrollierten Datenbank, kleine Teile des Arbeitsspeichers der PostHog-Server zu lesen. In diesem Speicher konnten Personal API Keys und weitere Daten aus gleichzeitig verarbeiteten Anfragen liegen. PostHog hat nach eigenen Angaben die Konten des Angreifers gesperrt und setzt alle Keys zurück, die im fraglichen Zeitraum verwendet wurden. Zu jedem zurückgesetzten Key soll eine eigene E-Mail folgen.
+
+PostHog empfiehlt drei Schritte: zurückgesetzte Keys ersetzen, Passwörter und Keys angebundener Datenquellen vorsorglich ändern und die Organisation im Activity Log auf unbekannte Änderungen prüfen.
+
+Die Bibliothek, eine CVE-Nummer und die Zahl der betroffenen Kunden sind in der Benachrichtigung nicht genannt. Auf der Seite der Security Advisories im PostHog-Handbuch ist der Vorfall bisher nicht aufgeführt.
+
+## Was sich öffentlich nachvollziehen lässt
+
+Im öffentlichen Repository `PostHog/posthog` sind rund um den genannten Fix-Zeitpunkt mehrere Änderungen an den Data-Warehouse-Quellen sichtbar. Sie passen zeitlich und inhaltlich zur Benachrichtigung. PostHog stellt selbst keinen Zusammenhang her; die Zuordnung ist meine Einschätzung.
+
+| Zeit (UTC) | Änderung |
+|---|---|
+| 3. Dezember 2026 | FreeTDS veröffentlicht zwei Advisories zu Speicherfehlern beim Verarbeiten von Serverantworten, behoben in Version 1.5.22 (GHSA-p7hq-f8v8-57jp, GHSA-ggxg-8qfh-jq86) |
+| 6. Dezember 2026, 18:26 | PR #148798: Flag, mit dem sich alle Syncs eines Quellentyps pausieren lassen |
+| 7. Dezember 2026, 10:08 | PR #148862: Die MSSQL-Quelle verwendet neu `python-tds` statt `pymssql` und FreeTDS |
+| 7. Dezember 2026, 15:31 | PR #149029: strengere Behandlung von MSSQL-Verbindungen |
+| 8. Dezember 2026, 22:56 | PR #149766: Das Secret einer Quelle muss neu eingegeben werden, wenn sich URL oder Port ändern |
+
+FreeTDS ist die C-Bibliothek, über die `pymssql` mit Microsoft SQL Server spricht. Das Advisory GHSA-p7hq-f8v8-57jp beschreibt einen Lesezugriff ausserhalb des Puffers, den ein präparierter Server auslösen kann. Das entspricht dem Muster, das PostHog beschreibt. Ob es sich um genau diesen Fehler handelt, ist nicht bestätigt.
+
+## Benachrichtigung prüfen, bevor Sie handeln
+
+Eine E-Mail mit dem Inhalt «Sicherheitsvorfall, bitte API Keys erneuern» ist auch eine verbreitete Phishing-Vorlage. Solange der Hersteller den Vorfall nicht öffentlich bestätigt, lässt sich die Echtheit nur an der E-Mail selbst und in der Anwendung prüfen.
+
+- **Header prüfen:** Die Absenderdomain muss `posthog.com` sein, DKIM und DMARC müssen bestehen (`dkim=pass`, `dmarc=pass` im Header `Authentication-Results`).
+- **Keine Links aus der E-Mail verwenden:** Öffnen Sie PostHog über Ihr Lesezeichen (`eu.posthog.com` oder `us.posthog.com`) und melden Sie sich dort an.
+- **Zustand in der Anwendung ansehen:** Unter Settings, Personal API keys ist sichtbar, welche Keys existieren und wann sie zuletzt verwendet wurden. Ein zurückgesetzter Key ist dort nicht mehr gültig.
+
+Geben Sie einen Key oder ein Passwort nie in ein Formular ein, das Sie über einen Link aus einer E-Mail erreicht haben. Ein neuer Key wird ausschliesslich in der PostHog-Anwendung erzeugt.
+
+## Welche Keys betroffen sind
+
+PostHog kennt zwei Arten von Keys, die oft verwechselt werden.
+
+| Key | Präfix | Zweck | Vom Reset betroffen |
+|---|---|---|---|
+| Project API Key | `phc_` | Events senden; steht im Tracking-Snippet und ist im Browser sichtbar | nein |
+| Personal API Key | `phx_` | Lese- und Schreibzugriff auf die API im Namen eines Benutzers, begrenzt durch Scopes | ja, wenn er im fraglichen Zeitraum verwendet wurde |
+
+Welcher Schaden mit einem abgeflossenen Personal API Key möglich wäre, hängt von seinen Scopes ab. Ein Key mit dem einzigen Scope `query:read` erlaubt Abfragen auf die Daten der freigegebenen Projekte, jedoch keine Änderungen an Projekten, Benutzern oder Feature Flags. Ein Key mit vollem Zugriff erlaubt alles, was der Benutzer selbst darf.
+
+## Massnahmen
+
+### 1. Keys inventarisieren
+
+Suchen Sie alle Stellen, an denen ein Personal API Key hinterlegt ist: Secrets von Cloudflare Workers, GitHub-Actions-Secrets, CI-Variablen, `.env`-Dateien, Skripte auf Servern, BI-Werkzeuge. Im Code lässt sich nach dem Namen der Variablen suchen; der Wert selbst sollte nur im Secret-Speicher liegen.
+
+```powershell
+npx wrangler secret list
+```
+
+```powershell
+gh secret list --repo <owner>/<repo>
+```
+
+In meinem Fall war es genau eine Stelle: ein Secret an einem Worker.
+
+### 2. Neuen Key mit minimalem Scope anlegen
+
+Legen Sie in PostHog unter Settings, Personal API keys einen neuen Key an. Beschränken Sie ihn auf die Scopes, die die Automation tatsächlich braucht, und auf die Projekte, die sie liest. Für eine reine Auswertung über die Query-API genügt `query:read`. PostHog zeigt den Wert nur einmal an.
+
+Löschen Sie anschliessend alle alten Keys, die Sie nicht mehr zuordnen können.
+
+### 3. Secret ersetzen und testen
+
+Bei einem Cloudflare Worker wird das Secret überschrieben, ohne dass ein neues Deployment des Codes nötig ist. Wrangler fragt den Wert interaktiv ab, er erscheint damit nicht in der Shell-History.
+
+```powershell
+npx wrangler secret put POSTHOG_PERSONAL_API_KEY
+```
+
+Ob der neue Key funktioniert, zeigt eine minimale Abfrage gegen die Query-API:
+
+```powershell
+$params = @{
+  Method      = "Post"
+  Uri         = "https://eu.posthog.com/api/projects/<Projekt-ID>/query/"
+  Headers     = @{ Authorization = "Bearer $env:POSTHOG_PERSONAL_API_KEY" }
+  ContentType = "application/json"
+  Body        = '{"query":{"kind":"HogQLQuery","query":"select 1"}}'
+}
+Invoke-RestMethod @params
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `Method` | HTTP-Methode; die Query-API erwartet `POST` |
+| `Uri` | Endpunkt der Query-API; `eu.posthog.com` für die EU-Cloud, `us.posthog.com` für die US-Cloud, dazu die numerische Projekt-ID |
+| `Headers` | Der Personal API Key als Bearer-Token; hier aus einer Umgebungsvariablen gelesen, damit er nicht im Skript steht |
+| `ContentType` | Die API erwartet JSON |
+| `Body` | Eine HogQL-Abfrage ohne Datenzugriff (`select 1`), die nur Authentisierung und Scope prüft |
+
+</details>
+
+Ein gültiger Key liefert ein Ergebnis mit dem Wert `1`. Ein zurückgesetzter Key liefert den Status 401, ein Key ohne passenden Scope 403.
+
+### 4. Activity Log und Datenquellen prüfen
+
+Prüfen Sie im Activity Log der Organisation die Zeit seit dem 16. November 2026 auf Änderungen, die Sie nicht zuordnen können: neue Mitglieder, neue Personal API Keys, geänderte Destinations oder Exporte. Wenn Sie im Data Warehouse externe Datenquellen angebunden haben, ändern Sie deren Passwörter und Keys. Diese Zugangsdaten liegen bei PostHog und gehören zu den Daten, die in Anfragen verarbeitet werden.
+
+## Stille Ausfälle sichtbar machen
+
+Durch den Reset ist mir eine Schwäche in der eigenen Automation aufgefallen. Der Worker verschickt nur dann eine E-Mail, wenn die Auswertung etwas Meldenswertes enthält. Ein Fehler bei der Abfrage wurde lediglich ins Log geschrieben. Mit einem ungültigen Key hätte der Worker also keine E-Mail mehr verschickt, und das wäre von einem Tag ohne Befund nicht zu unterscheiden gewesen.
+
+Die Änderung ist klein: Schlägt der geplante Lauf fehl, verschickt der Worker eine kurze E-Mail mit der Fehlermeldung. Bei Status 401 oder 403 steht im Betreff, dass der Key ungültig ist.
+
+```ts
+ctx.waitUntil(
+  runDigest(env).catch(async (err) => {
+    console.error("digest failed:", err);
+    await reportFailure(env, err).catch((e) =>
+      console.error("failure mail failed:", e),
+    );
+  }),
+);
+```
+
+Das gilt für jede Automation, die im Normalfall nichts meldet: Ein Ausfall der Authentisierung braucht eine eigene Benachrichtigung. Ein Anbieter kann einen Key jederzeit widerrufen, ob wegen eines Vorfalls, eines erkannten Leaks oder eines Ablaufdatums.
+
+## Datenschutzrechtliche Einordnung (Schweiz)
+
+PostHog ist in dieser Konstellation Auftragsbearbeiter. Nach Art. 24 Abs. 3 des Datenschutzgesetzes (DSG) meldet der Auftragsbearbeiter dem Verantwortlichen eine Verletzung der Datensicherheit so rasch als möglich. Mit der Benachrichtigung kommt PostHog dieser Pflicht nach.
+
+Der Verantwortliche, also der Betreiber der Website oder Anwendung, muss selbst beurteilen, ob eine Meldung an den EDÖB nötig ist. Art. 24 Abs. 1 DSG verlangt sie, wenn die Verletzung voraussichtlich zu einem hohen Risiko für die Persönlichkeit oder die Grundrechte der betroffenen Personen führt. Massgebend sind die Daten, die mit dem Key erreichbar waren, und die Frage, ob es Anzeichen für einen Zugriff gibt. Bei pseudonymen Web-Analytics-Daten ohne Hinweis auf einen Abfluss ist ein hohes Risiko in der Regel nicht gegeben. Halten Sie die Beurteilung mit Datum und Begründung schriftlich fest. Für Verantwortliche, die zusätzlich der DSGVO unterstehen, gilt Art. 33 DSGVO mit der Frist von 72 Stunden und einer tieferen Meldeschwelle.
+
+## Quellen
+
+1.  [PostHog Handbook: Security advisories](https://posthog.com/handbook/company/security-advisories): Liste der veröffentlichten Advisories; der Vorfall ist dort am 9. Dezember 2026 nicht aufgeführt.
+
+2.  [PostHog Docs: API overview](https://posthog.com/docs/api): Personal API Keys, Scopes und Authentisierung.
+
+3.  [PostHog Docs: Revoke a leaked personal API key](https://posthog.com/docs/api/revoke-leaked-key): Verfahren, mit dem PostHog erkannte Keys widerruft und den Besitzer informiert.
+
+4.  [FreeTDS: GHSA-p7hq-f8v8-57jp](https://github.com/FreeTDS/freetds/security/advisories/GHSA-p7hq-f8v8-57jp): Out-of-bounds Read und Write beim Verarbeiten von Compute Results, behoben in 1.5.22.
+
+5.  [FreeTDS: GHSA-ggxg-8qfh-jq86](https://github.com/FreeTDS/freetds/security/advisories/GHSA-ggxg-8qfh-jq86): Stack Write bei NUMERIC-Werten mit Präzision 75 bis 77, behoben in 1.5.22.
+
+6.  [PostHog PR #148798](https://github.com/PostHog/posthog/pull/148798): Flag zum Pausieren aller Syncs eines Quellentyps.
+
+7.  [PostHog PR #148862](https://github.com/PostHog/posthog/pull/148862): Umstellung der MSSQL-Quelle von pymssql und FreeTDS auf python-tds.
+
+8.  [PostHog PR #149029](https://github.com/PostHog/posthog/pull/149029): strengere Behandlung von MSSQL-Verbindungen.
+
+9.  [PostHog PR #149766](https://github.com/PostHog/posthog/pull/149766): erneute Eingabe des Secrets bei geänderter URL oder geändertem Port einer Quelle.
+
+10.  [Cloudflare Docs: Secrets](https://developers.cloudflare.com/workers/configuration/secrets/): Secrets an Workers setzen und auflisten.
+
+11.  [Fedlex: Datenschutzgesetz (DSG), Art. 24](https://www.fedlex.admin.ch/eli/cc/2022/491/de#art_24): Meldung von Verletzungen der Datensicherheit.
+
+----
+
+# Exchange-Sicherheitsupdates vom Dezember 2026: 13 CVEs behoben, OWA-Notfallmitigation bleibt nötig
+
+URL: https://rafaelpfister.ch/blog/exchange-security-updates-dezember-2026
+Datum: 2026-12-09
+
+# Exchange-Sicherheitsupdates vom Dezember 2026: 13 CVEs behoben, OWA-Notfallmitigation bleibt nötig
+
+Microsoft veröffentlichte am 8. Dezember 2026 ein Sicherheitsupdate (SU) für Exchange Server SE. KB5133455 behebt 13 Schwachstellen; keine davon war laut Security Update Guide vorab öffentlich bekannt oder wird aktiv ausgenutzt. Besonders ist in diesem Monat, dass die bereits aktiv ausgenutzte OWA-Schwachstelle CVE-2026-145693 nicht Teil des SUs ist: Für sie bleibt die Notfallmitigation erforderlich.
+
+## Für welche Exchange-Versionen das Update verfügbar ist
+
+Das SU vom 8. Dezember 2026 steht für folgende Version bereit:
+
+- **Exchange Server SE, Exchange Server SE RTM Dec26SU**: KB5133455, Build 15.2.2562.58 (15.02.2562.058).
+
+Den eigenen Stand können Sie mit der Übersicht der [Exchange-Buildnummern](/tools/exchange-builds) abgleichen.
+
+Exchange 2016 und Exchange 2019 werden nicht mehr unterstützt, nicht mehr auf Schwachstellen getestet und erhalten keine Updates. Das Period-2-ESU-Programm ist beendet. Microsoft stuft beide Versionen als dauerhaft verwundbar ein und empfiehlt den Umstieg auf Exchange Server SE. Exchange Online ist für die mit diesem SU behobenen Schwachstellen bereits geschützt. In Hybrid-Umgebungen muss das SU dennoch auf jedem Exchange-Server sowie auf Servern und Arbeitsstationen mit Exchange Management Tools installiert werden.
+
+## Die Schwachstellen im Überblick
+
+| CVE | Typ | CVSS |
+| --- | --- | --- |
+| CVE-2026-118155 | Elevation of Privilege | 8.8 |
+| CVE-2026-118158 | Remote Code Execution | 9.8 |
+| CVE-2026-132569 | Remote Code Execution | 8.1 |
+| CVE-2026-132570 | Elevation of Privilege | 6.5 |
+| CVE-2026-132571 | Information Disclosure | 5.9 |
+| CVE-2026-132572 | Remote Code Execution | 8.1 |
+| CVE-2026-132573 | Spoofing | 9.3 |
+| CVE-2026-132575 | Remote Code Execution | 9.8 |
+| CVE-2026-132576 | Elevation of Privilege | 6.5 |
+| CVE-2026-132577 | Denial of Service | 7.5 |
+| CVE-2026-132578 | Spoofing | 7.4 |
+| CVE-2026-139917 | Elevation of Privilege | 7.4 |
+| CVE-2026-139921 | Elevation of Privilege | 5.4 |
+
+Vier Remote-Code-Execution-Schwachstellen stuft Microsoft als *Critical* ein. [CVE-2026-118158](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118158) und [CVE-2026-132575](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132575) haben jeweils CVSS 9.8. Bei CVE-2026-118158 kann ein nicht authentifizierter Angreifer eine präparierte E-Mail mit Anhang senden. Exchange verarbeitet den Anhang für die Indizierung automatisch, der Empfänger muss weder die Nachricht noch den Anhang öffnen. Microsoft nennt als Ursache einen Use-after-free-Fehler (CWE-416).
+
+[CVE-2026-132569](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132569) hat CVSS 8.1 und ist die einzige der 13 Schwachstellen, deren Ausnutzung Microsoft für die aktuelle Softwareversion als «Exploitation More Likely» bewertet. Ein nicht authentifizierter Angreifer kann laut FAQ einen präparierten E-Mail-Anhang senden und damit ohne Benutzerinteraktion Code auf dem Server ausführen. Ursache ist ein Heap-basierter Buffer Overflow (CWE-122).
+
+Auch [CVE-2026-118155](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118155) betrifft den Zugriff auf Postfachdaten: Ein authentifizierter Angreifer mit delegierten eDiscovery-Berechtigungen kann Postfachverwaltungsoperationen ausserhalb seines zugewiesenen Bereichs ausführen. Damit sind unberechtigter Zugriff auf Postfachinhalte und Änderungen an Postfachobjekten möglich. Microsoft bewertet die Lücke mit CVSS 8.8; die Ursache ist fehlerhafte Autorisierung (CWE-863). Für keine der 13 CVEs meldet Microsoft eine öffentliche Bekanntmachung oder aktive Ausnutzung.
+
+## Zwei behobene Funktionsprobleme
+
+KB5133455 behebt zwei weitere Probleme: Modern Auth mit einem New-AuthServer konnte wegen einer falschen Hash-Berechnung für `federationmetadata.xml` fehlschlagen. Zudem konnte OAuth-Authentifizierung eine übermässige Anzahl LDAP-Abfragen auslösen. Der KB-Artikel nennt keine weiteren Schritte nach der Installation für diese beiden Fixes.
+
+## CVE-2026-145693: Mitigation bleibt erforderlich
+
+Das Dezember-SU behebt die aktiv ausgenutzte OWA-Schwachstelle [CVE-2026-145693](/blog/exchange-owa-zero-day-cve-2026-145693) nicht. Microsoft nennt für einen dauerhaften Fix ein künftiges Exchange-SE-Update, ein Veröffentlichungsdatum ist mit Stand 9. Dezember 2026 nicht bekannt. Die Schwachstelle erlaubt unter bestimmten Interaktionsbedingungen die Ausführung von JavaScript im Browser-Kontext, wenn ein Benutzer eine präparierte E-Mail in Outlook Web Access öffnet.
+
+Die Mitigation ist dieselbe wie für CVE-2026-42897. Server, auf denen die frühere Mitigation weiter aktiv ist, sind laut Microsoft bereits für CVE-2026-145693 mitigiert. Der Exchange Emergency Mitigation Service aktiviert die Massnahme automatisch, sofern er aktiv ist und Exchange mindestens den Stand von Juni 2026 hat. In getrennten oder isolierten Umgebungen nennt Microsoft das Exchange on-premises Mitigation Tool als Alternative. Die Mitigation schützt nicht bei Zugriff auf OWA mit Internet Explorer oder Microsoft Edge im Internet-Explorer-Modus, weil diese Clients Content Security Policy nicht unterstützen.
+
+Administratoren, die Mitigation M2.1.0 früher blockiert haben, erhalten sie nicht automatisch erneut über den Exchange Emergency Mitigation Service. CERT-EU nennt für die Prüfung folgenden Befehl:
+
+```powershell
+Get-ExchangeServer | Format-List Name, MitigationsApplied, MitigationsBlocked
+```
+
+M2.1.0 muss unter `MitigationsApplied` und darf nicht unter `MitigationsBlocked` erscheinen. Weitere Informationen zur Mitigation enthält der [Artikel zum OWA-Problem](/blog/exchange-owa-zero-day-cve-2026-145693).
+
+## Bekannte Probleme
+
+Der KB-Artikel KB5133455 enthält keinen Abschnitt zu Known Issues, und die SU-Ankündigung nennt keine bekannten Probleme für dieses Update (Stand 9. Dezember 2026). Microsoft weist zugleich darauf hin, dass die Dokumentation bei Veröffentlichung noch unvollständig sein kann. Die Mitigation für CVE-2026-145693 hat bekannte Auswirkungen: Die Kalenderdruckfunktion in OWA funktioniert nicht, Inline-Bilder können im Lesebereich falsch angezeigt werden, das Healthset `OWACalendar.Proxy` kann als fehlerhaft erscheinen und veröffentlichte Kalender können mit Fehler 500 fehlschlagen. Microsoft nennt als Ausweichmöglichkeiten für Drucken und Inline-Bilder den Outlook-Desktopclient; Kalenderdaten lassen sich auch kopieren oder als Bildschirmaufnahme erfassen.
+
+## Installation und Nachbereitung
+
+Microsoft empfiehlt, vor der Installation mit dem [Exchange Server Health Checker](https://aka.ms/ExchangeHealthChecker) zu prüfen, welche CUs, SUs oder manuellen Schritte für die Server erforderlich sind. Installieren Sie anschliessend KB5133455, starten Sie den Server neu und prüfen Sie, ob alle Exchange-Dienste gestartet sind. Deaktivierte Dienste nach dem Setup weisen laut Microsoft auf eine unterbrochene Installation hin. Bei Fehlern während oder nach der Installation verweist Microsoft auf das [SetupAssist-Skript](https://aka.ms/ExSetupAssist).
+
+Die Installationsdatei heisst `ExchangeSubscriptionEdition-KB5133455-x64-en.exe`; das Update trägt die Bezeichnung SU13 und ersetzt das November-SU KB5133453. SUs sind kumulativ, daher genügt die Installation des aktuellen SUs auf einem unterstützten Stand. Microsoft rät von einer Deinstallation von Sicherheitsupdates ab. Wechseln Sie nach der SU-Installation das Auth-Zertifikat, führen Sie in Hybrid-Umgebungen den Hybrid Configuration Wizard erneut aus.
+
+Installieren Sie zudem regelmässig die Windows-Server-Updates. Microsoft verweist für den Dezember-Zyklus auf CVE-2026-135353, die Exchange beeinträchtigen kann, sowie auf das .NET-Update zu CVE-2026-142748 für alle Exchange-Server.
+
+## Empfohlenes Vorgehen
+
+Installieren Sie KB5133455 zeitnah auf allen Exchange-SE-Servern und Systemen mit Exchange Management Tools. Prüfen Sie danach Build 15.2.2562.58 und die Exchange-Dienste. Kontrollieren Sie zugleich die aktive Mitigation M2.1.0 für CVE-2026-145693 und belassen Sie sie bis zum angekündigten dauerhaften Fix. Exchange 2016 und 2019 benötigen eine Ablösung durch Exchange Server SE, da Microsoft für diese Versionen keine Sicherheitsupdates mehr bereitstellt.
+
+## Quellen
+
+1.  [Released: December 2026 Exchange Server Security Updates – Microsoft Community Hub](https://techcommunity.microsoft.com/blog/exchange/released-december-2026-exchange-server-security-updates/4579442): Ankündigung des SUs, unterstützte Version, Installationshinweise sowie ESU- und Hybrid-Hinweise.
+
+2.  [Description of the security update for Microsoft Exchange Server Subscription Edition RTM: December 08, 2026 (KB5133455) – Microsoft Support](https://support.microsoft.com/help/5133455): CVE-Liste, behobene Funktionsprobleme, Installationsdatei und ersetztes November-SU.
+
+3.  [December 2026 Security Updates – Microsoft Security Response Center](https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Dec): CVSS, CVE-Typen, Ausnutzungseinschätzungen, Ursachen und FAQ-Angaben zu den 13 Schwachstellen.
+
+4.  [Exchange Server build numbers and release dates – Microsoft Learn](https://learn.microsoft.com/en-us/exchange/new-features/build-numbers-and-release-dates): Build 15.2.2562.58 vom 8. Dezember 2026 und Supportstatus älterer Exchange-Versionen.
+
+5.  [Addressing the Exchange Server December 2026 vulnerability CVE-2026-145693 – Microsoft Community Hub](https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588): Aktive Ausnutzung, weiterhin erforderliche Mitigation, Einschränkungen und noch ausstehender dauerhafter Fix.
+
+6.  [Critical Zero-Day Vulnerability in Microsoft Exchange Server – CERT-EU](https://cert.europa.eu/publications/security-advisories/2026-023/): Prüfung der Mitigation M2.1.0 und Hinweis auf nicht geschützte Internet-Explorer-Clients.
+
+7.  [Neue Sicherheitsupdates für Exchange Server (Dezember 2026) – Frankys Web](https://www.frankysweb.de/neue-sicherheitsupdates-fuer-exchange-server-dezember-2026/): Deutschsprachige Einordnung der 13 CVEs und der weiterhin erforderlichen OWA-Mitigation.
+
+8.  [Exchange Server Health Checker – Microsoft CSS-Exchange](https://aka.ms/ExchangeHealthChecker): Prüfung von Update-Stand und weiteren erforderlichen Schritten.
+
+----
+
 # TeamViewer CVE-2026-125690: kritische Lückenkette, Update auf 15.84.7 oder Deinstallation
 
 URL: https://rafaelpfister.ch/blog/teamviewer-cve-2026-125690
@@ -26160,6 +26434,280 @@ Update clients to 1.5.5. For portable Windows installations, verify the `WRITE_D
 
 ----
 
+# PostHog Resets Personal API Keys: Check the Notification, Replace the Key, Detect Failures
+
+URL: https://rafaelpfister.ch/en/blog/posthog-resets-personal-api-keys-check-the-notification-replace-the-key-detect-failures
+Datum: 2026-12-09
+
+# PostHog Resets Personal API Keys: Check the Notification, Replace the Key, Detect Failures
+
+Since early December 2026, PostHog has been sending security notices to customers and precautionarily resetting Personal API Keys. I received the notification as well: a Cloudflare Worker reads web analytics data through the Query API once a day, and that exact key is affected. I was unable to find a public PostHog statement on the incident as of December 9, 2026. The information below therefore comes from the customer notification and is identified as such.
+
+## The essentials at a glance
+
+| Item | Details |
+|---|---|
+| Source | Customer notification from PostHog by email, internal reference INC-1107; no public advisory (as of December 9, 2026) |
+| Incident according to PostHog | On November 16, 2026, an attacker was able to read small portions of PostHog server memory through a flaw in an open-source library |
+| Potentially affected | Personal API Keys and other data from requests processed at that time; login sessions that have since expired |
+| Fixed according to PostHog | on all affected services by December 6, 2026, 21:29 UTC |
+| Evidence of exfiltration | according to PostHog, none—for keys, events, or other product data |
+| Consequence for customers | reset Personal API Keys are invalid; automations using them fail until a new key is configured |
+| Not affected | the project key (`phc_…`) in the tracking snippet; it is public and intended only for sending events |
+
+## What PostHog says
+
+According to the notification, PostHog uses an open-source library to establish connections to customer databases. A flaw in this library allowed an attacker-controlled database to read small portions of PostHog server memory. That memory could contain Personal API Keys and other data from requests being processed at the same time. PostHog states that it disabled the attacker’s accounts and is resetting all keys used during the period in question. A separate email is expected for each reset key.
+
+PostHog recommends three steps: replace reset keys, precautionarily change passwords and keys for connected data sources, and review the organization’s Activity Log for unknown changes.
+
+The notification does not name the library, a CVE number, or the number of affected customers. The incident is not yet listed on the Security Advisories page in the PostHog documentation.
+
+## What can be verified publicly
+
+In the public repository `PostHog/posthog`, several changes to Data Warehouse sources are visible around the stated time of the fix. They align with the notification in timing and substance. PostHog itself does not establish a connection; the attribution is my assessment.
+
+| Time (UTC) | Change |
+|---|---|
+| December 3, 2026 | FreeTDS publishes two advisories for memory flaws when processing server responses, fixed in version 1.5.22 (GHSA-p7hq-f8v8-57jp, GHSA-ggxg-8qfh-jq86) |
+| December 6, 2026, 18:26 | PR #148798: Flag allowing all syncs of a source type to be paused |
+| December 7, 2026, 10:08 | PR #148862: The MSSQL source now uses `python-tds` instead of `pymssql` and FreeTDS |
+| December 7, 2026, 15:31 | PR #149029: Stricter handling of MSSQL connections |
+| December 8, 2026, 22:56 | PR #149766: A source secret must now be re-entered when its URL or port changes |
+
+FreeTDS is the C library through which `pymssql` communicates with Microsoft SQL Server. Advisory GHSA-p7hq-f8v8-57jp describes an out-of-bounds read that a crafted server can trigger. This matches the pattern described by PostHog. Whether this is the exact flaw has not been confirmed.
+
+## Check the notification before taking action
+
+An email saying “security incident, please renew API Keys” is also a common phishing template. Until the vendor publicly confirms the incident, authenticity can only be checked in the email itself and in the application.
+
+- **Check headers:** The sender domain must be `posthog.com`, and DKIM and DMARC must pass (`dkim=pass`, `dmarc=pass` in the `Authentication-Results` header).
+- **Do not use links in the email:** Open PostHog through your bookmark (`eu.posthog.com` or `us.posthog.com`) and sign in there.
+- **View the status in the application:** Under Settings, Personal API keys, you can see which keys exist and when they were last used. A reset key is no longer valid there.
+
+Never enter a key or password into a form reached through an email link. A new key is created exclusively in the PostHog application.
+
+## Which keys are affected
+
+PostHog has two types of keys that are often confused.
+
+| Key | Prefix | Purpose | Affected by the reset |
+|---|---|---|---|
+| Project API Key | `phc_` | Send events; included in the tracking snippet and visible in the browser | no |
+| Personal API Key | `phx_` | Read and write access to the API on behalf of a user, limited by scopes | yes, if used during the period in question |
+
+The potential damage from an exfiltrated Personal API Key depends on its scopes. A key with only the `query:read` scope allows queries against data from authorized projects, but no changes to projects, users, or feature flags. A key with full access permits anything the user themselves may do.
+
+## Actions
+
+### 1. Inventory keys
+
+Search all locations where a Personal API Key is configured: Cloudflare Worker secrets, GitHub Actions secrets, CI variables, `.env` files, scripts on servers, and BI tools. In code, search for the variable name; the value itself should only be stored in secret storage.
+
+```powershell
+npx wrangler secret list
+```
+
+```powershell
+gh secret list --repo <owner>/<repo>
+```
+
+In my case, there was exactly one location: a secret on a Worker.
+
+### 2. Create a new key with minimal scope
+
+Create a new key in PostHog under Settings, Personal API keys. Restrict it to the scopes the automation actually needs and to the projects it reads. For read-only analysis through the Query API, `query:read` is sufficient. PostHog displays the value only once.
+
+Then delete all old keys that you can no longer identify.
+
+### 3. Replace the secret and test
+
+For a Cloudflare Worker, the secret can be overwritten without deploying the code again. Wrangler prompts for the value interactively, so it does not appear in shell history.
+
+```powershell
+npx wrangler secret put POSTHOG_PERSONAL_API_KEY
+```
+
+A minimal query against the Query API shows whether the new key works:
+
+```powershell
+$params = @{
+  Method      = "Post"
+  Uri         = "https://eu.posthog.com/api/projects/<Projekt-ID>/query/"
+  Headers     = @{ Authorization = "Bearer $env:POSTHOG_PERSONAL_API_KEY" }
+  ContentType = "application/json"
+  Body        = '{"query":{"kind":"HogQLQuery","query":"select 1"}}'
+}
+Invoke-RestMethod @params
+```
+
+<details class="options-details">
+<summary>Explanation of the options</summary>
+
+| Option | Effect |
+|---|---|
+| `Method` | HTTP method; the Query API expects `POST` |
+| `Uri` | Query API endpoint; `eu.posthog.com` for the EU Cloud, `us.posthog.com` for the US Cloud, plus the numeric project ID |
+| `Headers` | The Personal API Key as a bearer token; read here from an environment variable so it is not in the script |
+| `ContentType` | The API expects JSON |
+| `Body` | A HogQL query without data access (`select 1`) that checks only authentication and scope |
+
+</details>
+
+A valid key returns a result with the value `1`. A reset key returns status 401; a key without the appropriate scope returns 403.
+
+### 4. Review the Activity Log and data sources
+
+Review the organization’s Activity Log for the period since November 16, 2026 for changes you cannot account for: new members, new Personal API Keys, changed destinations, or exports. If you have connected external data sources in the Data Warehouse, change their passwords and keys. These credentials are stored by PostHog and are among the data processed in requests.
+
+## Make silent failures visible
+
+The reset revealed a weakness in my own automation. The Worker only sends an email if the analysis contains something worth reporting. A query error was merely written to the log. With an invalid key, the Worker would therefore stop sending email, and that would be indistinguishable from a day without findings.
+
+The change is small: if the scheduled run fails, the Worker sends a short email containing the error message. For status 401 or 403, the subject states that the key is invalid.
+
+```ts
+ctx.waitUntil(
+  runDigest(env).catch(async (err) => {
+    console.error("digest failed:", err);
+    await reportFailure(env, err).catch((e) =>
+      console.error("failure mail failed:", e),
+    );
+  }),
+);
+```
+
+This applies to every automation that normally reports nothing: an authentication failure needs its own notification. A vendor can revoke a key at any time, whether because of an incident, a detected leak, or an expiration date.
+
+## Data protection legal assessment (Switzerland)
+
+In this setup, PostHog is a processor. Under Article 24(3) of the Federal Act on Data Protection (FADP), the processor must notify the controller of a data security breach as soon as possible. With the notification, PostHog fulfills this obligation.
+
+The controller—that is, the operator of the website or application—must assess independently whether notification to the FDPIC is required. Article 24(1) FADP requires this where the breach is likely to result in a high risk to the personality or fundamental rights of the data subjects. Relevant factors are the data accessible with the key and whether there are indications of access. For pseudonymized web analytics data without evidence of exfiltration, a high risk generally does not exist. Document the assessment in writing with the date and reasoning. For controllers also subject to the GDPR, Article 33 GDPR applies, with a 72-hour deadline and a lower reporting threshold.
+
+## Sources
+
+1.  [PostHog Handbook: Security advisories](https://posthog.com/handbook/company/security-advisories): List of published advisories; the incident was not listed there as of December 9, 2026.
+
+2.  [PostHog Docs: API overview](https://posthog.com/docs/api): Personal API Keys, scopes, and authentication.
+
+3.  [PostHog Docs: Revoke a leaked personal API key](https://posthog.com/docs/api/revoke-leaked-key): The procedure PostHog uses to revoke detected keys and notify the owner.
+
+4.  [FreeTDS: GHSA-p7hq-f8v8-57jp](https://github.com/FreeTDS/freetds/security/advisories/GHSA-p7hq-f8v8-57jp): Out-of-bounds read and write when processing Compute Results, fixed in 1.5.22.
+
+5.  [FreeTDS: GHSA-ggxg-8qfh-jq86](https://github.com/FreeTDS/freetds/security/advisories/GHSA-ggxg-8qfh-jq86): Stack write for NUMERIC values with precision 75 through 77, fixed in 1.5.22.
+
+6.  [PostHog PR #148798](https://github.com/PostHog/posthog/pull/148798): Flag for pausing all syncs of a source type.
+
+7.  [PostHog PR #148862](https://github.com/PostHog/posthog/pull/148862): Migration of the MSSQL source from pymssql and FreeTDS to python-tds.
+
+8.  [PostHog PR #149029](https://github.com/PostHog/posthog/pull/149029): Stricter handling of MSSQL connections.
+
+9.  [PostHog PR #149766](https://github.com/PostHog/posthog/pull/149766): Re-entering a secret when a source’s URL or port changes.
+
+10.  [Cloudflare Docs: Secrets](https://developers.cloudflare.com/workers/configuration/secrets/): Setting and listing secrets for Workers.
+
+11.  [Fedlex: Federal Act on Data Protection (FADP), Art. 24](https://www.fedlex.admin.ch/eli/cc/2022/491/de#art_24): Notification of data security breaches.
+
+----
+
+# December 2026 Exchange Security Updates: 13 CVEs Fixed, OWA Emergency Mitigation Still Required
+
+URL: https://rafaelpfister.ch/en/blog/december-2026-exchange-security-updates-13-cves-fixed-owa-emergency-mitigation-still-required
+Datum: 2026-12-09
+
+# December 2026 Exchange Security Updates: 13 CVEs Fixed, OWA Emergency Mitigation Still Required
+
+On December 8, 2026, Microsoft released a security update (SU) for Exchange Server SE. KB5133455 fixes 13 vulnerabilities; according to the Security Update Guide, none of them were publicly known in advance or actively exploited. What is unusual this month is that the already actively exploited OWA vulnerability CVE-2026-145693 is not part of the SU: its emergency mitigation remains necessary.
+
+## Which Exchange versions the update is available for
+
+The December 8, 2026 SU is available for the following version:
+
+- **Exchange Server SE, Exchange Server SE RTM Dec26SU**: KB5133455, build 15.2.2562.58 (15.02.2562.058).
+
+You can compare your current version with the overview of [Exchange build numbers](/tools/exchange-builds).
+
+Exchange 2016 and Exchange 2019 are no longer supported, are no longer tested for vulnerabilities, and no longer receive updates. The Period 2 ESU program has ended. Microsoft considers both versions permanently vulnerable and recommends migrating to Exchange Server SE. Exchange Online is already protected against the vulnerabilities fixed by this SU. In hybrid environments, however, the SU must still be installed on every Exchange server as well as on servers and workstations with Exchange Management Tools.
+
+## Overview of the vulnerabilities
+
+| CVE | Type | CVSS |
+| --- | --- | --- |
+| CVE-2026-118155 | Elevation of Privilege | 8.8 |
+| CVE-2026-118158 | Remote Code Execution | 9.8 |
+| CVE-2026-132569 | Remote Code Execution | 8.1 |
+| CVE-2026-132570 | Elevation of Privilege | 6.5 |
+| CVE-2026-132571 | Information Disclosure | 5.9 |
+| CVE-2026-132572 | Remote Code Execution | 8.1 |
+| CVE-2026-132573 | Spoofing | 9.3 |
+| CVE-2026-132575 | Remote Code Execution | 9.8 |
+| CVE-2026-132576 | Elevation of Privilege | 6.5 |
+| CVE-2026-132577 | Denial of Service | 7.5 |
+| CVE-2026-132578 | Spoofing | 7.4 |
+| CVE-2026-139917 | Elevation of Privilege | 7.4 |
+| CVE-2026-139921 | Elevation of Privilege | 5.4 |
+
+Microsoft rates four Remote Code Execution vulnerabilities as *Critical*. [CVE-2026-118158](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118158) and [CVE-2026-132575](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132575) each have a CVSS score of 9.8. With CVE-2026-118158, an unauthenticated attacker can send a crafted email with an attachment. Exchange processes the attachment automatically for indexing; the recipient does not need to open either the message or the attachment. Microsoft identifies a use-after-free error (CWE-416) as the cause.
+
+[CVE-2026-132569](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-132569) has a CVSS score of 8.1 and is the only one of the 13 vulnerabilities for which Microsoft rates exploitation as “Exploitation More Likely” for the current software version. According to the FAQ, an unauthenticated attacker can send a crafted email attachment and execute code on the server without user interaction. The cause is a heap-based buffer overflow (CWE-122).
+
+[CVE-2026-118155](https://msrc.microsoft.com/update-guide/vulnerability/CVE-2026-118155) also affects access to mailbox data: an authenticated attacker with delegated eDiscovery permissions can perform mailbox management operations outside their assigned scope. This can enable unauthorized access to mailbox contents and changes to mailbox objects. Microsoft rates the vulnerability at CVSS 8.8; the cause is improper authorization (CWE-863). Microsoft reports neither public disclosure nor active exploitation for any of the 13 CVEs.
+
+## Two fixed functional issues
+
+KB5133455 fixes two additional issues: Modern Auth with a New-AuthServer could fail because of an incorrect hash calculation for `federationmetadata.xml`. OAuth authentication could also trigger an excessive number of LDAP queries. The KB article does not list any additional post-installation steps for these two fixes.
+
+## CVE-2026-145693: Mitigation remains required
+
+The December SU does not fix the actively exploited OWA vulnerability [CVE-2026-145693](/blog/exchange-owa-zero-day-cve-2026-145693). Microsoft says a future Exchange SE update will provide a permanent fix; as of December 9, 2026, no release date is known. Under certain interaction conditions, the vulnerability allows JavaScript to be executed in the browser context when a user opens a crafted email in Outlook Web Access.
+
+The mitigation is the same as for CVE-2026-42897. According to Microsoft, servers where the previous mitigation remains active are already mitigated for CVE-2026-145693. The Exchange Emergency Mitigation Service enables the measure automatically, provided it is active and Exchange is at least at the June 2026 level. For disconnected or isolated environments, Microsoft names the Exchange on-premises Mitigation Tool as an alternative. The mitigation does not protect access to OWA with Internet Explorer or Microsoft Edge in Internet Explorer mode because these clients do not support Content Security Policy.
+
+Administrators who previously blocked mitigation M2.1.0 will not automatically receive it again through the Exchange Emergency Mitigation Service. CERT-EU provides the following command for verification:
+
+```powershell
+Get-ExchangeServer | Format-List Name, MitigationsApplied, MitigationsBlocked
+```
+
+M2.1.0 must appear under `MitigationsApplied` and must not appear under `MitigationsBlocked`. The [article about the OWA issue](/blog/exchange-owa-zero-day-cve-2026-145693) contains further information about the mitigation.
+
+## Known issues
+
+The KB5133455 article does not contain a Known Issues section, and the SU announcement does not mention any known issues for this update (as of December 9, 2026). Microsoft also notes that the documentation may still be incomplete at the time of publication. The mitigation for CVE-2026-145693 has known effects: the calendar print feature in OWA does not work, inline images may display incorrectly in the reading pane, the `OWACalendar.Proxy` health set may appear unhealthy, and published calendars may fail with error 500. Microsoft suggests the Outlook desktop client as an alternative for printing and inline images; calendar data can also be copied or captured as a screenshot.
+
+## Installation and follow-up
+
+Before installation, Microsoft recommends using the [Exchange Server Health Checker](https://aka.ms/ExchangeHealthChecker) to determine which CUs, SUs, or manual steps are required for the servers. Then install KB5133455, restart the server, and verify that all Exchange services have started. According to Microsoft, services disabled after setup indicate an interrupted installation. For errors during or after installation, Microsoft refers to the [SetupAssist script](https://aka.ms/ExSetupAssist).
+
+The installation file is named `ExchangeSubscriptionEdition-KB5133455-x64-en.exe`; the update is designated SU13 and replaces the November SU KB5133453. SUs are cumulative, so installing the current SU on a supported version is sufficient. Microsoft advises against uninstalling security updates. After installing the SU, replace the Auth certificate and rerun the Hybrid Configuration Wizard in hybrid environments.
+
+Also install Windows Server updates regularly. For the December cycle, Microsoft references CVE-2026-135353, which may affect Exchange, as well as the .NET update for CVE-2026-142748 for all Exchange servers.
+
+## Recommended approach
+
+Install KB5133455 promptly on all Exchange SE servers and systems with Exchange Management Tools. Then verify build 15.2.2562.58 and the Exchange services. At the same time, check the active M2.1.0 mitigation for CVE-2026-145693 and leave it in place until the announced permanent fix is available. Exchange 2016 and 2019 need to be replaced with Exchange Server SE, as Microsoft no longer provides security updates for these versions.
+
+## Sources
+
+1.  [Released: December 2026 Exchange Server Security Updates – Microsoft Community Hub](https://techcommunity.microsoft.com/blog/exchange/released-december-2026-exchange-server-security-updates/4579442): Announcement of the SU, supported version, installation guidance, and ESU and hybrid notes.
+
+2.  [Description of the security update for Microsoft Exchange Server Subscription Edition RTM: December 08, 2026 (KB5133455) – Microsoft Support](https://support.microsoft.com/help/5133455): CVE list, fixed functional issues, installation file, and replaced November SU.
+
+3.  [December 2026 Security Updates – Microsoft Security Response Center](https://api.msrc.microsoft.com/cvrf/v3.0/cvrf/2026-Dec): CVSS scores, CVE types, exploitation assessments, causes, and FAQ details for the 13 vulnerabilities.
+
+4.  [Exchange Server build numbers and release dates – Microsoft Learn](https://learn.microsoft.com/en-us/exchange/new-features/build-numbers-and-release-dates): Build 15.2.2562.58 from December 8, 2026, and the support status of older Exchange versions.
+
+5.  [Addressing the Exchange Server December 2026 vulnerability CVE-2026-145693 – Microsoft Community Hub](https://techcommunity.microsoft.com/blog/exchange/addressing-the-exchange-server-december-2026-vulnerability-cve-2026-145693/4579588): Active exploitation, mitigation still required, limitations, and the pending permanent fix.
+
+6.  [Critical Zero-Day Vulnerability in Microsoft Exchange Server – CERT-EU](https://cert.europa.eu/publications/security-advisories/2026-023/): Verification of mitigation M2.1.0 and a note about unprotected Internet Explorer clients.
+
+7.  [New security updates for Exchange Server (December 2026) – Frankys Web](https://www.frankysweb.de/neue-sicherheitsupdates-fuer-exchange-server-dezember-2026/): German-language assessment of the 13 CVEs and the OWA mitigation that remains required.
+
+8.  [Exchange Server Health Checker – Microsoft CSS-Exchange](https://aka.ms/ExchangeHealthChecker): Verification of the update status and further required steps.
+
+----
+
 # TeamViewer CVE-2026-125690: Critical Vulnerability Chain, Update to 15.84.7 or Uninstall
 
 URL: https://rafaelpfister.ch/en/blog/teamviewer-cve-2026-125690-critical-vulnerability-chain-update-to-15-84-7-or-uninstall
@@ -51750,6 +52298,183 @@ Seule la signature électronique qualifiée avec horodatage qualifié est assimi
 11.  [Code de procédure civile (CPC)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 relatif à la libre appréciation des preuves.
 
 12.  [Règlement (UE) n° 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25, al. 2 sur l’assimilation de la signature électronique qualifiée à la signature manuscrite.
+
+----
+
+# PostHog réinitialise les Personal API Keys : vérifier la notification, remplacer la clé, détecter les pannes
+
+URL: https://rafaelpfister.ch/fr/blog/posthog-reinitialise-les-personal-api-keys-verifier-la-notification-remplacer-la-cle-detecter
+Datum: 2026-12-09
+
+# PostHog réinitialise les Personal API Keys : vérifier la notification, remplacer la clé, détecter les pannes
+
+Depuis début décembre 2026, PostHog envoie des avis de sécurité à ses clients et réinitialise par précaution les Personal API Keys. J’ai également reçu la notification : dans mon cas, un Cloudflare Worker récupère une fois par jour des données de web analytics via la Query API, et cette clé est précisément concernée. Je n’ai trouvé aucune communication publique de PostHog concernant l’incident jusqu’au 9 décembre 2026. Les informations suivantes proviennent donc de la notification aux clients et sont signalées comme telles.
+
+## L’essentiel en bref
+
+| Caractéristique | Information |
+|---|---|
+| Source | Notification client de PostHog par e-mail, identifiant interne INC-1107 ; aucun avis public (au 9 décembre 2026) |
+| Incident selon PostHog | Le 16 novembre 2026, un attaquant a pu lire de petites parties de la mémoire vive des serveurs PostHog via une erreur dans une bibliothèque open source |
+| Potentiellement concernés | Personal API Keys et autres données issues de requêtes traitées à ce moment-là ; sessions de connexion désormais expirées |
+| Corrigé selon PostHog | sur tous les services concernés au plus tard le 6 décembre 2026 à 21:29 UTC |
+| Indices d’exfiltration | selon PostHog, aucun, ni pour les clés, ni pour les événements ou autres données produit |
+| Conséquence pour les clients | les Personal API Keys réinitialisées ne sont plus valides ; les automatisations qui les utilisent échouent jusqu’à ce qu’une nouvelle clé soit configurée |
+| Non concerné | la clé de projet (`phc_…`) dans le snippet de tracking ; elle est publique et destinée uniquement à l’envoi d’événements |
+
+## Ce que PostHog indique
+
+Selon la notification, PostHog utilise une bibliothèque open source pour établir des connexions aux bases de données des clients. Une erreur dans cette bibliothèque permettait à une base de données contrôlée par l’attaquant de lire de petites parties de la mémoire vive des serveurs PostHog. Cette mémoire pouvait contenir des Personal API Keys et d’autres données provenant de requêtes traitées simultanément. PostHog indique avoir bloqué les comptes de l’attaquant et réinitialise toutes les clés utilisées durant la période concernée. Un e-mail distinct devrait suivre pour chaque clé réinitialisée.
+
+PostHog recommande trois mesures : remplacer les clés réinitialisées, modifier par précaution les mots de passe et les clés des sources de données connectées, et examiner le journal d’activité de l’organisation pour détecter des modifications inconnues.
+
+La notification ne mentionne ni la bibliothèque, ni un numéro CVE, ni le nombre de clients concernés. L’incident ne figure pas encore dans la page des Security Advisories du manuel PostHog.
+
+## Ce qui peut être vérifié publiquement
+
+Dans le dépôt public `PostHog/posthog`, plusieurs modifications relatives aux sources du Data Warehouse sont visibles autour de la date de correction mentionnée. Elles correspondent à la notification par leur date et leur contenu. PostHog n’établit pas lui-même ce lien ; cette attribution est mon appréciation.
+
+| Heure (UTC) | Modification |
+|---|---|
+| 3 décembre 2026 | FreeTDS publie deux avis concernant des erreurs mémoire lors du traitement des réponses serveur, corrigées dans la version 1.5.22 (GHSA-p7hq-f8v8-57jp, GHSA-ggxg-8qfh-jq86) |
+| 6 décembre 2026, 18:26 | PR #148798 : indicateur permettant de mettre en pause toutes les synchronisations d’un type de source |
+| 7 décembre 2026, 10:08 | PR #148862 : la source MSSQL utilise désormais `python-tds` au lieu de `pymssql` et FreeTDS |
+| 7 décembre 2026, 15:31 | PR #149029 : traitement plus strict des connexions MSSQL |
+| 8 décembre 2026, 22:56 | PR #149766 : le secret d’une source doit être saisi à nouveau si l’URL ou le port change |
+
+FreeTDS est la bibliothèque C par laquelle `pymssql` communique avec Microsoft SQL Server. L’avis GHSA-p7hq-f8v8-57jp décrit une lecture hors limites qu’un serveur préparé peut déclencher. Cela correspond au schéma décrit par PostHog. Il n’est pas confirmé qu’il s’agisse précisément de cette erreur.
+
+## Vérifier la notification avant d’agir
+
+Un e-mail au contenu tel que « Incident de sécurité, veuillez renouveler les API Keys » constitue également un modèle de phishing répandu. Tant que le fabricant ne confirme pas publiquement l’incident, son authenticité ne peut être vérifiée qu’à partir de l’e-mail lui-même et dans l’application.
+
+- **Vérifier les en-têtes :** le domaine de l’expéditeur doit être `posthog.com`, et DKIM ainsi que DMARC doivent être valides (`dkim=pass`, `dmarc=pass` dans l’en-tête `Authentication-Results`).
+- **Ne pas utiliser les liens de l’e-mail :** ouvrez PostHog depuis votre favori (`eu.posthog.com` ou `us.posthog.com`) et connectez-vous depuis là.
+- **Consulter l’état dans l’application :** sous Settings, Personal API keys, vous pouvez voir quelles clés existent et quand elles ont été utilisées pour la dernière fois. Une clé réinitialisée n’y est plus valide.
+
+Ne saisissez jamais une clé ou un mot de passe dans un formulaire auquel vous accédez via un lien d’e-mail. Une nouvelle clé est créée exclusivement dans l’application PostHog.
+
+## Quelles clés sont concernées
+
+PostHog propose deux types de clés souvent confondues.
+
+| Clé | Préfixe | Usage | Concernée par la réinitialisation |
+|---|---|---|---|
+| Project API Key | `phc_` | Envoi d’événements ; figure dans le snippet de tracking et est visible dans le navigateur | non |
+| Personal API Key | `phx_` | Accès en lecture et écriture à l’API au nom d’un utilisateur, limité par des scopes | oui, si elle a été utilisée durant la période concernée |
+
+Les dommages possibles avec une Personal API Key exfiltrée dépendent de ses scopes. Une clé avec le seul scope `query:read` autorise les requêtes sur les données des projets partagés, mais pas les modifications des projets, utilisateurs ou Feature Flags. Une clé avec un accès complet permet tout ce que l’utilisateur lui-même est autorisé à faire.
+
+## Mesures
+
+### 1. Inventorier les clés
+
+Recherchez tous les emplacements où une Personal API Key est enregistrée : secrets de Cloudflare Workers, secrets GitHub Actions, variables CI, fichiers `.env`, scripts sur des serveurs, outils BI. Dans le code, vous pouvez rechercher le nom de la variable ; la valeur elle-même ne devrait se trouver que dans le stockage de secrets.
+
+```powershell
+npx wrangler secret list
+```
+
+```powershell
+gh secret list --repo <owner>/<repo>
+```
+
+Dans mon cas, il n’y avait précisément qu’un emplacement : un secret sur un Worker.
+
+### 2. Créer une nouvelle clé avec le scope minimal
+
+Créez une nouvelle clé dans PostHog sous Settings, Personal API keys. Limitez-la aux scopes dont l’automatisation a réellement besoin et aux projets qu’elle lit. Pour une simple évaluation via la Query API, `query:read` suffit. PostHog n’affiche la valeur qu’une seule fois.
+
+Supprimez ensuite toutes les anciennes clés que vous ne pouvez plus attribuer.
+
+### 3. Remplacer le secret et tester
+
+Avec un Cloudflare Worker, le secret est remplacé sans nécessiter un nouveau déploiement du code. Wrangler demande la valeur de manière interactive ; elle n’apparaît donc pas dans l’historique du shell.
+
+```powershell
+npx wrangler secret put POSTHOG_PERSONAL_API_KEY
+```
+
+Une requête minimale vers la Query API permet de vérifier si la nouvelle clé fonctionne :
+
+```powershell
+$params = @{
+  Method      = "Post"
+  Uri         = "https://eu.posthog.com/api/projects/<Projekt-ID>/query/"
+  Headers     = @{ Authorization = "Bearer $env:POSTHOG_PERSONAL_API_KEY" }
+  ContentType = "application/json"
+  Body        = '{"query":{"kind":"HogQLQuery","query":"select 1"}}'
+}
+Invoke-RestMethod @params
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `Method` | Méthode HTTP ; la Query API attend `POST` |
+| `Uri` | Point de terminaison de la Query API ; `eu.posthog.com` pour le cloud UE, `us.posthog.com` pour le cloud US, suivi de l’ID numérique du projet |
+| `Headers` | La Personal API Key comme token Bearer ; elle est ici lue depuis une variable d’environnement afin qu’elle ne figure pas dans le script |
+| `ContentType` | L’API attend du JSON |
+| `Body` | Une requête HogQL sans accès aux données (`select 1`), qui vérifie uniquement l’authentification et le scope |
+
+</details>
+
+Une clé valide renvoie un résultat avec la valeur `1`. Une clé réinitialisée renvoie le statut 401, une clé sans scope approprié renvoie 403.
+
+### 4. Vérifier le journal d’activité et les sources de données
+
+Vérifiez dans le journal d’activité de l’organisation les modifications depuis le 16 novembre 2026 que vous ne pouvez pas attribuer : nouveaux membres, nouvelles Personal API Keys, destinations ou exportations modifiées. Si vous avez connecté des sources de données externes dans le Data Warehouse, modifiez leurs mots de passe et leurs clés. Ces identifiants sont stockés chez PostHog et font partie des données traitées dans les requêtes.
+
+## Rendre les pannes silencieuses visibles
+
+Cette réinitialisation m’a révélé une faiblesse dans ma propre automatisation. Le Worker n’envoie un e-mail que si l’analyse contient un élément à signaler. Une erreur lors de la requête était uniquement écrite dans le journal. Avec une clé invalide, le Worker n’aurait donc plus envoyé d’e-mail, ce qui aurait été impossible à distinguer d’une journée sans résultat.
+
+La modification est minime : si l’exécution planifiée échoue, le Worker envoie un bref e-mail avec le message d’erreur. Pour les statuts 401 ou 403, l’objet indique que la clé est invalide.
+
+```ts
+ctx.waitUntil(
+  runDigest(env).catch(async (err) => {
+    console.error("digest failed:", err);
+    await reportFailure(env, err).catch((e) =>
+      console.error("failure mail failed:", e),
+    );
+  }),
+);
+```
+
+Cela vaut pour toute automatisation qui ne signale rien en temps normal : une défaillance de l’authentification nécessite sa propre notification. Un fournisseur peut révoquer une clé à tout moment, que ce soit à cause d’un incident, d’une fuite détectée ou d’une date d’expiration.
+
+## Qualification au regard du droit de la protection des données (Suisse)
+
+Dans cette configuration, PostHog est un sous-traitant. Selon l’art. 24, al. 3 de la loi sur la protection des données (LPD), le sous-traitant informe le responsable du traitement d’une violation de la sécurité des données dans les meilleurs délais. Avec cette notification, PostHog satisfait à cette obligation.
+
+Le responsable du traitement, c’est-à-dire l’exploitant du site web ou de l’application, doit évaluer lui-même si une notification au PFPDT est nécessaire. L’art. 24, al. 1 LPD l’exige lorsque la violation est susceptible d’entraîner un risque élevé pour la personnalité ou les droits fondamentaux des personnes concernées. Les éléments déterminants sont les données accessibles avec la clé et l’existence éventuelle d’indices d’accès. Pour des données de web analytics pseudonymisées sans indice d’exfiltration, un risque élevé n’est généralement pas présent. Documentez cette évaluation par écrit avec la date et sa justification. Pour les responsables du traitement également soumis au RGPD, l’art. 33 RGPD s’applique, avec un délai de 72 heures et un seuil de notification inférieur.
+
+## Sources
+
+1.  [PostHog Handbook: Security advisories](https://posthog.com/handbook/company/security-advisories): liste des avis publiés ; l’incident n’y figure pas au 9 décembre 2026.
+
+2.  [PostHog Docs: API overview](https://posthog.com/docs/api): Personal API Keys, scopes et authentification.
+
+3.  [PostHog Docs: Revoke a leaked personal API key](https://posthog.com/docs/api/revoke-leaked-key): procédure par laquelle PostHog révoque les clés détectées et informe leur propriétaire.
+
+4.  [FreeTDS: GHSA-p7hq-f8v8-57jp](https://github.com/FreeTDS/freetds/security/advisories/GHSA-p7hq-f8v8-57jp): lecture et écriture hors limites lors du traitement des Compute Results, corrigées dans la version 1.5.22.
+
+5.  [FreeTDS: GHSA-ggxg-8qfh-jq86](https://github.com/FreeTDS/freetds/security/advisories/GHSA-ggxg-8qfh-jq86): écriture sur la pile pour des valeurs NUMERIC d’une précision de 75 à 77, corrigée dans la version 1.5.22.
+
+6.  [PostHog PR #148798](https://github.com/PostHog/posthog/pull/148798): indicateur permettant de mettre en pause toutes les synchronisations d’un type de source.
+
+7.  [PostHog PR #148862](https://github.com/PostHog/posthog/pull/148862): migration de la source MSSQL de pymssql et FreeTDS vers python-tds.
+
+8.  [PostHog PR #149029](https://github.com/PostHog/posthog/pull/149029): traitement plus strict des connexions MSSQL.
+
+9.  [PostHog PR #149766](https://github.com/PostHog/posthog/pull/149766): nouvelle saisie du secret lorsqu’une URL ou un port de source est modifié.
+
+10.  [Cloudflare Docs: Secrets](https://developers.cloudflare.com/workers/configuration/secrets/): définir et lister les secrets des Workers.
+
+11.  [Fedlex: loi sur la protection des données (LPD), art. 24](https://www.fedlex.admin.ch/eli/cc/2022/491/de#art_24): notification des violations de la sécurité des données.
 
 ----
 
@@ -77345,6 +78070,183 @@ Ai sensi dell'art. 14 cpv. 2bis CO, soltanto la firma elettronica qualificata co
 
 ----
 
+# PostHog reimposta le Personal API Keys: verificare la notifica, sostituire la chiave, individuare le interruzioni
+
+URL: https://rafaelpfister.ch/it/blog/posthog-reimposta-le-personal-api-keys-verificare-la-notifica-sostituire-la-chiave-individuare
+Datum: 2026-12-09
+
+# PostHog reimposta le Personal API Keys: verificare la notifica, sostituire la chiave, individuare le interruzioni
+
+Dall’inizio di dicembre 2026, PostHog invia avvisi di sicurezza ai clienti e reimposta preventivamente le Personal API Keys. Ho ricevuto anch’io la notifica: nel mio caso, un Cloudflare Worker legge una volta al giorno i dati di web analytics tramite la Query API, ed è proprio questa chiave a essere interessata. Non ho trovato alcuna comunicazione pubblica di PostHog sull’incidente fino al 9 dicembre 2026. Le informazioni seguenti provengono pertanto dalla notifica ai clienti e sono indicate come tali.
+
+## In breve
+
+| Caratteristica | Informazione |
+|---|---|
+| Fonte | Notifica ai clienti di PostHog via e-mail, identificativo interno INC-1107; nessun advisory pubblico (al 9 dicembre 2026) |
+| Incidente secondo PostHog | Il 16 novembre 2026 un aggressore ha potuto leggere piccole parti della memoria di lavoro dei server PostHog attraverso un errore in una libreria open source |
+| Potenzialmente interessati | Personal API Keys e altri dati provenienti da richieste elaborate in quel momento; sessioni di login nel frattempo scadute |
+| Corretto secondo PostHog | su tutti i servizi interessati entro il 6 dicembre 2026, 21:29 UTC |
+| Indizi di esfiltrazione | secondo PostHog nessuno, né per le chiavi né per eventi o altri dati di prodotto |
+| Conseguenza per i clienti | le Personal API Keys reimpostate non sono valide; le automazioni che le utilizzano falliscono finché non viene configurata una nuova chiave |
+| Non interessato | la Project API Key (`phc_…`) nello snippet di tracking; è pubblica ed è destinata solo all’invio di eventi |
+
+## Cosa comunica PostHog
+
+Secondo la notifica, PostHog utilizza una libreria open source per stabilire connessioni ai database dei clienti. Un errore in questa libreria ha consentito a un database controllato dall’aggressore di leggere piccole parti della memoria di lavoro dei server PostHog. In questa memoria potevano trovarsi Personal API Keys e altri dati di richieste elaborate contemporaneamente. Secondo quanto dichiarato, PostHog ha bloccato gli account dell’aggressore e sta reimpostando tutte le chiavi utilizzate nel periodo in questione. Per ogni chiave reimpostata dovrebbe seguire un’e-mail separata.
+
+PostHog raccomanda tre passaggi: sostituire le chiavi reimpostate, cambiare preventivamente password e chiavi delle fonti di dati collegate e controllare nell’Activity Log dell’organizzazione eventuali modifiche sconosciute.
+
+La notifica non indica la libreria, un numero CVE né il numero di clienti interessati. L’incidente non è finora elencato nella pagina degli Security Advisories del manuale PostHog.
+
+## Cosa si può verificare pubblicamente
+
+Nel repository pubblico `PostHog/posthog` sono visibili diverse modifiche alle fonti del Data Warehouse attorno al momento indicato per la correzione. Per tempistica e contenuto sono coerenti con la notifica. PostHog non stabilisce alcun collegamento; l’attribuzione è una mia valutazione.
+
+| Ora (UTC) | Modifica |
+|---|---|
+| 3 dicembre 2026 | FreeTDS pubblica due advisory su errori di memoria nell’elaborazione delle risposte del server, corretti nella versione 1.5.22 (GHSA-p7hq-f8v8-57jp, GHSA-ggxg-8qfh-jq86) |
+| 6 dicembre 2026, 18:26 | PR #148798: flag che consente di mettere in pausa tutte le sincronizzazioni di un tipo di fonte |
+| 7 dicembre 2026, 10:08 | PR #148862: la fonte MSSQL utilizza ora `python-tds` invece di `pymssql` e FreeTDS |
+| 7 dicembre 2026, 15:31 | PR #149029: gestione più rigorosa delle connessioni MSSQL |
+| 8 dicembre 2026, 22:56 | PR #149766: il segreto di una fonte deve essere reinserito se cambiano URL o porta |
+
+FreeTDS è la libreria C attraverso cui `pymssql` comunica con Microsoft SQL Server. L’advisory GHSA-p7hq-f8v8-57jp descrive una lettura oltre il buffer che può essere innescata da un server predisposto. Ciò corrisponde al modello descritto da PostHog. Non è confermato che si tratti esattamente di questo errore.
+
+## Verificare la notifica prima di agire
+
+Un’e-mail con il contenuto «incidente di sicurezza, rinnovare le API Keys» è anche un modello di phishing diffuso. Finché il produttore non conferma pubblicamente l’incidente, l’autenticità può essere verificata solo sull’e-mail stessa e nell’applicazione.
+
+- **Controllare gli header:** il dominio del mittente deve essere `posthog.com`, DKIM e DMARC devono risultare validi (`dkim=pass`, `dmarc=pass` nell’header `Authentication-Results`).
+- **Non usare link dell’e-mail:** aprire PostHog dal proprio segnalibro (`eu.posthog.com` o `us.posthog.com`) e accedere da lì.
+- **Verificare lo stato nell’applicazione:** in Settings, Personal API keys è possibile vedere quali chiavi esistono e quando sono state utilizzate l’ultima volta. Una chiave reimpostata non è più valida.
+
+Non inserire mai una chiave o una password in un modulo raggiunto tramite un link contenuto in un’e-mail. Una nuova chiave viene generata esclusivamente nell’applicazione PostHog.
+
+## Quali chiavi sono interessate
+
+PostHog distingue due tipi di chiavi che vengono spesso confusi.
+
+| Chiave | Prefisso | Scopo | Interessata dal reset |
+|---|---|---|---|
+| Project API Key | `phc_` | Inviare eventi; è presente nello snippet di tracking ed è visibile nel browser | no |
+| Personal API Key | `phx_` | Accesso in lettura e scrittura all’API a nome di un utente, limitato da scope | sì, se è stata utilizzata nel periodo in questione |
+
+Il danno possibile con una Personal API Key esfiltrata dipende dai suoi scope. Una chiave con il solo scope `query:read` consente query sui dati dei progetti autorizzati, ma non modifiche a progetti, utenti o Feature Flags. Una chiave con accesso completo permette tutto ciò che l’utente stesso può fare.
+
+## Misure
+
+### 1. Inventariare le chiavi
+
+Cercare tutti i punti in cui è memorizzata una Personal API Key: secrets dei Cloudflare Workers, GitHub Actions Secrets, variabili CI, file `.env`, script sui server, strumenti BI. Nel codice è possibile cercare il nome della variabile; il valore stesso dovrebbe trovarsi solo nell’archivio dei segreti.
+
+```powershell
+npx wrangler secret list
+```
+
+```powershell
+gh secret list --repo <owner>/<repo>
+```
+
+Nel mio caso c’era esattamente un punto: un secret su un Worker.
+
+### 2. Creare una nuova chiave con scope minimo
+
+In PostHog, in Settings, Personal API keys, creare una nuova chiave. Limitarla agli scope di cui l’automazione ha effettivamente bisogno e ai progetti che legge. Per una semplice analisi tramite Query API è sufficiente `query:read`. PostHog mostra il valore una sola volta.
+
+Eliminare poi tutte le vecchie chiavi che non si riesce più ad attribuire.
+
+### 3. Sostituire il secret e testare
+
+In un Cloudflare Worker, il secret viene sovrascritto senza richiedere un nuovo deployment del codice. Wrangler richiede il valore in modo interattivo, quindi non compare nella cronologia della shell.
+
+```powershell
+npx wrangler secret put POSTHOG_PERSONAL_API_KEY
+```
+
+Una query minima contro la Query API mostra se la nuova chiave funziona:
+
+```powershell
+$params = @{
+  Method      = "Post"
+  Uri         = "https://eu.posthog.com/api/projects/<Projekt-ID>/query/"
+  Headers     = @{ Authorization = "Bearer $env:POSTHOG_PERSONAL_API_KEY" }
+  ContentType = "application/json"
+  Body        = '{"query":{"kind":"HogQLQuery","query":"select 1"}}'
+}
+Invoke-RestMethod @params
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `Method` | Metodo HTTP; la Query API richiede `POST` |
+| `Uri` | Endpoint della Query API; `eu.posthog.com` per il cloud UE, `us.posthog.com` per il cloud USA, più l’ID numerico del progetto |
+| `Headers` | La Personal API Key come bearer token; qui letta da una variabile d’ambiente affinché non compaia nello script |
+| `ContentType` | L’API richiede JSON |
+| `Body` | Una query HogQL senza accesso ai dati (`select 1`), che verifica soltanto autenticazione e scope |
+
+</details>
+
+Una chiave valida restituisce un risultato con il valore `1`. Una chiave reimpostata restituisce lo stato 401, una chiave senza lo scope appropriato 403.
+
+### 4. Controllare Activity Log e fonti di dati
+
+Controllare nell’Activity Log dell’organizzazione il periodo dal 16 novembre 2026 alla ricerca di modifiche che non si riesce ad attribuire: nuovi membri, nuove Personal API Keys, destinazioni o esportazioni modificate. Se nel Data Warehouse sono collegate fonti di dati esterne, cambiare le relative password e chiavi. Queste credenziali sono conservate presso PostHog e fanno parte dei dati elaborati nelle richieste.
+
+## Rendere visibili le interruzioni silenziose
+
+Il reset mi ha fatto notare una debolezza nella mia automazione. Il Worker invia un’e-mail soltanto quando l’analisi contiene qualcosa di rilevante da segnalare. Un errore nella query veniva scritto solo nel log. Con una chiave non valida, il Worker non avrebbe quindi più inviato e-mail, e ciò non sarebbe stato distinguibile da un giorno senza risultati.
+
+La modifica è piccola: se l’esecuzione pianificata fallisce, il Worker invia una breve e-mail con il messaggio di errore. Con stato 401 o 403, l’oggetto indica che la chiave non è valida.
+
+```ts
+ctx.waitUntil(
+  runDigest(env).catch(async (err) => {
+    console.error("digest failed:", err);
+    await reportFailure(env, err).catch((e) =>
+      console.error("failure mail failed:", e),
+    );
+  }),
+);
+```
+
+Questo vale per ogni automazione che normalmente non segnala nulla: un errore di autenticazione richiede una notifica separata. Un fornitore può revocare una chiave in qualsiasi momento, a causa di un incidente, di una fuga rilevata o di una data di scadenza.
+
+## Valutazione ai sensi della protezione dei dati (Svizzera)
+
+In questa configurazione, PostHog è un responsabile del trattamento su incarico. Ai sensi dell’art. 24 cpv. 3 della legge federale sulla protezione dei dati (LPD), il responsabile del trattamento su incarico comunica al titolare una violazione della sicurezza dei dati il più rapidamente possibile. Con la notifica, PostHog adempie a questo obbligo.
+
+Il titolare, ossia il gestore del sito web o dell’applicazione, deve valutare autonomamente se sia necessaria una notifica all’IFPDT. L’art. 24 cpv. 1 LPD la richiede se la violazione comporta presumibilmente un rischio elevato per la personalità o i diritti fondamentali delle persone interessate. Sono determinanti i dati accessibili con la chiave e l’eventuale presenza di indizi di un accesso. Per dati di web analytics pseudonimizzati senza indizi di esfiltrazione, in genere non sussiste un rischio elevato. Documentare per iscritto la valutazione con data e motivazione. Per i titolari soggetti anche al GDPR si applica l’art. 33 GDPR, con un termine di 72 ore e una soglia di notifica più bassa.
+
+## Fonti
+
+1.  [PostHog Handbook: Security advisories](https://posthog.com/handbook/company/security-advisories): elenco degli advisory pubblicati; l’incidente non vi è riportato al 9 dicembre 2026.
+
+2.  [PostHog Docs: API overview](https://posthog.com/docs/api): Personal API Keys, scope e autenticazione.
+
+3.  [PostHog Docs: Revoke a leaked personal API key](https://posthog.com/docs/api/revoke-leaked-key): procedura con cui PostHog revoca le chiavi rilevate e informa il proprietario.
+
+4.  [FreeTDS: GHSA-p7hq-f8v8-57jp](https://github.com/FreeTDS/freetds/security/advisories/GHSA-p7hq-f8v8-57jp): lettura e scrittura fuori dai limiti nell’elaborazione di Compute Results, corrette in 1.5.22.
+
+5.  [FreeTDS: GHSA-ggxg-8qfh-jq86](https://github.com/FreeTDS/freetds/security/advisories/GHSA-ggxg-8qfh-jq86): scrittura nello stack per valori NUMERIC con precisione da 75 a 77, corretta in 1.5.22.
+
+6.  [PostHog PR #148798](https://github.com/PostHog/posthog/pull/148798): flag per mettere in pausa tutte le sincronizzazioni di un tipo di fonte.
+
+7.  [PostHog PR #148862](https://github.com/PostHog/posthog/pull/148862): migrazione della fonte MSSQL da pymssql e FreeTDS a python-tds.
+
+8.  [PostHog PR #149029](https://github.com/PostHog/posthog/pull/149029): gestione più rigorosa delle connessioni MSSQL.
+
+9.  [PostHog PR #149766](https://github.com/PostHog/posthog/pull/149766): reinserimento del secret in caso di modifica dell’URL o della porta di una fonte.
+
+10.  [Cloudflare Docs: Secrets](https://developers.cloudflare.com/workers/configuration/secrets/): impostare ed elencare i secrets nei Workers.
+
+11.  [Fedlex: legge sulla protezione dei dati (LPD), art. 24](https://www.fedlex.admin.ch/eli/cc/2022/491/de#art_24): notifica delle violazioni della sicurezza dei dati.
+
+----
+
 # TeamViewer CVE-2026-125690: catena critica di vulnerabilità, aggiornamento alla 15.84.7 o disinstallazione
 
 URL: https://rafaelpfister.ch/it/blog/teamviewer-cve-2026-125690-catena-critica-di-vulnerabilita-aggiornamento-alla-15-84-7-o
@@ -102937,6 +103839,183 @@ Según el art. 14, apdo. 2bis, OR, solo la firma electrónica cualificada con se
 
 ----
 
+# PostHog restablece las Personal API Keys: comprobar la notificación, sustituir la clave y detectar fallos
+
+URL: https://rafaelpfister.ch/es/blog/posthog-restablece-las-personal-api-keys-comprobar-la-notificacion-sustituir-la-clave-y
+Datum: 2026-12-09
+
+# PostHog restablece las Personal API Keys: comprobar la notificación, sustituir la clave y detectar fallos
+
+Desde principios de diciembre de 2026, PostHog envía avisos de seguridad a sus clientes y restablece preventivamente las Personal API Keys. Yo también he recibido la notificación: en mi caso, un Cloudflare Worker consulta una vez al día datos de analítica web mediante la Query API, y precisamente esa clave está afectada. Hasta el 9 de diciembre de 2026 no he encontrado ningún comunicado público de PostHog sobre el incidente. Por ello, la siguiente información procede de la notificación a clientes y se identifica como tal.
+
+## Lo más importante en resumen
+
+| Característica | Información |
+|---|---|
+| Fuente | Notificación a clientes de PostHog por correo electrónico, identificador interno INC-1107; sin advisory público (a 9 de diciembre de 2026) |
+| Incidente según PostHog | El 16 de noviembre de 2026, un atacante pudo leer pequeñas partes de la memoria de trabajo de servidores de PostHog a través de un error en una biblioteca de código abierto |
+| Posiblemente afectado | Personal API Keys y otros datos de solicitudes procesadas en ese momento; sesiones de inicio de sesión ya caducadas |
+| Corregido según PostHog | en todos los servicios afectados hasta el 6 de diciembre de 2026, 21:29 UTC |
+| Indicios de exfiltración | según PostHog, ninguno, ni para claves ni para eventos u otros datos de producto |
+| Consecuencia para clientes | las Personal API Keys restablecidas dejan de ser válidas; las automatizaciones que las usan fallarán hasta que se guarde una clave nueva |
+| No afectado | la clave de proyecto (`phc_…`) del snippet de seguimiento; es pública y está destinada únicamente al envío de eventos |
+
+## Lo que comunica PostHog
+
+Según la notificación, PostHog utiliza una biblioteca de código abierto para establecer conexiones con bases de datos de clientes. Un error en esta biblioteca permitió que una base de datos controlada por el atacante leyera pequeñas partes de la memoria de trabajo de los servidores de PostHog. En esta memoria podían encontrarse Personal API Keys y otros datos de solicitudes procesadas simultáneamente. Según sus propias declaraciones, PostHog bloqueó las cuentas del atacante y restablece todas las claves utilizadas durante el período en cuestión. Debe enviarse un correo electrónico independiente por cada clave restablecida.
+
+PostHog recomienda tres pasos: sustituir las claves restablecidas, cambiar preventivamente las contraseñas y claves de las fuentes de datos conectadas, y revisar el Activity Log de la organización en busca de cambios desconocidos.
+
+La notificación no menciona la biblioteca, un número CVE ni la cantidad de clientes afectados. El incidente tampoco figura por ahora en la página de Security Advisories del manual de PostHog.
+
+## Lo que puede verificarse públicamente
+
+En el repositorio público `PostHog/posthog` se aprecian varios cambios en las fuentes del Data Warehouse alrededor del momento indicado para la corrección. Coinciden temporal y materialmente con la notificación. PostHog no establece ninguna relación; la atribución es mi valoración.
+
+| Hora (UTC) | Cambio |
+|---|---|
+| 3 de diciembre de 2026 | FreeTDS publica dos advisories sobre errores de memoria al procesar respuestas del servidor, corregidos en la versión 1.5.22 (GHSA-p7hq-f8v8-57jp, GHSA-ggxg-8qfh-jq86) |
+| 6 de diciembre de 2026, 18:26 | PR #148798: indicador para pausar todas las sincronizaciones de un tipo de fuente |
+| 7 de diciembre de 2026, 10:08 | PR #148862: la fuente MSSQL pasa a usar `python-tds` en lugar de `pymssql` y FreeTDS |
+| 7 de diciembre de 2026, 15:31 | PR #149029: tratamiento más estricto de las conexiones MSSQL |
+| 8 de diciembre de 2026, 22:56 | PR #149766: el secreto de una fuente debe volver a introducirse si cambia la URL o el puerto |
+
+FreeTDS es la biblioteca C mediante la cual `pymssql` se comunica con Microsoft SQL Server. El advisory GHSA-p7hq-f8v8-57jp describe una lectura fuera de los límites del búfer que puede desencadenar un servidor manipulado. Esto corresponde al patrón descrito por PostHog. No está confirmado que se trate exactamente de este error.
+
+## Compruebe la notificación antes de actuar
+
+Un correo electrónico con el contenido «incidente de seguridad, renueve las API Keys» también es una plantilla habitual de phishing. Mientras el fabricante no confirme públicamente el incidente, la autenticidad solo puede verificarse en el propio correo y en la aplicación.
+
+- **Compruebe las cabeceras:** El dominio del remitente debe ser `posthog.com` y DKIM y DMARC deben ser válidos (`dkim=pass`, `dmarc=pass` en la cabecera `Authentication-Results`).
+- **No use enlaces del correo electrónico:** Abra PostHog desde su marcador (`eu.posthog.com` o `us.posthog.com`) e inicie sesión allí.
+- **Consulte el estado en la aplicación:** En Settings, Personal API keys puede ver qué claves existen y cuándo se usaron por última vez. Una clave restablecida deja de ser válida allí.
+
+Nunca introduzca una clave o contraseña en un formulario al que haya llegado mediante un enlace de correo electrónico. Una clave nueva se genera exclusivamente en la aplicación de PostHog.
+
+## Qué claves están afectadas
+
+PostHog tiene dos tipos de claves que se confunden con frecuencia.
+
+| Clave | Prefijo | Finalidad | Afectada por el restablecimiento |
+|---|---|---|---|
+| Project API Key | `phc_` | Enviar eventos; aparece en el snippet de seguimiento y es visible en el navegador | no |
+| Personal API Key | `phx_` | Acceso de lectura y escritura a la API en nombre de un usuario, limitado por scopes | sí, si se utilizó durante el período en cuestión |
+
+El posible daño de una Personal API Key filtrada depende de sus scopes. Una clave con el único scope `query:read` permite realizar consultas sobre los datos de los proyectos autorizados, pero no modificar proyectos, usuarios ni Feature Flags. Una clave con acceso completo permite todo lo que el propio usuario puede hacer.
+
+## Medidas
+
+### 1. Inventariar las claves
+
+Busque todos los lugares donde se haya almacenado una Personal API Key: secretos de Cloudflare Workers, secretos de GitHub Actions, variables de CI, archivos `.env`, scripts en servidores y herramientas de BI. En el código puede buscarse el nombre de la variable; el valor en sí solo debe estar en el almacén de secretos.
+
+```powershell
+npx wrangler secret list
+```
+
+```powershell
+gh secret list --repo <owner>/<repo>
+```
+
+En mi caso era exactamente un lugar: un secreto en un Worker.
+
+### 2. Crear una clave nueva con el scope mínimo
+
+Cree una clave nueva en PostHog, en Settings, Personal API keys. Limítela a los scopes que realmente necesita la automatización y a los proyectos que consulta. Para una evaluación exclusivamente mediante la Query API basta con `query:read`. PostHog muestra el valor una sola vez.
+
+Elimine después todas las claves antiguas que ya no pueda identificar.
+
+### 3. Sustituir el secreto y probarlo
+
+En un Cloudflare Worker, el secreto se sobrescribe sin necesidad de realizar un nuevo despliegue del código. Wrangler solicita el valor de forma interactiva, por lo que no aparece en el historial de la shell.
+
+```powershell
+npx wrangler secret put POSTHOG_PERSONAL_API_KEY
+```
+
+Una consulta mínima a la Query API muestra si la nueva clave funciona:
+
+```powershell
+$params = @{
+  Method      = "Post"
+  Uri         = "https://eu.posthog.com/api/projects/<Projekt-ID>/query/"
+  Headers     = @{ Authorization = "Bearer $env:POSTHOG_PERSONAL_API_KEY" }
+  ContentType = "application/json"
+  Body        = '{"query":{"kind":"HogQLQuery","query":"select 1"}}'
+}
+Invoke-RestMethod @params
+```
+
+<details class="options-details">
+<summary>Opciones explicadas</summary>
+
+| Opción | Efecto |
+|---|---|
+| `Method` | Método HTTP; la Query API espera `POST` |
+| `Uri` | Endpoint de la Query API; `eu.posthog.com` para la nube de la UE, `us.posthog.com` para la nube de EE. UU., más el ID numérico del proyecto |
+| `Headers` | La Personal API Key como token Bearer; aquí se lee desde una variable de entorno para que no figure en el script |
+| `ContentType` | La API espera JSON |
+| `Body` | Una consulta HogQL sin acceso a datos (`select 1`) que solo comprueba la autenticación y el scope |
+
+</details>
+
+Una clave válida devuelve un resultado con el valor `1`. Una clave restablecida devuelve el estado 401 y una clave sin el scope adecuado, 403.
+
+### 4. Revisar el Activity Log y las fuentes de datos
+
+Revise en el Activity Log de la organización el período desde el 16 de noviembre de 2026 en busca de cambios que no pueda atribuir: miembros nuevos, Personal API Keys nuevas, destinos o exportaciones modificados. Si ha conectado fuentes de datos externas en el Data Warehouse, cambie sus contraseñas y claves. Estas credenciales se almacenan en PostHog y forman parte de los datos procesados en las solicitudes.
+
+## Hacer visibles los fallos silenciosos
+
+El restablecimiento puso de manifiesto una debilidad en mi propia automatización. El Worker solo envía un correo electrónico cuando la evaluación contiene algo que merece notificarse. Un error en la consulta solo se escribía en el log. Por tanto, con una clave no válida el Worker habría dejado de enviar correos electrónicos, y no habría sido posible distinguirlo de un día sin hallazgos.
+
+El cambio es pequeño: si falla la ejecución programada, el Worker envía un breve correo electrónico con el mensaje de error. Con el estado 401 o 403, el asunto indica que la clave no es válida.
+
+```ts
+ctx.waitUntil(
+  runDigest(env).catch(async (err) => {
+    console.error("digest failed:", err);
+    await reportFailure(env, err).catch((e) =>
+      console.error("failure mail failed:", e),
+    );
+  }),
+);
+```
+
+Esto es aplicable a cualquier automatización que normalmente no informa de nada: un fallo de autenticación necesita su propia notificación. Un proveedor puede revocar una clave en cualquier momento, ya sea por un incidente, una filtración detectada o una fecha de caducidad.
+
+## Consideración en materia de protección de datos (Suiza)
+
+PostHog es encargado del tratamiento en esta configuración. Según el art. 24 párr. 3 de la Ley de Protección de Datos (LPD), el encargado del tratamiento comunica al responsable del tratamiento una violación de la seguridad de los datos lo antes posible. Con la notificación, PostHog cumple esta obligación.
+
+El responsable del tratamiento, es decir, el operador del sitio web o la aplicación, debe evaluar por sí mismo si es necesaria una notificación al PFPDT. El art. 24 párr. 1 LPD la exige cuando es probable que la violación implique un alto riesgo para la personalidad o los derechos fundamentales de las personas afectadas. Son determinantes los datos accesibles con la clave y la cuestión de si hay indicios de acceso. En el caso de datos de analítica web seudonimizados sin indicios de exfiltración, por regla general no existe un riesgo alto. Documente por escrito la evaluación, con fecha y justificación. Para los responsables del tratamiento sujetos adicionalmente al RGPD, se aplica el art. 33 del RGPD, con un plazo de 72 horas y un umbral de notificación más bajo.
+
+## Fuentes
+
+1.  [PostHog Handbook: Security advisories](https://posthog.com/handbook/company/security-advisories): lista de los advisories publicados; el incidente no aparece allí el 9 de diciembre de 2026.
+
+2.  [PostHog Docs: API overview](https://posthog.com/docs/api): Personal API Keys, scopes y autenticación.
+
+3.  [PostHog Docs: Revoke a leaked personal API key](https://posthog.com/docs/api/revoke-leaked-key): procedimiento mediante el cual PostHog revoca las claves detectadas e informa al propietario.
+
+4.  [FreeTDS: GHSA-p7hq-f8v8-57jp](https://github.com/FreeTDS/freetds/security/advisories/GHSA-p7hq-f8v8-57jp): lectura y escritura fuera de límites al procesar Compute Results, corregido en 1.5.22.
+
+5.  [FreeTDS: GHSA-ggxg-8qfh-jq86](https://github.com/FreeTDS/freetds/security/advisories/GHSA-ggxg-8qfh-jq86): escritura en la pila con valores NUMERIC de precisión entre 75 y 77, corregido en 1.5.22.
+
+6.  [PostHog PR #148798](https://github.com/PostHog/posthog/pull/148798): indicador para pausar todas las sincronizaciones de un tipo de fuente.
+
+7.  [PostHog PR #148862](https://github.com/PostHog/posthog/pull/148862): migración de la fuente MSSQL de pymssql y FreeTDS a python-tds.
+
+8.  [PostHog PR #149029](https://github.com/PostHog/posthog/pull/149029): tratamiento más estricto de las conexiones MSSQL.
+
+9.  [PostHog PR #149766](https://github.com/PostHog/posthog/pull/149766): nueva introducción del secreto cuando cambia la URL o el puerto de una fuente.
+
+10.  [Cloudflare Docs: Secrets](https://developers.cloudflare.com/workers/configuration/secrets/): establecer y listar secretos en Workers.
+
+11.  [Fedlex: Ley de Protección de Datos (LPD), art. 24](https://www.fedlex.admin.ch/eli/cc/2022/491/de#art_24): notificación de violaciones de la seguridad de los datos.
+
+----
+
 # TeamViewer CVE-2026-125690: cadena crítica de vulnerabilidades, actualización a 15.84.7 o desinstalación
 
 URL: https://rafaelpfister.ch/es/blog/teamviewer-cve-2026-125690-cadena-critica-de-vulnerabilidades-actualizacion-a-15-84-7-o
@@ -128523,6 +129602,183 @@ Endast den kvalificerade elektroniska signaturen med kvalificerad tidsstämpel �
 11.  [Civilprocesslagen (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 om fri bevisvärdering.
 
 12.  [Förordning (EU) nr 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25 stycke 2 om likställandet av den kvalificerade elektroniska signaturen med handskriven underskrift.
+
+----
+
+# PostHog återställer personliga API-nycklar: kontrollera avisering, ersätt nyckel, upptäck driftstopp
+
+URL: https://rafaelpfister.ch/sv/blog/posthog-aterstaller-personliga-api-nycklar-kontrollera-avisering-ersatt-nyckel-upptack
+Datum: 2026-12-09
+
+# PostHog återställer personliga API-nycklar: kontrollera avisering, ersätt nyckel, upptäck driftstopp
+
+PostHog har sedan början av december 2026 skickat säkerhetsmeddelanden till kunder och återställer personliga API-nycklar i förebyggande syfte. Jag har också fått aviseringen: hos mig hämtar en Cloudflare Worker webbanalysdata via Query API en gång per dag, och just den nyckeln berörs. Jag har inte hittat något offentligt meddelande från PostHog om incidenten fram till den 9 december 2026. Uppgifterna nedan kommer därför från kundaviseringen och är märkta som sådana.
+
+## Det viktigaste i korthet
+
+| Egenskap | Uppgift |
+|---|---|
+| Källa | Kundavisering från PostHog via e-post, intern identifierare INC-1107; inget offentligt advisory (status 9 december 2026) |
+| Incident enligt PostHog | Den 16 november 2026 kunde en angripare, via ett fel i ett bibliotek med öppen källkod, läsa små delar av arbetsminnet på PostHog-servrar |
+| Möjligen berörda | Personliga API-nycklar och ytterligare data från förfrågningar som behandlades vid den tidpunkten; inloggningssessioner som nu har löpt ut |
+| Åtgärdat enligt PostHog | på alla berörda tjänster senast den 6 december 2026, 21:29 UTC |
+| Indikationer på läckage | enligt PostHog inga, varken för nycklar eller för händelser eller andra produktdata |
+| Följd för kunder | återställda personliga API-nycklar är ogiltiga; automatiseringar som använder dem misslyckas tills en ny nyckel har lagts in |
+| Inte berörd | projektnyckeln (`phc_…`) i spårningssnutten; den är offentlig och avsedd endast för att skicka händelser |
+
+## Vad PostHog meddelar
+
+Enligt aviseringen använder PostHog ett bibliotek med öppen källkod för att ansluta till kundernas databaser. Ett fel i detta bibliotek gjorde det möjligt för en databas som kontrollerades av angriparen att läsa små delar av arbetsminnet på PostHog-servrarna. I detta minne kan personliga API-nycklar och ytterligare data från förfrågningar som behandlades samtidigt ha funnits. Enligt PostHog har angriparens konton spärrats och alla nycklar som användes under den aktuella perioden återställs. Ett separat e-postmeddelande ska följa för varje återställd nyckel.
+
+PostHog rekommenderar tre steg: ersätt återställda nycklar, ändra lösenord och nycklar för anslutna datakällor i förebyggande syfte och kontrollera organisationens Activity Log efter okända ändringar.
+
+Biblioteket, ett CVE-nummer och antalet berörda kunder nämns inte i aviseringen. Incidenten finns ännu inte med på sidan Security Advisories i PostHog-handboken.
+
+## Vad som kan verifieras offentligt
+
+I det offentliga arkivet `PostHog/posthog` syns flera ändringar kring den angivna tidpunkten för åtgärden i datalagrets källor. De passar tidsmässigt och innehållsmässigt med aviseringen. PostHog etablerar själv inget samband; kopplingen är min bedömning.
+
+| Tid (UTC) | Ändring |
+|---|---|
+| 3 december 2026 | FreeTDS publicerar två advisories om minnesfel vid behandling av serversvar, åtgärdade i version 1.5.22 (GHSA-p7hq-f8v8-57jp, GHSA-ggxg-8qfh-jq86) |
+| 6 december 2026, 18:26 | PR #148798: Flagga som gör det möjligt att pausa alla synkroniseringar av en källtyp |
+| 7 december 2026, 10:08 | PR #148862: MSSQL-källan använder nu `python-tds` i stället för `pymssql` och FreeTDS |
+| 7 december 2026, 15:31 | PR #149029: strängare hantering av MSSQL-anslutningar |
+| 8 december 2026, 22:56 | PR #149766: En källas hemlighet måste anges på nytt om URL eller port ändras |
+
+FreeTDS är C-biblioteket genom vilket `pymssql` kommunicerar med Microsoft SQL Server. Advisory GHSA-p7hq-f8v8-57jp beskriver en läsning utanför bufferten som en preparerad server kan utlösa. Det motsvarar mönstret som PostHog beskriver. Det är inte bekräftat att det rör sig om just detta fel.
+
+## Kontrollera aviseringen innan du agerar
+
+Ett e-postmeddelande med innehållet ”säkerhetsincident, förnya API-nycklar” är också en vanlig phishing-mall. Så länge tillverkaren inte bekräftar incidenten offentligt går äktheten bara att kontrollera i själva e-postmeddelandet och i applikationen.
+
+- **Kontrollera headers:** Avsändardomänen måste vara `posthog.com`, och DKIM och DMARC måste godkännas (`dkim=pass`, `dmarc=pass` i headern `Authentication-Results`).
+- **Använd inte länkar i e-postmeddelandet:** Öppna PostHog via ditt bokmärke (`eu.posthog.com` eller `us.posthog.com`) och logga in där.
+- **Kontrollera status i applikationen:** Under Settings, Personal API keys syns vilka nycklar som finns och när de senast användes. En återställd nyckel är inte längre giltig där.
+
+Ange aldrig en nyckel eller ett lösenord i ett formulär som du har nått via en länk i ett e-postmeddelande. En ny nyckel skapas uteslutande i PostHog-applikationen.
+
+## Vilka nycklar som berörs
+
+PostHog har två typer av nycklar som ofta förväxlas.
+
+| Nyckel | Prefix | Syfte | Berörs av återställningen |
+|---|---|---|---|
+| Project API Key | `phc_` | Skicka händelser; finns i spårningssnutten och är synlig i webbläsaren | nej |
+| Personal API Key | `phx_` | Läs- och skrivåtkomst till API:et i en användares namn, begränsad av scopes | ja, om den användes under den aktuella perioden |
+
+Vilken skada som skulle vara möjlig med en läckt personlig API-nyckel beror på dess scopes. En nyckel med endast scopet `query:read` tillåter frågor mot data för de delade projekten, men inga ändringar av projekt, användare eller feature flags. En nyckel med full åtkomst tillåter allt som användaren själv får göra.
+
+## Åtgärder
+
+### 1. Inventera nycklar
+
+Sök efter alla ställen där en personlig API-nyckel är lagrad: Secrets för Cloudflare Workers, GitHub Actions-secrets, CI-variabler, `.env`-filer, skript på servrar, BI-verktyg. I koden kan du söka efter variabelns namn; själva värdet bör bara finnas i hemlighetslagringen.
+
+```powershell
+npx wrangler secret list
+```
+
+```powershell
+gh secret list --repo <owner>/<repo>
+```
+
+I mitt fall var det exakt ett ställe: en hemlighet på en Worker.
+
+### 2. Skapa en ny nyckel med minsta möjliga scope
+
+Skapa en ny nyckel i PostHog under Settings, Personal API keys. Begränsa den till de scopes som automatiseringen faktiskt behöver och till de projekt den läser. För en ren utvärdering via Query API räcker `query:read`. PostHog visar värdet bara en gång.
+
+Ta sedan bort alla gamla nycklar som du inte längre kan koppla till något.
+
+### 3. Ersätt hemligheten och testa
+
+I en Cloudflare Worker skrivs hemligheten över utan att någon ny driftsättning av koden behövs. Wrangler frågar efter värdet interaktivt, så det hamnar inte i shell-historiken.
+
+```powershell
+npx wrangler secret put POSTHOG_PERSONAL_API_KEY
+```
+
+En minimal fråga mot Query API visar om den nya nyckeln fungerar:
+
+```powershell
+$params = @{
+  Method      = "Post"
+  Uri         = "https://eu.posthog.com/api/projects/<Projekt-ID>/query/"
+  Headers     = @{ Authorization = "Bearer $env:POSTHOG_PERSONAL_API_KEY" }
+  ContentType = "application/json"
+  Body        = '{"query":{"kind":"HogQLQuery","query":"select 1"}}'
+}
+Invoke-RestMethod @params
+```
+
+<details class="options-details">
+<summary>Förklaring av alternativ</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `Method` | HTTP-metod; Query API förväntar sig `POST` |
+| `Uri` | Query API:s slutpunkt; `eu.posthog.com` för EU-molnet, `us.posthog.com` för USA-molnet, samt det numeriska projekt-ID:t |
+| `Headers` | Den personliga API-nyckeln som Bearer-token; läses här från en miljövariabel så att den inte står i skriptet |
+| `ContentType` | API:et förväntar sig JSON |
+| `Body` | En HogQL-fråga utan dataåtkomst (`select 1`) som endast kontrollerar autentisering och scope |
+
+</details>
+
+En giltig nyckel ger ett resultat med värdet `1`. En återställd nyckel ger status 401, och en nyckel utan rätt scope ger 403.
+
+### 4. Kontrollera Activity Log och datakällor
+
+Kontrollera organisationens Activity Log för tiden sedan den 16 november 2026 efter ändringar som du inte kan koppla till något: nya medlemmar, nya personliga API-nycklar, ändrade destinations eller exporter. Om du har anslutit externa datakällor i Data Warehouse, ändra deras lösenord och nycklar. Dessa inloggningsuppgifter lagras hos PostHog och hör till de data som behandlas i förfrågningar.
+
+## Gör tysta driftstopp synliga
+
+Återställningen gjorde mig uppmärksam på en svaghet i den egna automatiseringen. Workern skickar bara e-post när utvärderingen innehåller något rapporteringsvärt. Ett fel i frågan skrevs bara till loggen. Med en ogiltig nyckel skulle Workern alltså inte längre ha skickat e-post, och det skulle inte gå att skilja från en dag utan några resultat.
+
+Ändringen är liten: Om den schemalagda körningen misslyckas skickar Workern ett kort e-postmeddelande med felmeddelandet. Vid status 401 eller 403 står det i ämnesraden att nyckeln är ogiltig.
+
+```ts
+ctx.waitUntil(
+  runDigest(env).catch(async (err) => {
+    console.error("digest failed:", err);
+    await reportFailure(env, err).catch((e) =>
+      console.error("failure mail failed:", e),
+    );
+  }),
+);
+```
+
+Detta gäller varje automatisering som normalt inte rapporterar något: Ett autentiseringsfel behöver en egen avisering. En leverantör kan när som helst återkalla en nyckel, oavsett om det beror på en incident, en upptäckt läcka eller ett utgångsdatum.
+
+## Dataskyddsrättslig bedömning (Schweiz)
+
+PostHog är i denna konstellation personuppgiftsbiträde. Enligt artikel 24.3 i dataskyddslagen (DSG) ska personuppgiftsbiträdet så snart som möjligt anmäla en överträdelse av datasäkerheten till den personuppgiftsansvarige. Genom aviseringen uppfyller PostHog denna skyldighet.
+
+Den personuppgiftsansvarige, alltså operatören av webbplatsen eller applikationen, måste själv bedöma om en anmälan till EDÖB är nödvändig. Artikel 24.1 DSG kräver detta om överträdelsen sannolikt leder till en hög risk för de berörda personernas personlighet eller grundläggande rättigheter. Avgörande är vilka data som kunde nås med nyckeln och om det finns tecken på åtkomst. För pseudonymiserade webbanalysdata utan indikation på läckage föreligger vanligtvis ingen hög risk. Dokumentera bedömningen skriftligt med datum och motivering. För personuppgiftsansvariga som även omfattas av GDPR gäller artikel 33 GDPR med en frist på 72 timmar och en lägre anmälningströskel.
+
+## Källor
+
+1.  [PostHog Handbook: Security advisories](https://posthog.com/handbook/company/security-advisories): Lista över publicerade advisories; incidenten finns inte med där den 9 december 2026.
+
+2.  [PostHog Docs: API overview](https://posthog.com/docs/api): Personliga API-nycklar, scopes och autentisering.
+
+3.  [PostHog Docs: Revoke a leaked personal API key](https://posthog.com/docs/api/revoke-leaked-key): Förfarande genom vilket PostHog återkallar identifierade nycklar och informerar ägaren.
+
+4.  [FreeTDS: GHSA-p7hq-f8v8-57jp](https://github.com/FreeTDS/freetds/security/advisories/GHSA-p7hq-f8v8-57jp): Läsning och skrivning utanför gränserna vid behandling av Compute Results, åtgärdat i 1.5.22.
+
+5.  [FreeTDS: GHSA-ggxg-8qfh-jq86](https://github.com/FreeTDS/freetds/security/advisories/GHSA-ggxg-8qfh-jq86): Stackskrivning vid NUMERIC-värden med precision 75 till 77, åtgärdat i 1.5.22.
+
+6.  [PostHog PR #148798](https://github.com/PostHog/posthog/pull/148798): Flagga för att pausa alla synkroniseringar av en källtyp.
+
+7.  [PostHog PR #148862](https://github.com/PostHog/posthog/pull/148862): Byte av MSSQL-källan från pymssql och FreeTDS till python-tds.
+
+8.  [PostHog PR #149029](https://github.com/PostHog/posthog/pull/149029): Strängare hantering av MSSQL-anslutningar.
+
+9.  [PostHog PR #149766](https://github.com/PostHog/posthog/pull/149766): Ny inmatning av hemligheten när en källas URL eller port ändras.
+
+10.  [Cloudflare Docs: Secrets](https://developers.cloudflare.com/workers/configuration/secrets/): Ange och lista Secrets för Workers.
+
+11.  [Fedlex: Datenschutzgesetz (DSG), Art. 24](https://www.fedlex.admin.ch/eli/cc/2022/491/de#art_24): Anmälan av överträdelser av datasäkerheten.
 
 ----
 
@@ -154116,6 +155372,183 @@ Bare den kvalifiserte elektroniske signaturen med kvalifisert tidsstempel er lik
 11.  [Zivilprozessordnung (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 om fri bevisvurdering.
 
 12.  [Forordning (EU) nr. 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): Art. 25 avsnitt 2 om likestilling av den kvalifiserte elektroniske signaturen med den håndskrevne underskriften.
+
+----
+
+# PostHog tilbakestiller Personal API Keys: Kontroller varselet, erstatt nøkkelen, oppdag driftsavbrudd
+
+URL: https://rafaelpfister.ch/no/blog/posthog-tilbakestiller-personal-api-keys-kontroller-varselet-erstatt-nokkelen-oppdag
+Datum: 2026-12-09
+
+# PostHog tilbakestiller Personal API Keys: Kontroller varselet, erstatt nøkkelen, oppdag driftsavbrudd
+
+PostHog har siden begynnelsen av desember 2026 sendt sikkerhetsvarsler til kunder og tilbakestiller Personal API Keys som et føre-var-tiltak. Jeg har også mottatt varselet: Hos meg henter en Cloudflare Worker webanalysedata én gang daglig via Query API, og nettopp denne nøkkelen er berørt. Jeg har ikke funnet noen offentlig uttalelse fra PostHog om hendelsen per 9. desember 2026. Opplysningene nedenfor stammer derfor fra kundevarselet og er merket som sådan.
+
+## Det viktigste kort fortalt
+
+| Kjennetegn | Opplysning |
+|---|---|
+| Kilde | Kundevarsel fra PostHog via e-post, intern referanse INC-1107; ingen offentlig rådgivning (per 9. desember 2026) |
+| Hendelse ifølge PostHog | Den 16. november 2026 kunne en angriper lese små deler av arbeidsminnet på PostHog-servere via en feil i et åpen kildekode-bibliotek |
+| Mulig berørt | Personal API Keys og andre data fra forespørsler som ble behandlet på det aktuelle tidspunktet; innloggingsøkter som nå er utløpt |
+| Utbedret ifølge PostHog | på alle berørte tjenester innen 6. desember 2026 kl. 21:29 UTC |
+| Tegn på eksfiltrering | ifølge PostHog ingen, verken for nøkler, hendelser eller andre produktdata |
+| Konsekvens for kunder | tilbakestilte Personal API Keys er ugyldige; automatiseringer som bruker dem, feiler til en ny nøkkel er lagret |
+| Ikke berørt | prosjektnøkkelen (`phc_…`) i sporingssnutten; den er offentlig og bare ment for å sende hendelser |
+
+## Hva PostHog opplyser
+
+Ifølge varselet bruker PostHog et åpen kildekode-bibliotek for å opprette forbindelser til kundenes databaser. En feil i dette biblioteket gjorde det mulig for en database kontrollert av angriperen å lese små deler av arbeidsminnet på PostHog-serverne. Dette minnet kunne inneholde Personal API Keys og andre data fra forespørsler som ble behandlet samtidig. PostHog opplyser at de har sperret angriperens kontoer og tilbakestiller alle nøkler som ble brukt i det aktuelle tidsrommet. Det skal sendes en egen e-post for hver tilbakestilte nøkkel.
+
+PostHog anbefaler tre tiltak: erstatt tilbakestilte nøkler, endre passord og nøkler for tilkoblede datakilder som et føre-var-tiltak, og kontroller organisasjonens Activity Log for ukjente endringer.
+
+Biblioteket, et CVE-nummer og antallet berørte kunder er ikke nevnt i varselet. Hendelsen er foreløpig ikke oppført på siden Security Advisories i PostHog-håndboken.
+
+## Hva som kan etterprøves offentlig
+
+I det offentlige repositoriet `PostHog/posthog` er flere endringer i Data Warehouse-kildene synlige rundt det oppgitte tidspunktet for utbedringen. De passer tidsmessig og innholdsmessig med varselet. PostHog selv etablerer ingen sammenheng; koblingen er min vurdering.
+
+| Tid (UTC) | Endring |
+|---|---|
+| 3. desember 2026 | FreeTDS publiserer to advisories om minnefeil ved behandling av serversvar, utbedret i versjon 1.5.22 (GHSA-p7hq-f8v8-57jp, GHSA-ggxg-8qfh-jq86) |
+| 6. desember 2026, 18:26 | PR #148798: Flagg som gjør det mulig å sette alle synkroniseringer av en kildetype på pause |
+| 7. desember 2026, 10:08 | PR #148862: MSSQL-kilden bruker nå `python-tds` i stedet for `pymssql` og FreeTDS |
+| 7. desember 2026, 15:31 | PR #149029: strengere håndtering av MSSQL-forbindelser |
+| 8. desember 2026, 22:56 | PR #149766: Hemmeligheten til en kilde må angis på nytt når URL eller port endres |
+
+FreeTDS er C-biblioteket som `pymssql` bruker for å kommunisere med Microsoft SQL Server. Advisoret GHSA-p7hq-f8v8-57jp beskriver en lesing utenfor buffergrensen som en manipulert server kan utløse. Det tilsvarer mønsteret som PostHog beskriver. Det er ikke bekreftet at det gjelder akkurat denne feilen.
+
+## Kontroller varselet før du handler
+
+En e-post med innholdet «Sikkerhetshendelse, vennligst forny API Keys» er også en vanlig phishing-mal. Så lenge leverandøren ikke offentlig bekrefter hendelsen, kan ektheten bare kontrolleres i selve e-posten og i applikasjonen.
+
+- **Kontroller headerne:** Avsenderdomenet må være `posthog.com`, og DKIM og DMARC må bestå (`dkim=pass`, `dmarc=pass` i headeren `Authentication-Results`).
+- **Ikke bruk lenker fra e-posten:** Åpne PostHog via bokmerket ditt (`eu.posthog.com` eller `us.posthog.com`) og logg inn der.
+- **Se statusen i applikasjonen:** Under Settings, Personal API keys ser du hvilke nøkler som finnes og når de sist ble brukt. En tilbakestilt nøkkel er ikke lenger gyldig der.
+
+Oppgi aldri en nøkkel eller et passord i et skjema du har kommet til via en lenke i en e-post. En ny nøkkel opprettes utelukkende i PostHog-applikasjonen.
+
+## Hvilke nøkler som er berørt
+
+PostHog har to typer nøkler som ofte forveksles.
+
+| Nøkkel | Prefiks | Formål | Berørt av tilbakestillingen |
+|---|---|---|---|
+| Project API Key | `phc_` | Sende hendelser; ligger i sporingssnutten og er synlig i nettleseren | nei |
+| Personal API Key | `phx_` | Lese- og skrivetilgang til API-et på vegne av en bruker, begrenset av scopes | ja, hvis den ble brukt i det aktuelle tidsrommet |
+
+Hvilken skade en eksfiltrert Personal API Key kan føre til, avhenger av scopene. En nøkkel med bare scopet `query:read` tillater spørringer mot dataene i de delte prosjektene, men ingen endringer i prosjekter, brukere eller Feature Flags. En nøkkel med full tilgang tillater alt brukeren selv har rett til.
+
+## Tiltak
+
+### 1. Kartlegg nøkler
+
+Finn alle steder der en Personal API Key er lagret: Secrets for Cloudflare Workers, GitHub Actions-secrets, CI-variabler, `.env`-filer, skript på servere, BI-verktøy. I koden kan du søke etter variabelnavnet; selve verdien bør bare ligge i Secret-lageret.
+
+```powershell
+npx wrangler secret list
+```
+
+```powershell
+gh secret list --repo <owner>/<repo>
+```
+
+I mitt tilfelle var det nøyaktig ett sted: et Secret i en Worker.
+
+### 2. Opprett en ny nøkkel med minimalt scope
+
+Opprett en ny nøkkel i PostHog under Settings, Personal API keys. Begrens den til scopene automatiseringen faktisk trenger, og til prosjektene den leser fra. For ren analyse via Query API er `query:read` tilstrekkelig. PostHog viser verdien bare én gang.
+
+Slett deretter alle gamle nøkler du ikke lenger kan knytte til noe.
+
+### 3. Erstatt Secret og test
+
+I en Cloudflare Worker overskrives Secret uten at det er nødvendig med en ny utrulling av koden. Wrangler ber om verdien interaktivt, slik at den ikke vises i shell-historikken.
+
+```powershell
+npx wrangler secret put POSTHOG_PERSONAL_API_KEY
+```
+
+En minimal spørring mot Query API viser om den nye nøkkelen fungerer:
+
+```powershell
+$params = @{
+  Method      = "Post"
+  Uri         = "https://eu.posthog.com/api/projects/<Projekt-ID>/query/"
+  Headers     = @{ Authorization = "Bearer $env:POSTHOG_PERSONAL_API_KEY" }
+  ContentType = "application/json"
+  Body        = '{"query":{"kind":"HogQLQuery","query":"select 1"}}'
+}
+Invoke-RestMethod @params
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `Method` | HTTP-metode; Query API forventer `POST` |
+| `Uri` | Endepunkt for Query API; `eu.posthog.com` for EU-skyen, `us.posthog.com` for USA-skyen, samt den numeriske prosjekt-ID-en |
+| `Headers` | Personal API Key som Bearer-token; leses her fra en miljøvariabel slik at den ikke står i skriptet |
+| `ContentType` | API-et forventer JSON |
+| `Body` | En HogQL-spørring uten datatilgang (`select 1`), som bare kontrollerer autentisering og scope |
+
+</details>
+
+En gyldig nøkkel returnerer et resultat med verdien `1`. En tilbakestilt nøkkel returnerer status 401, og en nøkkel uten passende scope returnerer 403.
+
+### 4. Kontroller Activity Log og datakilder
+
+Kontroller organisasjonens Activity Log for tiden siden 16. november 2026 for endringer du ikke kan knytte til noe: nye medlemmer, nye Personal API Keys, endrede Destinations eller eksporter. Hvis du har koblet eksterne datakilder til Data Warehouse, må du endre passordene og nøklene deres. Disse tilgangsdataene lagres hos PostHog og hører til dataene som behandles i forespørsler.
+
+## Gjør stille feil synlige
+
+Tilbakestillingen gjorde meg oppmerksom på en svakhet i min egen automatisering. Workeren sender bare en e-post når analysen inneholder noe som er verdt å melde. En feil i spørringen ble bare skrevet til loggen. Med en ugyldig nøkkel ville Workeren altså ikke lenger sendt e-post, og det ville ikke vært mulig å skille fra en dag uten funn.
+
+Endringen er liten: Hvis den planlagte kjøringen feiler, sender Workeren en kort e-post med feilmeldingen. Ved status 401 eller 403 står det i emnefeltet at nøkkelen er ugyldig.
+
+```ts
+ctx.waitUntil(
+  runDigest(env).catch(async (err) => {
+    console.error("digest failed:", err);
+    await reportFailure(env, err).catch((e) =>
+      console.error("failure mail failed:", e),
+    );
+  }),
+);
+```
+
+Dette gjelder enhver automatisering som normalt ikke melder noe: Et autentiseringsavbrudd trenger sitt eget varsel. En leverandør kan når som helst tilbakekalle en nøkkel, enten på grunn av en hendelse, en oppdaget lekkasje eller en utløpsdato.
+
+## Vurdering etter personvernlovgivningen (Sveits)
+
+PostHog er databehandler i denne konstellasjonen. Etter art. 24 nr. 3 i personvernloven (DSG) skal databehandleren så raskt som mulig melde et brudd på datasikkerheten til behandlingsansvarlig. Med varselet oppfyller PostHog denne plikten.
+
+Den behandlingsansvarlige, altså operatøren av nettstedet eller applikasjonen, må selv vurdere om melding til EDÖB er nødvendig. Art. 24 nr. 1 DSG krever dette dersom bruddet sannsynligvis medfører høy risiko for de berørte personenes personlighet eller grunnleggende rettigheter. Avgjørende er dataene som var tilgjengelige med nøkkelen, og om det finnes tegn på tilgang. For pseudonyme webanalysedata uten tegn på eksfiltrering foreligger det som regel ingen høy risiko. Dokumenter vurderingen skriftlig med dato og begrunnelse. For behandlingsansvarlige som i tillegg er underlagt GDPR, gjelder art. 33 GDPR med en frist på 72 timer og en lavere terskel for melding.
+
+## Kilder
+
+1.  [PostHog Handbook: Security advisories](https://posthog.com/handbook/company/security-advisories): Liste over publiserte advisories; hendelsen var ikke oppført der 9. desember 2026.
+
+2.  [PostHog Docs: API overview](https://posthog.com/docs/api): Personal API Keys, scopes og autentisering.
+
+3.  [PostHog Docs: Revoke a leaked personal API key](https://posthog.com/docs/api/revoke-leaked-key): Fremgangsmåte som PostHog bruker for å tilbakekalle oppdagede nøkler og informere eieren.
+
+4.  [FreeTDS: GHSA-p7hq-f8v8-57jp](https://github.com/FreeTDS/freetds/security/advisories/GHSA-p7hq-f8v8-57jp): Lesing og skriving utenfor buffergrensen ved behandling av Compute Results, utbedret i 1.5.22.
+
+5.  [FreeTDS: GHSA-ggxg-8qfh-jq86](https://github.com/FreeTDS/freetds/security/advisories/GHSA-ggxg-8qfh-jq86): Stack-skriving ved NUMERIC-verdier med presisjon 75 til 77, utbedret i 1.5.22.
+
+6.  [PostHog PR #148798](https://github.com/PostHog/posthog/pull/148798): Flagg for å sette alle synkroniseringer av en kildetype på pause.
+
+7.  [PostHog PR #148862](https://github.com/PostHog/posthog/pull/148862): Overgang for MSSQL-kilden fra pymssql og FreeTDS til python-tds.
+
+8.  [PostHog PR #149029](https://github.com/PostHog/posthog/pull/149029): strengere håndtering av MSSQL-forbindelser.
+
+9.  [PostHog PR #149766](https://github.com/PostHog/posthog/pull/149766): ny inntasting av Secret ved endret URL eller port for en kilde.
+
+10.  [Cloudflare Docs: Secrets](https://developers.cloudflare.com/workers/configuration/secrets/): Angi og liste opp Secrets for Workers.
+
+11.  [Fedlex: Personvernloven (DSG), art. 24](https://www.fedlex.admin.ch/eli/cc/2022/491/de#art_24): Melding av brudd på datasikkerheten.
 
 ----
 
