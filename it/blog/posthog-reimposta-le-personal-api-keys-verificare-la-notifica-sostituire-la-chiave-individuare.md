@@ -6,13 +6,13 @@ date: "2026-12-09"
 kategorie: "Cloudflare"
 timeToRead: "7 min di lettura"
 themen:
-  - cloudflare-workers
+  - sicherheitsluecken
 produkte:
   - "cloudflare-workers"
 protokolle:
   - "haertung"
   - "apis"
-hauptthema: "cloudflare-workers"
+hauptthema: "sicherheitsluecken"
 slug: "posthog-reimposta-le-personal-api-keys-verificare-la-notifica-sostituire-la-chiave-individuare"
 translationId: article-23be33056892c527
 translationOf: posthog-api-key-reset

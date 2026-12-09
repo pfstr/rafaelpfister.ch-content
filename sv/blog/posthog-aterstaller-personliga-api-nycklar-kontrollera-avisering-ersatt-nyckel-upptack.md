@@ -6,13 +6,13 @@ date: "2026-12-09"
 kategorie: "Cloudflare"
 timeToRead: "7 min lästid"
 themen:
-  - cloudflare-workers
+  - sicherheitsluecken
 produkte:
   - "cloudflare-workers"
 protokolle:
   - "haertung"
   - "apis"
-hauptthema: "cloudflare-workers"
+hauptthema: "sicherheitsluecken"
 slug: "posthog-aterstaller-personliga-api-nycklar-kontrollera-avisering-ersatt-nyckel-upptack"
 translationId: article-23be33056892c527
 translationOf: posthog-api-key-reset
