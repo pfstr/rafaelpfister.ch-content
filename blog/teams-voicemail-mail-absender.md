@@ -3,6 +3,7 @@ title: "Teams-Voicemail per E-Mail: neuer Absender und neuer Betreff ab März 20
 navTitle: "Voicemail-Absender"
 description: "Microsoft stellt die Zustellung von Teams-Voicemails per E-Mail um: Absender ist künftig «Microsoft Teams» aus der eigenen Tenant-Domain, die Anruferdaten wandern in den Betreff. Der Artikel zeigt, wer betroffen ist, wie Sie Transportregeln, Zulassungslisten und Automatisierungen prüfen und was vor März 2027 anzupassen ist."
 date: "2026-11-02"
+aktualisiert: "2026-12-13"
 kategorie: "Microsoft Teams"
 timeToRead: "4 Min. Lesezeit"
 themen:
@@ -32,8 +33,8 @@ Das Feld «Von» enthält künftig weder Namen noch Telefonnummer oder E-Mail-Ad
 | Absender (persönliche Voicemail) | Name oder Nummer des Anrufers | `"Microsoft Teams" no-reply@<Standard-Tenant-Domain>` oder eigene Domain, falls konfiguriert |
 | Absenderdomain | `skype.voicemail.microsoft.com` bei PSTN-Anrufen, Tenant-Domain bei Teams-zu-Teams-Anrufen | Standard-Tenant-Domain oder eigene Domain |
 | Betreff (persönliche Voicemail) | `Voice mail (22 seconds)` | `Identified: John Smith (+19371817273) - Voicemail (00:22)` bzw. `Unidentified: +19371817273 - Voicemail (00:22)` |
-| Anrufwarteschlange (geteilte Voicemail) | `Shared Voicemail (<CQ-Name>)` | `John Smith (+37251223123) - Shared voicemail in <CQ-Name> (00:05)` |
-| Automatische Telefonzentrale (geteilte Voicemail) | `Shared Voicemail (<AA-Name>)` | `John Smith - Shared voicemail in <AA-Name> (00:11)` |
+| Anrufwarteschlange (geteilte Voicemail) | `Shared Voicemail (<CQ-Name>)` | Teams-zu-Teams: `John Smith - Shared voicemail in <CQ-Name> (00:05)`; PSTN: mit Entra-Kontakt `John Smith (+37251223123) - Shared voicemail in <CQ-Name> (00:05)`, ohne Kontakt `+37251223123 - Shared voicemail in <CQ-Name> (00:05)` |
+| Automatische Telefonzentrale (geteilte Voicemail) | `Shared Voicemail (<AA-Name>)` | Teams-zu-Teams: `John Smith - Shared voicemail in <AA-Name> (00:11)`; PSTN: mit Entra-Kontakt `John Smith (+3725122312) - Shared voicemail in <AA-Name> (00:11)`, ohne Kontakt `+3725122312 - Shared voicemail in <AA-Name> (00:11)` |
 
 Für Benutzer hat das zwei sichtbare Folgen: Im Posteingang erscheinen alle Voicemails mit demselben Absender «Microsoft Teams», und weil die Adresse eine No-Reply-Adresse ist, erreicht die Funktion «Antworten» den Anrufer nicht mehr.
 
@@ -135,6 +136,10 @@ Die Empfängerliste zeigt, welche Postfächer und Gruppenpostfächer Voicemails 
 4.  Eigene Absenderdomain vorbereiten: Die Konfigurationsanleitung für den Versand unter einer eigenen Domain kündigt Microsoft für die Folgemeldung an. Ist DMARC für diese Domain auf `p=reject` gesetzt, müssen SPF und DKIM den Versand aus Exchange Online abdecken, sonst landen die Voicemails in Quarantäne.
 
 5.  Benutzer und Servicedesk informieren: Absender «Microsoft Teams», Anruferdaten im Betreff, keine Antwort an den Anrufer per E-Mail mehr möglich.
+
+## Änderungsverlauf
+
+- **13. Dezember 2026:** Korrigiert: Die neuen Betreffmuster für geteilte Voicemail unterscheiden sich je nach Teams-zu-Teams- oder PSTN-Anruf sowie danach, ob ein Entra-Kontakt gefunden wird.
 
 ## Quellen
 

@@ -1,7 +1,7 @@
 ---
-title: "Teams-talepost via e-post: ny avsender og nytt emne fra mars 2027 (MC1511072)"
-navTitle: "Talepostavsender"
-description: "Microsoft endrer leveringen av Teams-talepost via e-post: Avsenderen blir fremover «Microsoft Teams» fra ditt eget leierdomene, og anropsdataene flyttes til emnefeltet. Artikkelen viser hvem som berøres, hvordan du kontrollerer transportregler, tillatelseslister og automatiseringer, og hva som må tilpasses før mars 2027."
+title: "Teams-voicemail via e-post: ny avsender og nytt emne fra mars 2027 (MC1511072)"
+navTitle: "Voicemail-avsender"
+description: "Microsoft endrer leveringen av Teams-voicemaile via e-post: Avsenderen blir fremover «Microsoft Teams» fra eget tenant-domene, og informasjon om innringeren flyttes til emnefeltet. Artikkelen viser hvem som berøres, hvordan du kontrollerer transportregler, tillatelseslister og automatiseringer, og hva som må tilpasses før mars 2027."
 date: "2026-11-02"
 kategorie: "Microsoft Teams"
 timeToRead: "4 min. lesetid"
@@ -19,44 +19,45 @@ hauptthema: "microsoft-teams"
 slug: "teams-talepost-via-e-post-ny-avsender-og-nytt-emne-fra-mars-2027-mc1511072"
 translationId: "article-b75c975f086dd0d5"
 translationOf: teams-voicemail-mail-absender
-url: https://rafaelpfister.ch/no/blog/teams-talepost-via-e-post-ny-avsender-og-nytt-emne-fra-mars-2027-mc1511072
-translationSourceHash: 32089440ce20d39865ec421317bed6588c48eace59eb8f114015c626da412eba
+translationSourceHash: ddbc06c9b49d9b2e00de62634a00742ce270f37f680a7519d25e575abbb6f8e4
 translationModel: gpt-5.6-terra
-translatedAt: 2026-11-06T03:19:22.896Z
+translatedAt: 2026-12-14T03:23:39.717Z
 translationReview: automatic
+aktualisiert: 2026-12-13
+url: https://rafaelpfister.ch/no/blog/teams-talepost-via-e-post-ny-avsender-og-nytt-emne-fra-mars-2027-mc1511072
 ---
 
-Med Message Center-meldingen MC1511072 av 16. oktober 2026 varsler Microsoft en ny levering av talepost-e-poster fra Teams. I henhold til gjeldende plan starter utrullingen tidlig i mars 2027 og skal være fullført innen utgangen av juni 2027; Microsoft forbeholder seg retten til å endre tidspunktene og vil ettersende bindende datoer samt eventuelle kundetiltak i en ny melding. Bakgrunnen er støtte for egne avsenderdomener (Bring Your Own Domain), slik at talepost-e-postene følger organisasjonens SPF-, DKIM- og DMARC-retningslinjer.
+Med Message Center-meldingen MC1511072 av 16. oktober 2026 varsler Microsoft en ny levering av voicemail-e-poster fra Teams. Utrullingen skal etter gjeldende plan starte tidlig i mars 2027 og være fullført innen utgangen av juni 2027; Microsoft forbeholder seg retten til utsettelser og vil ettersende bindende datoer samt eventuelle kundehandlinger i en senere melding. Bakgrunnen er støtte for egne avsenderdomener (Bring Your Own Domain), slik at voicemail-e-postene følger organisasjonens SPF-, DKIM- og DMARC-retningslinjer.
 
 ## Hva som endres
 
-«Fra»-feltet vil fremover verken inneholde navn, telefonnummer eller e-postadresse til innringeren. Disse opplysningene vil i stedet stå i emnefeltet og fortsatt i meldingsteksten. I Teams forblir visningen uendret.
+«Fra»-feltet vil fremover verken inneholde navn, telefonnummer eller e-postadresse til innringeren. Denne informasjonen vil i stedet stå i emnefeltet og fortsatt i meldingsteksten. Visningen i Teams forblir uendret.
 
-| Egenskap | I dag | Etter utrulling |
+| Kjennetegn | I dag | Etter utrulling |
 |---|---|---|
-| Avsender (personlig talepost) | Navn eller nummer til innringeren | `"Microsoft Teams" no-reply@<Standard-Tenant-Domain>` eller eget domene, hvis konfigurert |
-| Avsenderdomene | `skype.voicemail.microsoft.com` ved PSTN-anrop, leierdomene ved Teams-til-Teams-anrop | Standard leierdomene eller eget domene |
-| Emne (personlig talepost) | `Voice mail (22 seconds)` | `Identified: John Smith (+19371817273) - Voicemail (00:22)` eller `Unidentified: +19371817273 - Voicemail (00:22)` |
-| Anropskø (delt talepost) | `Shared Voicemail (<CQ-Name>)` | `John Smith (+37251223123) - Shared voicemail in <CQ-Name> (00:05)` |
-| Automatisk sentralbord (delt talepost) | `Shared Voicemail (<AA-Name>)` | `John Smith - Shared voicemail in <AA-Name> (00:11)` |
+| Avsender (personlig voicemail) | Navn eller nummer til innringeren | `"Microsoft Teams" no-reply@<Standard-Tenant-Domain>` eller eget domene, hvis konfigurert |
+| Avsenderdomene | `skype.voicemail.microsoft.com` ved PSTN-anrop, tenant-domene ved Teams-til-Teams-anrop | Standard tenant-domene eller eget domene |
+| Emne (personlig voicemail) | `Voice mail (22 seconds)` | `Identified: John Smith (+19371817273) - Voicemail (00:22)` eller `Unidentified: +19371817273 - Voicemail (00:22)` |
+| Anropskø (delt voicemail) | `Shared Voicemail (<CQ-Name>)` | Teams-til-Teams: `John Smith - Shared voicemail in <CQ-Name> (00:05)`; PSTN: med Entra-kontakt `John Smith (+37251223123) - Shared voicemail in <CQ-Name> (00:05)`, uten kontakt `+37251223123 - Shared voicemail in <CQ-Name> (00:05)` |
+| Automatisk sentralbord (delt voicemail) | `Shared Voicemail (<AA-Name>)` | Teams-til-Teams: `John Smith - Shared voicemail in <AA-Name> (00:11)`; PSTN: med Entra-kontakt `John Smith (+3725122312) - Shared voicemail in <AA-Name> (00:11)`, uten kontakt `+3725122312 - Shared voicemail in <AA-Name> (00:11)` |
 
-For brukerne får dette to synlige konsekvenser: I innboksen vises alle taleposter med samme avsender, «Microsoft Teams», og fordi adressen er en no-reply-adresse, når ikke «Svar»-funksjonen lenger frem til innringeren.
+For brukerne har dette to synlige konsekvenser: I innboksen vises alle voicemaile med samme avsender, «Microsoft Teams», og fordi adressen er en No-Reply-adresse, vil funksjonen «Svar» ikke lenger nå innringeren.
 
 ## Hvem som berøres
 
-Alle organisasjoner som bruker Teams Calling med talepost, berøres, altså Teams Phone med Calling Plan, Operator Connect eller Direct Routing samt anropskøer og automatiske sentralbord med delt talepost. Meldingen nevner ingen lisens- eller skybegrensninger; utrullingen er varslet globalt.
+Alle organisasjoner som bruker Teams Calling med voicemail, berøres, det vil si Teams Phone med Calling Plan, Operator Connect eller Direct Routing, samt anropskøer og automatiske sentralbord med delt voicemail. Meldingen nevner ingen lisens- eller skybegrensninger; utrullingen er varslet globalt.
 
-Det er behov for tiltak der noe er avhengig av dagens avsender eller emne:
+Det er nødvendig å gjøre noe der noe avhenger av dagens avsender eller emne:
 
 - Exchange-transportregler som kontrollerer `skype.voicemail.microsoft.com`, innringeren som avsender eller emnet `Voice mail` eller `Shared Voicemail`
-- oppføringer i tillatelseslister: Tenant Allow/Block List, spoofing-tillatelser, `AllowedSenderDomains` i antispam-retningslinjer
-- innboksregler for brukere og delte postbokser for anropskøer som sorterer eller videresender taleposter basert på avsender eller emne
-- Power-Automate-flyter, sakssystemer og CRM-integrasjoner som leser innringerens telefonnummer fra avsenderen
-- oppstrøms eller nedstrøms gatewayer (for eksempel ved sentralisert e-postflyt i hybridmiljøer) som inneholder regler eller unntak for talepostdomenet
+- Oppføringer i tillatelseslister: Tenant Allow/Block List, spoof-tillatelser, `AllowedSenderDomains` i anti-spam-retningslinjer
+- Innboksregler for brukere og gruppepostbokser for anropskøer som sorterer eller videresender voicemail basert på avsender eller emne
+- Power-Automate-flyter, saksbehandlingssystemer og CRM-integrasjoner som leser innringerens telefonnummer fra avsenderen
+- Foranstilte eller etterstilte gatewayer (for eksempel ved sentralisert e-postflyt i hybridmiljøer) som inneholder regler eller unntak for voicemail-domenet
 
-## Slik kontrollerer du om du er berørt
+## Slik kontrollerer du om du berøres
 
-Følgende spørringer kjører i en Exchange Online-PowerShell-økt (`Connect-ExchangeOnline`).
+Følgende spørringer kjøres i en Exchange Online-PowerShell-økt (`Connect-ExchangeOnline`).
 
 ### Søk i transportregler
 
@@ -68,20 +69,20 @@ Get-TransportRule |
 ```
 
 <details class="options-details">
-<summary>Alternativer forklart</summary>
+<summary>Forklaring av alternativer</summary>
 
 | Alternativ | Virkning |
 |---|---|
 | `$muster` | Regulært uttrykk for dagens avsenderdomene og dagens emnetekster |
 | `Format-List *` | Viser alle egenskapene til regelen, slik at betingelser og unntak også gjennomsøkes |
 | `Out-String` | Konverterer utdataene til tekst som `-match` brukes på |
-| `Select-Object Name, State, Priority` | Viser bare navn, status og rekkefølge for de funne reglene |
+| `Select-Object Name, State, Priority` | Viser bare navn, status og rekkefølge for reglene som ble funnet |
 
 </details>
 
-For hver funnet regel kontrollerer du betingelser som `FromAddressContainsWords`, `SenderDomainIs` eller `SubjectContainsWords`.
+Kontroller hver regel som blir funnet, for betingelser som `FromAddressContainsWords`, `SenderDomainIs` eller `SubjectContainsWords`.
 
-### Tillatelseslister og antispam-retningslinjer
+### Tillatelseslister og anti-spam-retningslinjer
 
 ```powershell
 Get-TenantAllowBlockListItems -ListType Sender |
@@ -93,20 +94,20 @@ Get-HostedContentFilterPolicy |
 ```
 
 <details class="options-details">
-<summary>Alternativer forklart</summary>
+<summary>Forklaring av alternativer</summary>
 
 | Alternativ | Virkning |
 |---|---|
 | `-ListType Sender` | Leser avsenderoppføringene i Tenant Allow/Block List |
-| `Where-Object Value -match 'voicemail'` | Filtrerer oppføringer der verdien inneholder talepostdomenet |
-| `Get-TenantAllowBlockListSpoofItems` | Viser spoofing-tillatelser og -blokker |
-| `AllowedSenderDomains, AllowedSenders` | Tillatelser direkte i antispam-retningslinjene |
+| `Where-Object Value -match 'voicemail'` | Filtrerer oppføringer der verdien inneholder voicemail-domenet |
+| `Get-TenantAllowBlockListSpoofItems` | Viser spoof-tillatelser og -blokker |
+| `AllowedSenderDomains, AllowedSenders` | Tillatelser direkte i anti-spam-retningslinjene |
 
 </details>
 
-### Fastslå faktisk e-postvolum
+### Kartlegg faktisk e-postvolum
 
-Meldingssporing viser om og hvor taleposter leveres i dag:
+Meldingssporing viser om og hvor voicemail leveres i dag:
 
 ```powershell
 Get-MessageTraceV2 -StartDate (Get-Date).AddDays(-10) -EndDate (Get-Date) -ResultSize 5000 |
@@ -116,30 +117,34 @@ Get-MessageTraceV2 -StartDate (Get-Date).AddDays(-10) -EndDate (Get-Date) -Resul
 ```
 
 <details class="options-details">
-<summary>Alternativer forklart</summary>
+<summary>Forklaring av alternativer</summary>
 
 | Alternativ | Virkning |
 |---|---|
 | `-StartDate` / `-EndDate` | Søkeperiode; Exchange Online leverer maksimalt de siste 90 dagene, og høyst 10 dager per spørring |
 | `-ResultSize 5000` | Maksimalt antall treff per spørring |
-| `Where-Object …` | Beholder e-poster fra PSTN-talepostdomenet eller med talepostemne |
-| `Group-Object RecipientAddress` | Teller talepostene per mottaker |
+| `Where-Object …` | Beholder e-poster fra PSTN-voicemail-domenet eller med voicemail-emne |
+| `Group-Object RecipientAddress` | Teller voicemail per mottaker |
 
 </details>
 
-Mottakerlisten viser hvilke postbokser og delte postbokser som mottar taleposter. Der er det verdt å se på innboksregler (`Get-InboxRule -Mailbox <Adresse>`) og tilknyttede flyter.
+Mottakerlisten viser hvilke postbokser og gruppepostbokser som mottar voicemail. Der er det verdt å se på innboksregler (`Get-InboxRule -Mailbox <Adresse>`) og tilknyttede flyter.
 
 ## Hva som må gjøres
 
-1.  Legg om regler til emne i stedet for avsender: Tilpass nye betingelser til de fremtidige emnemønstrene `- Voicemail (` og `- Shared voicemail in `. Inntil utrullingen har nådd din egen tenant, bør gamle og nye betingelser brukes parallelt.
+1.  Legg om regler fra avsender til emne: Tilpass nye betingelser til de fremtidige emnemønstrene `- Voicemail (` og `- Shared voicemail in `. Frem til utrullingen har nådd egen tenant, bør gamle og nye betingelser kjøres parallelt.
 
-2.  Fjern tillatelser for `skype.voicemail.microsoft.com` etter utrullingen. E-poster fra eget leierdomene trenger ikke noe unntak; en tillatelse for eget domene vil være en sikkerhetsrisiko fordi den forenkler spoofing.
+2.  Fjern tillatelser for `skype.voicemail.microsoft.com` etter utrullingen. E-poster fra eget tenant-domene trenger ikke unntak; en tillatelse for eget domene vil være en sikkerhetsrisiko fordi den letter spoofing.
 
-3.  Tilpass automatiseringer som leser innringerens nummer fra avsenderen. Nummeret vil fremover stå i parentes i emnefeltet, eller ved ukjente innringere rett etter `Unidentified:`.
+3.  Tilpass automatiseringer som leser innringerens nummer fra avsenderen. Nummeret vil fremover stå i parentes i emnefeltet, eller for ukjente innringere rett etter `Unidentified:`.
 
-4.  Forbered eget avsenderdomene: Microsoft varsler at konfigurasjonsveiledningen for sending under eget domene kommer i oppfølgingsmeldingen. Hvis DMARC for dette domenet er satt til `p=reject`, må SPF og DKIM dekke sending fra Exchange Online, ellers havner talepostene i karantene.
+4.  Forbered eget avsenderdomene: Microsoft vil kunngjøre konfigurasjonsveiledningen for sending fra eget domene i oppfølgingsmeldingen. Hvis DMARC for dette domenet er satt til `p=reject`, må SPF og DKIM dekke sending fra Exchange Online, ellers havner voicemailene i karantene.
 
-5.  Informer brukere og servicedesk: Avsender «Microsoft Teams», innringerdata i emnefeltet, og det er ikke lenger mulig å svare innringeren via e-post.
+5.  Informer brukere og servicedesk: Avsender «Microsoft Teams», innringerdata i emnefeltet, og det er ikke lenger mulig å svare innringeren per e-post.
+
+## Endringslogg
+
+- **13. desember 2026:** Korrigert: De nye emnemønstrene for delt voicemail varierer avhengig av Teams-til-Teams- eller PSTN-anrop og av om en Entra-kontakt blir funnet.
 
 ## Kilder
 
@@ -147,6 +152,6 @@ Mottakerlisten viser hvilke postbokser og delte postbokser som mottar taleposter
 
 2.  [Microsoft Learn: Get-MessageTraceV2](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-messagetracev2): parametere og begrensninger for meldingssporing i Exchange Online.
 
-3.  [Microsoft Learn: Get-TenantAllowBlockListItems](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-tenantallowblocklistitems): lesing av Tenant Allow/Block List.
+3.  [Microsoft Learn: Get-TenantAllowBlockListItems](https://learn.microsoft.com/en-us/powershell/module/exchangepowershell/get-tenantallowblocklistitems): henting av Tenant Allow/Block List.
 
-4.  [Microsoft Learn: Set up voicemail for Teams](https://learn.microsoft.com/en-us/microsoftteams/set-up-phone-system-voicemail): grunnleggende informasjon om Teams-talepost og levering via e-post.
+4.  [Microsoft Learn: Set up voicemail for Teams](https://learn.microsoft.com/en-us/microsoftteams/set-up-phone-system-voicemail): grunnleggende informasjon om Teams-voicemail og levering via e-post.

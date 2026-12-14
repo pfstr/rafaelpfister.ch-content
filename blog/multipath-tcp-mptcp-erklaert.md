@@ -3,6 +3,7 @@ title: "Multipath TCP (MPTCP) unter Linux: Funktionsweise, Geschichte und Prüfu
 navTitle: "MPTCP unter Linux"
 description: "Multipath TCP verteilt eine TCP-Verbindung auf mehrere Netzwerkpfade. Seit Go 1.24 lauschen viele Go-Dienste unter Linux per MPTCP, ohne dass jemand das eingerichtet hat. Mit CVE-2026-98432 ist das relevant geworden. Der Artikel erklärt das Protokoll, seine Geschichte und wie Sie prüfen, ob Sie MPTCP abschalten können."
 date: "2026-11-02"
+aktualisiert: "2026-12-13"
 kategorie: "Linux-Kernel"
 timeToRead: "10 Min. Lesezeit"
 themen:
@@ -65,7 +66,7 @@ Für normale Clients ändert das nichts: Sie senden kein `MP_CAPABLE`, und die V
 
 CVE-2026-98432 ist ein Use-after-free beim Aufbau von IPv4-TCP-Verbindungen mit IP-Optionen (CVSS 3.1: 9.8). Betroffen ist laut CVE-Eintrag Linux ab Version 4.4. Der Fehler selbst betrifft jeden TCP-Listener, nicht nur MPTCP. Für die Ausnutzung bis zu Root-Rechten wurde jedoch bisher nur eine Kette über einen MPTCP-Listener gezeigt; laut lilting.ch hat Anthropic sie am 27. Oktober 2026 in einer Laborumgebung vorgeführt. Ob Root-Rechte auch ohne MPTCP erreichbar sind, ist offen.
 
-Upstream ist der Fehler in den Stable-Kerneln 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 und 7.2.10 sowie in Mainline 7.3 behoben (Commit „ipv4: free inet_opt and ireq_opt after an RCU grace period"). Ubuntu führte am 30. Oktober 2026 die LTS-Versionen 22.04, 24.04 und 26.04 noch als „Vulnerable, work in progress"; für 26.04 ist der Fix in `linux` 7.0.0-43.43 vorgesehen. Distributionen portieren Fixes zurück; massgebend ist deshalb die Paketversion aus dem Advisory der Distribution, nicht die Kernel-Hauptversion.
+Upstream ist der Fehler in den Stable-Kerneln 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 und 7.2.10 sowie in Mainline 7.3 behoben (Commit „ipv4: free inet_opt and ireq_opt after an RCU grace period"). Ubuntu stellt die Fixes inzwischen für die LTS-Versionen 22.04, 24.04 und 26.04 bereit: in `linux` 5.15.0-203.213, 6.8.0-149.149 beziehungsweise 7.0.0-43.43. Distributionen portieren Fixes zurück; massgebend ist deshalb die Paketversion aus dem Advisory der Distribution, nicht die Kernel-Hauptversion.
 
 MPTCP abzuschalten entfernt die Voraussetzung des gezeigten Exploits. Die Lücke im IPv4-TCP-Code bleibt bestehen, bis der aktualisierte Kernel installiert und gebootet ist.
 
@@ -231,6 +232,10 @@ ss -Mln
 
 Erwartet werden `0` und keine Zeile unter dem Tabellenkopf von `ss`. Die Dienste lauschen danach weiterhin auf denselben Ports, sichtbar mit `ss -tln`. Rückgängig machen lässt sich die Umstellung, indem Sie die Datei unter `/etc/sysctl.d/` löschen und den Host neu starten.
 
+## Änderungsverlauf
+
+- **13. Dezember 2026:** Ergänzt: Ubuntu stellt für 22.04, 24.04 und 26.04 Fixpakete für CVE-2026-98432 bereit. Korrigiert: Der frühere Hinweis auf noch ausstehende Ubuntu-Fixes ist nicht mehr aktuell.
+
 ## Quellen
 
 1.  [RFC 8684: TCP Extensions for Multipath Operation with Multiple Addresses](https://datatracker.ietf.org/doc/html/rfc8684): Spezifikation von MPTCP Version 1 (März 2020) mit Subflows, `MP_CAPABLE`, Data Sequence Number und Fallback.
@@ -255,6 +260,8 @@ Erwartet werden `0` und keine Zeile unter dem Tabellenkopf von `ss`. Die Dienste
 
 11.  [Wikipedia: Multipath TCP](https://en.wikipedia.org/wiki/Multipath_TCP): Überblick über Implementierungen und Einsätze (UCLouvain, Apple, KT, 3GPP ATSSS).
 
-12.  [Ubuntu Security: CVE-2026-98432](https://ubuntu.com/security/CVE-2026-98432): Status der Ubuntu-Kernel je Release und vorgesehene Fixversionen.
+12.  [Ubuntu Security: CVE-2026-98432](https://ubuntu.com/security/CVE-2026-98432): Status der Ubuntu-Kernel je Release und Fixpakete.
 
-13.  [lilting.ch: CVE-2026-98432 Linux TCP Use-After-Free](https://lilting.ch/en/articles/linux-ipv4-tcp-options-uaf-mptcp-rce): Einordnung der Ausnutzbarkeit, Rolle von MPTCP und Fixversionen der Stable-Kernel.
+13.  [Anthropic: Discovering and exploiting vulnerabilities in critical, real-world software with Claude](https://www.anthropic.com/research/discovering-vulnerabilities-with-claude): Dokumentation des gezeigten Root-Exploits gegen einen MPTCP-Listener.
+
+14.  [lilting.ch: CVE-2026-98432 Linux TCP Use-After-Free](https://lilting.ch/en/articles/linux-ipv4-tcp-options-uaf-mptcp-rce): Einordnung der Ausnutzbarkeit, Rolle von MPTCP und Fixversionen der Stable-Kernel.
