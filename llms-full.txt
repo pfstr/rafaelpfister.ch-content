@@ -14,6 +14,144 @@ Diese Datei enthält die Volltexte aller verfügbaren Blog-Sprachversionen in Ma
 
 ----
 
+# Zimbra Collaboration 10.1.23: 20 Sicherheits-Fixes, Modern UI 5.0.0 mit CSP und neue Installationsreihenfolge
+
+URL: https://rafaelpfister.ch/blog/zimbra-releases-10-1-23
+Datum: 2026-12-17
+
+# Zimbra Collaboration 10.1.23: 20 Sicherheits-Fixes, Modern UI 5.0.0 mit CSP und neue Installationsreihenfolge
+
+Zimbra hat am 17. Dezember 2026 das Patch-Release 10.1.23 von Zimbra Collaboration veröffentlicht. Die Release Notes führen 20 Sicherheits-Fixes auf, darunter zwei authentifizierte Remote-Code-Execution-Lücken, eine Command Injection, eine Rechteausweitung über `sudo`, eine Umgehung der Autorisierung bei der Postfach-Delegation und zahlreiche XSS-Lücken im Classic Web Client. Das mitgelieferte OpenJDK wird auf 17.0.21.1 angehoben und schliesst damit Java4Shell (CVE-2026-114938). Dazu kommen Modern UI 5.0.0 mit Content Security Policy (CSP), MFA für Exchange ActiveSync und rund 20 Fehlerbehebungen. Das Release ändert die Installation: Die Modern-UI-Pakete werden getrennt von `zimbra-patch` installiert, eigene Modern-Zimlets müssen vorher angepasst werden. Es richtet sich an alle Betreiber von Zimbra 10.1. Der vorherige Stand mit den NGINX-Fixes im Proxy ist im Artikel zu [Zimbra Collaboration 10.1.22](/blog/zimbra-releases-10-1-22) beschrieben.
+
+## Die Versionen im Überblick
+
+| Version | Datum | Art | Kernpunkte |
+|---|---|---|---|
+| 10.1.23 | 17.12.2026 | Patch-Release | 20 Sicherheits-Fixes (u. a. RCE, Command Injection, XSS, OpenJDK 17.0.21.1 gegen CVE-2026-114938), Modern UI 5.0.0 mit CSP, MFA für ActiveSync, getrennte Installation der Modern-UI-Pakete |
+
+## Sicherheits-Fixes in 10.1.23
+
+Die Tabelle der Sicherheits-Fixes in den Release Notes enthält nur eine Beschreibung je Eintrag, ohne CVE-Kennung, CVSS-Wert oder Einstufung; Ausnahmen sind die beiden OpenJDK-Einträge. Die Seite Zimbra Security Advisories enthielt am 17. Dezember 2026 noch keine Einträge zu 10.1.23. Keiner der Fixes ist in den Release Notes als ausgenutzt gekennzeichnet.
+
+Fixes am Server:
+
+- **Authentifizierte Remote Code Execution (zwei Lücken):** In der Admin SOAP API wird das Attribut `zimbraMtaMyNetworks` jetzt streng validiert; bei der Erzeugung der Konfiguration wird das Attribut `zimbraSpamSubjectTag` korrekt maskiert. Beide Lücken setzen eine Anmeldung voraus.
+- **Command Injection in `zmauditswatch`:** Die Lücke erlaubte die Ausführung nicht autorisierter Systembefehle, wenn `zimbra_additional_logging` aktiviert ist.
+- **Lokale Rechteausweitung:** Die `sudo`-Berechtigungen für das Werkzeug `zmunbound` sind eingeschränkt.
+- **Umgehung der Autorisierung bei der Postfach-Delegation:** Zimbra hat die alten SOAP-Handler `GrantPermissionRequest` und `RevokePermissionRequest` entfernt. Prüfen Sie, ob eigene Skripte oder Integrationen diese Requests noch verwenden.
+- **Versand über externe virtuelle Konten:** Externe virtuelle Konten konnten über veränderte SOAP-Requests Nachrichten versenden und im Ordner „Gesendet" interner Benutzer ablegen. Der Server prüft jetzt, ob das Konto zum angemeldeten Benutzer passt und ob das externe Konto senden darf (ZBUG-5175).
+
+Fixes im Web Client:
+
+- **Reflected XSS auf der Login-Seite** über den GET-Parameter `zrememberme`.
+- **Stored XSS über präparierte HTML-E-Mails** im Classic Web App, die beim Anzeigen Skriptcode ausführen; die Release Notes bezeichnen diese Lücke als kritisch.
+- **Weitere XSS-Lücken im Classic Web Client:** präparierte Organisator-Adressen im Kalender (beim Vorschlagen einer neuen Besprechungszeit), Teilnehmer-Adressen von Kalenderressourcen, Anzeigenamen von Absendern, der Attach-Mail-Picker, die HTML-Druckansicht von Konversationen (Betreff) und freigegebenen Ordnern (Metadaten), Dokumentvorschauen (Ersteller-Metadaten aus importierten Archiven), Kontaktbilder in freigegebenen Adressbüchern und XML-Anhänge.
+
+Fixes in mitgelieferten Komponenten:
+
+- **zimbra-php** ist auf 8.3.37 aktualisiert; die Release Notes nennen „multiple security vulnerabilities", aber keine CVE-Kennungen.
+- **OpenJDK 17.0.21.1** behebt CVE-2026-114938 (Java4Shell). Oracle bewertet die Lücke als CNA mit CVSS 3.1 8.1 (Heap-based Buffer Overflow, CWE-122, hohe Angriffskomplexität, ohne Anmeldung über das Netzwerk). Die CISA-ADP-Bewertung im CVE-Eintrag lautet „Exploitation: none". Hintergrund und Bedingungen beschreibt der Artikel [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938).
+- **OpenJDK-Truststore:** Zimbra hat betroffene CA-Zertifikate aus dem Truststore entfernt, um CVE-2026-91403 zu beheben. Oracle bewertet diese Lücke in der JSSE-Komponente mit CVSS 3.1 9.1 (ohne Anmeldung über das Netzwerk, Auswirkung auf Vertraulichkeit und Integrität); CISA-ADP ordnet sie CWE-327 zu und vermerkt „Exploitation: none". Welche CA-Zertifikate entfernt wurden, nennen die Release Notes nicht.
+
+In keinem der beiden CVE-Einträge ist ein Eintrag im CISA-KEV-Katalog vermerkt (Stand 17. Dezember 2026).
+
+## Modern UI 5.0.0 und Content Security Policy
+
+Das Modern Web App wechselt von 4.x auf Modern UI 5.0.0, das auf Node.js 24 LTS und npm 11 aufbaut und CSP nativ unterstützt. Die Policy wird über das Attribut `zimbraReverseProxyModernCSPPolicy` verwaltet, der Modus über `zimbraReverseProxyModernCSP`. Beim Einsatz der CloudSuite-Zimlets (Google Drive, Dropbox, Slack) müssen deren Origins in die Policy aufgenommen werden.
+
+Eigene Modern-Zimlets, die für 10.1.22 oder früher gebaut wurden, müssen vor der Installation der Modern-UI-Pakete mit Node.js 24, npm 11 und `@zimbra/zimlet-cli` 20.0.0 neu gebaut und an die strengere CSP angepasst werden. Zimlets für das Classic Web App sind laut Installationsanleitung nicht betroffen.
+
+Laut Installationsanleitung ist CSP in Multi-Server-Umgebungen standardmässig aktiv. Setzen Sie CSP auf dem ersten LDAP-Server vor dem Update auf `off`, prüfen Sie den Wert und starten Sie auf jedem Proxy-Server den Proxy neu (als Benutzer `zimbra`):
+
+```bash
+zmprov -l mcf zimbraReverseProxyModernCSP off
+zmprov -l gcf zimbraReverseProxyModernCSP
+zmproxyctl restart
+```
+
+<details class="options-details">
+<summary>Optionen erklärt</summary>
+
+| Option | Wirkung |
+|---|---|
+| `-l` | `zmprov` schreibt bzw. liest direkt im LDAP statt über SOAP |
+| `mcf` | modifyConfig: setzt ein globales Konfigurationsattribut |
+| `gcf` | getConfig: zeigt den aktuellen Wert eines globalen Attributs |
+| `off`, `report-only`, `enforce` | CSP ausgeschaltet, nur protokollierend oder durchgesetzt |
+
+</details>
+
+Erst wenn alle Server aktualisiert und alle Zimlets migriert sind, setzen Sie den Wert auf `report-only` und prüfen die Browser-Konsole auf CSP-Verstösse; ohne Verstösse folgt `enforce`. Nach jeder Änderung ist `zmproxyctl restart` auf jedem Proxy-Server nötig. CSP-Einstellungen auf Domain-Ebene können die globale Einstellung übersteuern.
+
+## Weitere Neuerungen
+
+- **Authentifizierung:** MFA für Exchange ActiveSync bei Domains mit Okta-Anmeldung (Passwort plus TOTP), IdP-gestützte MFA für EAS (`custom:idp-ropc`), ein Schalter für Trusted Devices in der Admin Console und natives OAuth2 für die Zimbra-Native-App. Für EAS-MFA ist auf allen Mailbox-Servern zusätzlich das Paket `zimbra-extension-thirdparty-mfa` nötig. Die Installation aktiviert die Funktion nicht. Eine Domain darf erst auf `custom:idp-ropc` gesetzt werden, wenn alle Mailbox-Server auf 10.1.23 stehen und die Extension installiert ist. Die Release Notes warnen, dass eine Abweichung von der Reihenfolge im Admin Guide zu wiederholten Anmeldefehlern, Sperren durch den Rejection Cache oder gesperrten Okta-Konten führen kann.
+- **Modern Web App:** 27 zusätzliche afrikanische Sprachen, eine Einstellung zur Skalierung des Kalenders, Lucide-Icons, Suche nach Absender und Betreff, neue Tastenkürzel, Autocomplete über das Zimlet `zimbra-zimlet-autocomplete` sowie eine wörterbuchbasierte Rechtschreibprüfung, die sich über `zimbraPrefSpellCheckBeforeSend` vor dem Senden erzwingen lässt.
+
+## Fehlerbehebungen
+
+Aus den behobenen Fehlern sind für den Betrieb vor allem diese relevant:
+
+- ZBUG-5493: NullPointerException beim MIME-Parsing, die zu Fehlern bei der LMTP-Zustellung führte.
+- ZBUG-5676: `zmrabbitmqctl` konnte Neustarts verhindern.
+- ZBUG-5664: Lange Passwörter mit `]]` wurden fälschlich abgelehnt.
+- ZBUG-5079: OutOfMemoryError beim REST-Export; ZBUG-4969: Importe schlugen im Wartungsmodus fehl.
+- ZBUG-5723 und ZBUG-5655: „Send as Attachment" in ZCO 1952 und beschädigte Signaturformatierung in Outlook (ZCO, neu Build 1953).
+- ZBUG-5267, ZBUG-4722, ZBUG-2512: EWS-Fehler mit fremden Postfächern im Absenderfeld, bei der Synchronisation mit Apple Mail und bei mehreren EWS-Konten.
+- ZBUG-5440: Anhänge in Boxer über ActiveSync wurden nicht fertig geladen.
+- ZBUG-5487: Die Suche im Modern Web App war auf 100 Treffer begrenzt.
+
+## Installation des Patches
+
+Die Installationsanleitung für 10.1.23 nennt für Multi-Server-Umgebungen die Reihenfolge LDAP, LDS, MTA, Proxy und zuletzt Mailbox. Patches sind kumulativ, ein automatisches Rollback gibt es nicht, und nach dem Update lässt sich nicht auf das vorherige Release zurückkehren. Erstellen Sie vorher ein vollständiges Backup und sichern Sie Konfigurationen Dritter wie SAML, da der Patch sie überschreibt.
+
+Auf den Mailbox-Servern unterscheidet die Anleitung zwei Fälle. Ohne eigene Modern-Zimlets ist ein Systemupdate (`yum update` bzw. `apt upgrade`) möglich, das auch die Modern-UI-Pakete aktualisiert. Mit eigenen Modern-Zimlets werden die Pakete einzeln installiert und die Modern-UI-Pakete erst nach der Anpassung der Zimlets; unter RHEL lauten die Schritte gemäss Anleitung (als `root`, Neustart als `zimbra`):
+
+```bash
+yum clean metadata
+yum check-update
+yum install zimbra-patch
+yum install zimbra-modern-ui zimbra-modern-zimlets zimbra-zimlet-document-editor
+su - zimbra
+zmmailboxdctl restart
+```
+
+Unter Ubuntu ersetzt `apt-get update` die beiden `yum`-Befehle zur Aktualisierung der Metadaten, die Pakete werden mit `apt-get install` installiert. Für die anderen Rollen nennt die Anleitung die Pakete `zimbra-ldap-patch`, `zimbra-lds-patch`, `zimbra-mta-patch` und `zimbra-proxy-patch` mit den jeweiligen Neustarts. Ab Patch 10.1.24, laut Release Notes für Februar 2027 geplant, installiert `zimbra-patch` die Modern-UI-Pakete wieder mit.
+
+## Bekannte Probleme
+
+- **Abgelaufener GPG-Schlüssel unter Ubuntu (offen):** Die Installationsanleitung für 10.1.23 weist weiterhin darauf hin, dass der GPG-Schlüssel der Zimbra-Pakete für Ubuntu abgelaufen ist und vor dem Update ein neuer Schlüssel bezogen werden muss; den Befehl dazu enthält die Anleitung.
+- **NGINX-Version in Schwachstellenscannern (unverändert):** Das Paket `zimbra-nginx` steht in 10.1.23 auf Build 1.24.0-1zimbra8.8b10, die NGINX-Version im Paketnamen bleibt 1.24.0. Scanner, die nur die Versionsnummer auswerten, können die in 10.1.22 behobenen NGINX-Lücken deshalb weiter melden. Was sich gegenüber Build 8.8b9 geändert hat, nennen die Release Notes nicht.
+- Eigene Known Issues führen die Release Notes zu 10.1.23 nicht auf.
+
+## Supportstand anderer Branches
+
+Auf der Seite Zimbra Releases ist für 10.0 das Ende des General Support am 30. Juni 2025 vermerkt, für 9.0 das Ende der Technical Guidance am 30. Juni 2025. Ein Enddatum für den 10.1-Branch nennt die Seite nicht (Stand 17. Dezember 2026).
+
+## Empfohlenes Vorgehen
+
+Aktualisieren Sie alle Zimbra-10.1-Server auf 10.1.23. Prüfen Sie vorher, ob eigene Modern-Zimlets im Einsatz sind, und bauen Sie diese gegebenenfalls mit Node.js 24, npm 11 und `@zimbra/zimlet-cli` 20.0.0 neu. Erstellen Sie ein vollständiges Backup, sichern Sie SAML- und andere Fremdkonfigurationen, setzen Sie CSP auf `off` und spielen Sie den Patch in der Reihenfolge LDAP, LDS, MTA, Proxy, Mailbox ein. Installieren Sie die Modern-UI-Pakete erst nach der Anpassung der Zimlets und aktivieren Sie CSP danach über `report-only` und `enforce`. EAS-MFA aktivieren Sie erst, wenn alle Mailbox-Server aktualisiert sind und die Extension installiert ist. Für 10.0 und 9.0 ist auf der Releases-Seite kein Patch mit diesen Fixes aufgeführt; beide Branches haben das Supportende erreicht.
+
+## Quellen
+
+1.  [Zimbra Wiki: Zimbra Releases/10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23): Release Notes mit Datum, Neuerungen, Sicherheits-Fixes, Fehlerbehebungen und Paketliste.
+
+2.  [Zimbra Wiki: Patch Installation 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23/patch_installation): Installationsschritte, Reihenfolge, CSP-Befehle, Modern-UI-Pakete, GPG-Schlüssel und EAS-MFA-Extension.
+
+3.  [Zimbra Wiki: Zimbra Releases](https://wiki.zimbra.com/wiki/Zimbra_Releases): Versionsübersicht mit aktuellem Patch-Stand und Supportende von 10.0 und 9.0.
+
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): Übersicht der Sicherheits-Fixes; Einträge zu 10.1.23 fehlten am 17. Dezember 2026 noch.
+
+5.  [CVE.org: CVE-2026-114938](https://www.cve.org/CVERecord?id=CVE-2026-114938): Java4Shell, Heap-based Buffer Overflow in OpenJDK, CVSS 3.1 8.1 (Oracle).
+
+6.  [CVE.org: CVE-2026-91403](https://www.cve.org/CVERecord?id=CVE-2026-91403): Lücke in der JSSE-Komponente von Java SE, CVSS 3.1 9.1 (Oracle).
+
+7.  [Zimbra Collaboration 10.1.22: Fixes für fünf NGINX-Schwachstellen im Proxy](/blog/zimbra-releases-10-1-22): Vorheriger Release-Artikel mit den NGINX-Fixes und den offenen Punkten.
+
+8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Hintergrund zur OpenJDK-Lücke, betroffene Konfigurationen und Workaround.
+
+----
+
 # S/MIME mit Organisationseintrag: organizationIdentifier und UID im Zertifikat
 
 URL: https://rafaelpfister.ch/blog/smime-organisation-uid
@@ -26586,6 +26724,53 @@ Under Art. 14 para. 2bis OR, only a qualified electronic signature with a qualif
 
 ----
 
+# Proofpoint Essentials December 2026: Archive Import limit and five fixes
+
+URL: https://rafaelpfister.ch/en/blog/proofpoint-essentials-december-2026-archive-import-limit-and-five-fixes
+Datum: 2026-12-14
+
+# Proofpoint Essentials December 2026: Archive Import limit and five fixes
+
+On December 14, 2026, Proofpoint published release notes for Proofpoint Essentials, the cloud email security service for small and medium-sized businesses. According to Proofpoint, the release will be available to all customers by December 18, 2026 and requires no action. It introduces a 375 MB size limit per EML file in Archive Import and fixes five errors, including one where bulk actions using Release & Approve could incorrectly add addresses from the organization's own domain to the Safe Senders List. The release notes do not list security fixes with CVEs. The release is intended for administrators and partners managing Proofpoint Essentials; it does not affect operators of Proofpoint Protection Server (PPS, on-premises). The change from the November 12, 2026 release described in the article on [Proofpoint Essentials November 2026](/blog/proofpoint-essentials-november-2026) remains outstanding: One-Click Message Pull and Automatic Remediation will require the Microsoft Graph permission `Mail-Advanced.ReadWrite.All` as of January 1, 2027.
+
+## Version overview
+
+| Version | Date | Type | Key points |
+|---|---|---|---|
+| Release of December 14, 2026 | 12/14/2026 (rollout through 12/18/2026) | Improvement and fixes | EML files in Archive Import limited to 375 MB, five fixes (Safe Senders List, CSV import, log details, error banner, Azure Client Secret expiration date) |
+
+## Archive Import: maximum 375 MB per EML file
+
+According to the release notes, Archive Import now has a limit for individual EML files: each file may be no larger than 375 MB. The release notes do not state how Proofpoint Essentials handles larger files (as of December 14, 2026). If you are planning an import of legacy data, check beforehand whether any individual EML files exceed 375 MB and handle them separately.
+
+## Fixes
+
+According to Proofpoint, the release fixes these errors:
+
+- **Release & Approve as a bulk action:** Addresses from the organization's own domain could incorrectly be added to the Safe Senders List. After the release has been rolled out, check whether your organization's Safe Senders List contains entries with addresses from your own domain that were created through this bulk action, and remove them if necessary. The release notes do not specify a separate step for this and do not mention existing entries.
+- **CSV import:** A user's primary address was repeated in the alias columns.
+- **Log details:** For messages with attachments, the log details displayed “Attachment: none".
+- **Integrations:** An error banner appeared for a successful integration.
+- **Azure Client Secret:** The expiration date of the Azure Client Secret now matches, in the customer table and Azure settings, the secret actually used by Proofpoint Essentials. Use the displayed expiration date after the rollout to plan renewal of the secret in the Entra app.
+
+## Known issues
+
+The release notes from December 14, 2026 do not list any known issues. One item remains outstanding from the previous article:
+
+- **Graph permission `Mail-Advanced.ReadWrite.All` (outstanding):** According to the November 12, 2026 release, One-Click Message Pull and Automatic Remediation will require this application permission after January 1, 2027. According to the Microsoft 365 Developer Blog, Microsoft will enforce the restriction on editing sensitive properties of sent or received messages through the Graph API starting December 31, 2026; the page does not mention a postponement (as of December 14, 2026). The December release does not change this. The steps for the Microsoft Integration App and manually created Entra applications are available in the article on [Proofpoint Essentials November 2026](/blog/proofpoint-essentials-november-2026).
+
+## Recommended approach
+
+No action is required for the December 14, 2026 release; Proofpoint will roll it out to all customers by December 18, 2026. If you have not already done so, add the permission `Mail-Advanced.ReadWrite.All` in the Entra app for Proofpoint Essentials before December 31, 2026 and have admin consent granted. After the rollout, check the now correctly displayed expiration date of the Azure Client Secret and review the Safe Senders List for entries with addresses from your own domain. Before an Archive Import, check whether individual EML files exceed the 375 MB limit.
+
+## Sources
+
+1.  [Proofpoint Essentials: Release Notes](https://help.proofpoint.com/Essentials/Additional_Resources/Release_Notes): entries from December 14, 2026 (rollout through December 18, 2026, Archive Import limit, five fixes) and November 12, 2026 (permission `Mail-Advanced.ReadWrite.All` from January 1, 2027).
+
+2.  [Microsoft 365 Developer Blog: Graph API updates to sensitive email properties](https://devblogs.microsoft.com/microsoft365dev/graph-api-updates-to-sensitive-email-properties/): enforcement from December 31, 2026, Mail-Advanced permissions with admin consent, no postponement noted.
+
+----
+
 # Paperless-ngx 3.5.1 and 3.6.0: OCR Templates, Secure Cookies, and Search Index Update
 
 URL: https://rafaelpfister.ch/en/blog/paperless-ngx-3-5-1-and-3-6-0-ocr-templates-secure-cookies-and-search-index-update
@@ -52755,6 +52940,53 @@ Seule la signature électronique qualifiée avec horodatage qualifié est assimi
 11.  [Code de procédure civile (CPC)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 relatif à la libre appréciation des preuves.
 
 12.  [Règlement (UE) n° 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25, al. 2 sur l’assimilation de la signature électronique qualifiée à la signature manuscrite.
+
+----
+
+# Proofpoint Essentials décembre 2026 : limite pour Archive Import et cinq correctifs
+
+URL: https://rafaelpfister.ch/fr/blog/proofpoint-essentials-decembre-2026-limite-pour-archive-import-et-cinq-correctifs
+Datum: 2026-12-14
+
+# Proofpoint Essentials décembre 2026 : limite pour Archive Import et cinq correctifs
+
+Le 14 décembre 2026, Proofpoint a publié les notes de version de Proofpoint Essentials, le service cloud de sécurité des e-mails destiné aux petites et moyennes entreprises. Selon Proofpoint, cette version sera disponible pour tous les clients d’ici le 18 décembre 2026 et ne requiert aucune action. Elle introduit une limite de taille de 375 Mo par fichier EML dans Archive Import et corrige cinq erreurs, dont une qui pouvait entraîner l’ajout erroné d’adresses du propre domaine à la Safe Senders List lors d’actions en masse avec Release & Approve. Les notes de version ne mentionnent aucun correctif de sécurité avec CVE. Cette version s’adresse aux administrateurs et partenaires qui gèrent Proofpoint Essentials ; elle ne concerne pas les opérateurs de Proofpoint Protection Server (PPS, On-Premises). La modification de la version du 12 novembre 2026 reste en suspens, décrite dans l’article sur [Proofpoint Essentials novembre 2026](/blog/proofpoint-essentials-november-2026) : One-Click Message Pull et Automatic Remediation nécessitent, à partir du 1er janvier 2027, l’autorisation Microsoft Graph `Mail-Advanced.ReadWrite.All`.
+
+## Vue d’ensemble des versions
+
+| Version | Date | Type | Points clés |
+|---|---|---|---|
+| Version du 14 décembre 2026 | 14.12.2026 (déploiement jusqu’au 18.12.2026) | Amélioration et correctifs | Fichiers EML dans Archive Import limités à 375 Mo, cinq correctifs (Safe Senders List, import CSV, détails des journaux, bannière d’erreur, date d’expiration du Azure Client Secret) |
+
+## Archive Import : 375 Mo maximum par fichier EML
+
+Selon les notes de version, Archive Import applique désormais une limite aux fichiers EML individuels : chaque fichier ne peut pas dépasser 375 Mo. Les notes de version n’indiquent pas comment Proofpoint Essentials traite les fichiers plus volumineux (état au 14 décembre 2026). Si vous prévoyez d’importer des données historiques, vérifiez au préalable si certains fichiers EML dépassent 375 Mo et traitez-les séparément.
+
+## Correctifs
+
+Selon Proofpoint, cette version corrige les erreurs suivantes :
+
+- **Release & Approve en tant qu’action en masse :** Des adresses du propre domaine pouvaient être ajoutées par erreur à la Safe Senders List. Après le déploiement de la version, vérifiez si la Safe Senders List de votre organisation contient des entrées avec des adresses de votre propre domaine générées par cette action en masse et supprimez-les si nécessaire. Les notes de version n’indiquent pas d’étape spécifique à ce sujet ; elles ne mentionnent pas les entrées existantes.
+- **Import CSV :** L’adresse principale d’un utilisateur était répétée dans les colonnes d’alias.
+- **Détails des journaux :** Pour les messages contenant une pièce jointe, les détails des journaux indiquaient « Attachment: none ».
+- **Intégrations :** Une bannière d’erreur s’affichait malgré une intégration réussie.
+- **Azure Client Secret :** La date d’expiration du Azure Client Secret correspond désormais, dans le tableau des clients et dans les paramètres Azure, au secret effectivement utilisé par Proofpoint Essentials. Utilisez la date d’expiration affichée après le déploiement pour planifier le renouvellement du secret dans l’application Entra.
+
+## Problèmes connus
+
+Les notes de version du 14 décembre 2026 ne mentionnent aucun problème connu. Un point du précédent article reste ouvert :
+
+- **Autorisation Graph `Mail-Advanced.ReadWrite.All` (en attente) :** Selon la version du 12 novembre 2026, One-Click Message Pull et Automatic Remediation nécessiteront cette autorisation d’application après le 1er janvier 2027. Selon le Microsoft 365 Developer Blog, Microsoft appliquera à partir du 31 décembre 2026 la restriction concernant la modification de propriétés sensibles des messages envoyés ou reçus via l’API Graph ; la page ne mentionne aucun report (état au 14 décembre 2026). La version de décembre ne change rien à cela. Les étapes pour Microsoft Integration App et les applications Entra créées manuellement figurent dans l’article sur [Proofpoint Essentials novembre 2026](/blog/proofpoint-essentials-november-2026).
+
+## Procédure recommandée
+
+Aucune action n’est nécessaire pour la version du 14 décembre 2026 ; Proofpoint la déploiera auprès de tous les clients d’ici le 18 décembre 2026. Si ce n’est pas encore fait, ajoutez l’autorisation `Mail-Advanced.ReadWrite.All` dans l’application Entra pour Proofpoint Essentials avant le 31 décembre 2026 et faites accorder le consentement administrateur. Après le déploiement, vérifiez la date d’expiration désormais correctement affichée du Azure Client Secret ainsi que la Safe Senders List afin d’y repérer d’éventuelles entrées avec des adresses de votre propre domaine. Avant un Archive Import, vérifiez si certains fichiers EML dépassent la limite de 375 Mo.
+
+## Sources
+
+1.  [Proofpoint Essentials: Notes de version](https://help.proofpoint.com/Essentials/Additional_Resources/Release_Notes): entrées du 14 décembre 2026 (déploiement jusqu’au 18 décembre 2026, limite dans Archive Import, cinq correctifs) et du 12 novembre 2026 (autorisation `Mail-Advanced.ReadWrite.All` à partir du 1er janvier 2027).
+
+2.  [Microsoft 365 Developer Blog: Graph API updates to sensitive email properties](https://devblogs.microsoft.com/microsoft365dev/graph-api-updates-to-sensitive-email-properties/): application à partir du 31 décembre 2026, autorisations Mail-Advanced avec consentement administrateur, aucun report mentionné.
 
 ----
 
@@ -78929,6 +79161,53 @@ Ai sensi dell'art. 14 cpv. 2bis CO, soltanto la firma elettronica qualificata co
 
 ----
 
+# Proofpoint Essentials dicembre 2026: limite per Archive Import e cinque correzioni
+
+URL: https://rafaelpfister.ch/it/blog/proofpoint-essentials-dicembre-2026-limite-per-archive-import-e-cinque-correzioni
+Datum: 2026-12-14
+
+# Proofpoint Essentials dicembre 2026: limite per Archive Import e cinque correzioni
+
+Il 14 dicembre 2026, Proofpoint ha pubblicato le note di rilascio per Proofpoint Essentials, il servizio cloud per la sicurezza e-mail nelle piccole e medie imprese. Secondo Proofpoint, la release sarà disponibile per tutti i clienti entro il 18 dicembre 2026 e non richiede alcuna azione. Introduce un limite di dimensione di 375 MB per file EML in Archive Import e corregge cinque errori, tra cui uno per cui le azioni di massa con Release & Approve potevano aggiungere erroneamente alla Safe Senders List indirizzi del proprio dominio. Le note di rilascio non citano correzioni di sicurezza con CVE. La release è destinata ad amministratori e partner che gestiscono Proofpoint Essentials; non riguarda gli operatori di Proofpoint Protection Server (PPS, on-premises). Resta aperta la modifica della release del 12 novembre 2026, descritta nell’articolo su [Proofpoint Essentials novembre 2026](/blog/proofpoint-essentials-november-2026): One-Click Message Pull e Automatic Remediation richiederanno dal 1° gennaio 2027 l’autorizzazione Microsoft Graph `Mail-Advanced.ReadWrite.All`.
+
+## Panoramica delle versioni
+
+| Versione | Data | Tipo | Punti principali |
+|---|---|---|---|
+| Release del 14 dicembre 2026 | 14.12.2026 (distribuzione entro il 18.12.2026) | Miglioramenti e correzioni | File EML in Archive Import fino a 375 MB, cinque correzioni (Safe Senders List, importazione CSV, dettagli dei log, banner di errore, data di scadenza di Azure Client Secret) |
+
+## Archive Import: massimo 375 MB per file EML
+
+Secondo le note di rilascio, Archive Import prevede ora un limite per i singoli file EML: ciascun file può avere una dimensione massima di 375 MB. Le note di rilascio non indicano come Proofpoint Essentials gestisca file più grandi (al 14 dicembre 2026). Se pianificate un’importazione di dati storici, verificate prima se singoli file EML superano i 375 MB e gestiteli separatamente.
+
+## Correzioni
+
+Secondo Proofpoint, la release corregge i seguenti errori:
+
+- **Release & Approve come azione di massa:** gli indirizzi del proprio dominio potevano essere aggiunti erroneamente alla Safe Senders List. Dopo la distribuzione della release, verificate se la Safe Senders List della vostra organizzazione contiene voci con indirizzi del proprio dominio create tramite questa azione di massa e, se necessario, rimuovetele. Le note di rilascio non indicano un passaggio specifico e non menzionano le voci esistenti.
+- **Importazione CSV:** l’indirizzo principale di un utente veniva ripetuto nelle colonne degli alias.
+- **Dettagli dei log:** per i messaggi con allegato, nei dettagli dei log compariva “Attachment: none”.
+- **Integrazioni:** in caso di integrazione riuscita, compariva un banner di errore.
+- **Azure Client Secret:** la data di scadenza dell’Azure Client Secret nella tabella dei clienti e nelle impostazioni di Azure ora corrisponde al segreto effettivamente utilizzato da Proofpoint Essentials. Utilizzate la data di scadenza visualizzata dopo la distribuzione per pianificare il rinnovo del segreto nell’app Entra.
+
+## Problemi noti
+
+Le note di rilascio del 14 dicembre 2026 non indicano problemi noti. Rimane aperto un punto dell’articolo precedente:
+
+- **Autorizzazione Graph `Mail-Advanced.ReadWrite.All` (aperta):** secondo la release del 12 novembre 2026, One-Click Message Pull e Automatic Remediation richiederanno questa Application Permission dopo il 1° gennaio 2027. Secondo Microsoft 365 Developer Blog, Microsoft applicherà dal 31 dicembre 2026 la limitazione alla modifica di proprietà sensibili dei messaggi inviati o ricevuti tramite l’API Graph; la pagina non menziona alcun rinvio (al 14 dicembre 2026). La release di dicembre non modifica questa situazione. I passaggi per Microsoft Integration App e per le applicazioni Entra create manualmente sono disponibili nell’articolo su [Proofpoint Essentials novembre 2026](/blog/proofpoint-essentials-november-2026).
+
+## Procedura consigliata
+
+Per la release del 14 dicembre 2026 non è richiesta alcuna azione; Proofpoint la distribuirà a tutti i clienti entro il 18 dicembre 2026. Se non l’avete ancora fatto, aggiungete l’autorizzazione `Mail-Advanced.ReadWrite.All` nell’app Entra per Proofpoint Essentials entro il 31 dicembre 2026 e fate concedere il consenso dell’amministratore. Dopo la distribuzione, verificate la data di scadenza ora visualizzata correttamente dell’Azure Client Secret e la Safe Senders List per eventuali voci con indirizzi del proprio dominio. Prima di un Archive Import, verificate se singoli file EML superano il limite di 375 MB.
+
+## Fonti
+
+1.  [Proofpoint Essentials: Release Notes](https://help.proofpoint.com/Essentials/Additional_Resources/Release_Notes): voci del 14 dicembre 2026 (distribuzione entro il 18 dicembre 2026, limite in Archive Import, cinque correzioni) e del 12 novembre 2026 (autorizzazione `Mail-Advanced.ReadWrite.All` dal 1° gennaio 2027).
+
+2.  [Microsoft 365 Developer Blog: Graph API updates to sensitive email properties](https://devblogs.microsoft.com/microsoft365dev/graph-api-updates-to-sensitive-email-properties/): applicazione dal 31 dicembre 2026, autorizzazioni Mail-Advanced con consenso dell’amministratore, nessun rinvio indicato.
+
+----
+
 # Paperless-ngx 3.5.1 e 3.6.0: modelli OCR, cookie Secure e aggiornamento dell’indice di ricerca
 
 URL: https://rafaelpfister.ch/it/blog/paperless-ngx-3-5-1-e-3-6-0-modelli-ocr-cookie-secure-e-aggiornamento-dell-indice-di-ricerca
@@ -105100,6 +105379,53 @@ Según el art. 14, apdo. 2bis, OR, solo la firma electrónica cualificada con se
 
 ----
 
+# Proofpoint Essentials diciembre de 2026: límite para Archive Import y cinco correcciones
+
+URL: https://rafaelpfister.ch/es/blog/proofpoint-essentials-diciembre-de-2026-limite-para-archive-import-y-cinco-correcciones
+Datum: 2026-12-14
+
+# Proofpoint Essentials diciembre de 2026: límite para Archive Import y cinco correcciones
+
+Proofpoint publicó el 14 de diciembre de 2026 las notas de la versión de Proofpoint Essentials, el servicio en la nube de seguridad del correo electrónico para pequeñas y medianas empresas. Según Proofpoint, la versión estará disponible para todos los clientes hasta el 18 de diciembre de 2026 y no requiere ninguna acción. Introduce un límite de tamaño de 375 MB por archivo EML en Archive Import y corrige cinco errores, entre ellos uno por el que las acciones masivas con Release & Approve podían añadir erróneamente direcciones del propio dominio a la Safe Senders List. Las notas de la versión no mencionan correcciones de seguridad con CVE. La versión está dirigida a administradores y socios que gestionan Proofpoint Essentials; no afecta a los operadores de Proofpoint Protection Server (PPS, local). Sigue pendiente el cambio de la versión del 12 de noviembre de 2026, descrito en el artículo sobre [Proofpoint Essentials noviembre de 2026](/blog/proofpoint-essentials-november-2026): One-Click Message Pull y Automatic Remediation requieren a partir del 1 de enero de 2027 el permiso de Microsoft Graph `Mail-Advanced.ReadWrite.All`.
+
+## Versiones de un vistazo
+
+| Versión | Fecha | Tipo | Puntos clave |
+|---|---|---|---|
+| Versión del 14 de diciembre de 2026 | 14.12.2026 (distribución hasta el 18.12.2026) | Mejora y correcciones | Archivos EML en Archive Import de un máximo de 375 MB, cinco correcciones (Safe Senders List, importación CSV, detalles del registro, banner de error, fecha de caducidad de Azure Client Secret) |
+
+## Archive Import: máximo de 375 MB por archivo EML
+
+Según las notas de la versión, Archive Import tiene ahora un límite para archivos EML individuales: cada archivo puede tener un tamaño máximo de 375 MB. Las notas de la versión no indican cómo trata Proofpoint Essentials los archivos más grandes (a fecha de 14 de diciembre de 2026). Si planea importar datos antiguos, compruebe antes si hay archivos EML individuales que superen los 375 MB y trátelos por separado.
+
+## Correcciones
+
+Según Proofpoint, la versión corrige los siguientes errores:
+
+- **Release & Approve como acción masiva:** Las direcciones del propio dominio podían añadirse erróneamente a la Safe Senders List. Tras la distribución de la versión, compruebe si la Safe Senders List de su organización contiene entradas con direcciones del propio dominio creadas mediante esta acción masiva y elimínelas si es necesario. Las notas de la versión no indican un paso específico para ello; no mencionan las entradas existentes.
+- **Importación CSV:** La dirección principal de un usuario se repetía en las columnas de alias.
+- **Detalles del registro:** En los mensajes con adjuntos, los detalles del registro mostraban «Attachment: none».
+- **Integraciones:** Aparecía un banner de error aunque la integración se hubiera realizado correctamente.
+- **Azure Client Secret:** La fecha de caducidad de Azure Client Secret coincide ahora tanto en la tabla de clientes como en la configuración de Azure con el secreto que Proofpoint Essentials utiliza realmente. Tras la distribución, utilice la fecha de caducidad mostrada para planificar la renovación del secreto en la aplicación Entra.
+
+## Problemas conocidos
+
+Las notas de la versión del 14 de diciembre de 2026 no mencionan problemas conocidos. Queda pendiente un punto del artículo anterior:
+
+- **Permiso de Graph `Mail-Advanced.ReadWrite.All` (pendiente):** Según la versión del 12 de noviembre de 2026, One-Click Message Pull y Automatic Remediation necesitan este permiso de aplicación después del 1 de enero de 2027. Según Microsoft 365 Developer Blog, Microsoft aplicará a partir del 31 de diciembre de 2026 la restricción para editar propiedades confidenciales de mensajes enviados o recibidos mediante la API de Graph; la página no menciona ningún aplazamiento (a fecha de 14 de diciembre de 2026). La versión de diciembre no cambia nada al respecto. Los pasos para Microsoft Integration App y para las aplicaciones Entra creadas manualmente se describen en el artículo sobre [Proofpoint Essentials noviembre de 2026](/blog/proofpoint-essentials-november-2026).
+
+## Procedimiento recomendado
+
+No se requiere ninguna acción para la versión del 14 de diciembre de 2026; Proofpoint la distribuirá a todos los clientes hasta el 18 de diciembre de 2026. Si aún no lo ha hecho, añada el permiso `Mail-Advanced.ReadWrite.All` en la aplicación Entra para Proofpoint Essentials antes del 31 de diciembre de 2026 y solicite el consentimiento del administrador. Tras la distribución, compruebe la fecha de caducidad ahora mostrada correctamente de Azure Client Secret y revise la Safe Senders List en busca de entradas con direcciones del propio dominio. Antes de realizar un Archive Import, compruebe si algún archivo EML individual supera el límite de 375 MB.
+
+## Fuentes
+
+1.  [Proofpoint Essentials: notas de la versión](https://help.proofpoint.com/Essentials/Additional_Resources/Release_Notes): entradas del 14 de diciembre de 2026 (distribución hasta el 18 de diciembre de 2026, límite en Archive Import, cinco correcciones) y del 12 de noviembre de 2026 (permiso `Mail-Advanced.ReadWrite.All` a partir del 1 de enero de 2027).
+
+2.  [Microsoft 365 Developer Blog: Graph API updates to sensitive email properties](https://devblogs.microsoft.com/microsoft365dev/graph-api-updates-to-sensitive-email-properties/): aplicación a partir del 31 de diciembre de 2026, permisos Mail-Advanced con consentimiento del administrador, sin aplazamiento indicado.
+
+----
+
 # Paperless-ngx 3.5.1 y 3.6.0: plantillas OCR, cookies Secure y actualización del índice de búsqueda
 
 URL: https://rafaelpfister.ch/es/blog/paperless-ngx-3-5-1-y-3-6-0-plantillas-ocr-cookies-secure-y-actualizacion-del-indice-de-busqueda
@@ -131265,6 +131591,53 @@ Endast den kvalificerade elektroniska signaturen med kvalificerad tidsstämpel �
 11.  [Civilprocesslagen (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): art. 157 om fri bevisvärdering.
 
 12.  [Förordning (EU) nr 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): art. 25 stycke 2 om likställandet av den kvalificerade elektroniska signaturen med handskriven underskrift.
+
+----
+
+# Proofpoint Essentials december 2026: gräns för Archive Import och fem korrigeringar
+
+URL: https://rafaelpfister.ch/sv/blog/proofpoint-essentials-december-2026-grans-for-archive-import-och-fem-korrigeringar
+Datum: 2026-12-14
+
+# Proofpoint Essentials december 2026: gräns för Archive Import och fem korrigeringar
+
+Proofpoint publicerade den 14 december 2026 versionsinformation för Proofpoint Essentials, molntjänsten för e-postsäkerhet i små och medelstora företag. Enligt Proofpoint blir versionen tillgänglig för alla kunder senast den 18 december 2026 och kräver ingen åtgärd. Den inför en storleksgräns på 375 MB per EML-fil i Archive Import och åtgärdar fem fel, däribland ett där massåtgärder med Release & Approve felaktigt kunde lägga till adresser från den egna domänen i Safe Senders List. Versionsinformationen nämner inga säkerhetskorrigeringar med CVE. Versionen riktar sig till administratörer och partner som ansvarar för Proofpoint Essentials; operatörer av Proofpoint Protection Server (PPS, lokalt installerad) berörs inte. Ändringen från versionen den 12 november 2026 kvarstår och beskrivs i artikeln om [Proofpoint Essentials november 2026](/blog/proofpoint-essentials-november-2026): One-Click Message Pull och Automatic Remediation kräver från och med den 1 januari 2027 Microsoft Graph-behörigheten `Mail-Advanced.ReadWrite.All`.
+
+## Versionerna i översikt
+
+| Version | Datum | Typ | Huvudpunkter |
+|---|---|---|---|
+| Version från 14 december 2026 | 14.12.2026 (distribution till 18.12.2026) | Förbättring och korrigeringar | EML-filer i Archive Import högst 375 MB, fem korrigeringar (Safe Senders List, CSV-import, loggdetaljer, felbanner, utgångsdatum för Azure Client Secret) |
+
+## Archive Import: högst 375 MB per EML-fil
+
+Enligt versionsinformationen gäller nu en gräns för enskilda EML-filer i Archive Import: varje fil får vara högst 375 MB stor. Hur Proofpoint Essentials hanterar större filer framgår inte av versionsinformationen (status 14 december 2026). Om du planerar att importera äldre data bör du i förväg kontrollera om enskilda EML-filer är större än 375 MB och hantera dem separat.
+
+## Korrigeringar
+
+Enligt Proofpoint åtgärdar versionen följande fel:
+
+- **Release & Approve som massåtgärd:** Adresser från den egna domänen kunde felaktigt läggas till i Safe Senders List. Kontrollera efter att versionen har distribuerats om organisationens Safe Senders List innehåller poster med egna domänadresser som har skapats genom denna massåtgärd, och ta bort dem vid behov. Versionsinformationen anger inget separat steg för detta och nämner inte befintliga poster.
+- **CSV-import:** En användares primära adress upprepades i aliaskolumnerna.
+- **Loggdetaljer:** För meddelanden med bilaga stod det ”Attachment: none” i loggdetaljerna.
+- **Integrationer:** Vid en lyckad integration visades en felbanner.
+- **Azure Client Secret:** Utgångsdatumet för Azure Client Secret motsvarar nu både i kundtabellen och i Azure-inställningarna det Secret som Proofpoint Essentials faktiskt använder. Använd det visade utgångsdatumet efter distributionen för att planera förnyelsen av Secret i Entra-appen.
+
+## Kända problem
+
+Versionsinformationen från den 14 december 2026 nämner inga kända problem. En punkt från föregående artikel återstår:
+
+- **Graph-behörigheten `Mail-Advanced.ReadWrite.All` (öppen):** Enligt versionen från den 12 november 2026 behöver One-Click Message Pull och Automatic Remediation denna Application Permission efter den 1 januari 2027. Enligt Microsoft 365 Developer Blog börjar Microsoft tillämpa begränsningen för att redigera känsliga egenskaper hos skickade eller mottagna meddelanden via Graph API från den 31 december 2026; sidan nämner ingen uppskjutning (status 14 december 2026). ডিসেম্বরerversionen ändrar inte detta. Stegen för Microsoft Integration App och för manuellt skapade Entra-program finns i artikeln om [Proofpoint Essentials november 2026](/blog/proofpoint-essentials-november-2026).
+
+## Rekommenderat tillvägagångssätt
+
+Ingen åtgärd krävs för versionen från den 14 december 2026; Proofpoint distribuerar den till alla kunder senast den 18 december 2026. Lägg till behörigheten `Mail-Advanced.ReadWrite.All` i Entra-appen för Proofpoint Essentials före den 31 december 2026, om det ännu inte har gjorts, och ge administratörsmedgivande. Kontrollera efter distributionen det nu korrekt visade utgångsdatumet för Azure Client Secret samt Safe Senders List för poster med egna domänadresser. Kontrollera före en Archive Import om enskilda EML-filer överskrider gränsen på 375 MB.
+
+## Källor
+
+1.  [Proofpoint Essentials: Versionsinformation](https://help.proofpoint.com/Essentials/Additional_Resources/Release_Notes): poster från den 14 december 2026 (distribution till 18 december 2026, gräns i Archive Import, fem korrigeringar) och den 12 november 2026 (behörigheten `Mail-Advanced.ReadWrite.All` från 1 januari 2027).
+
+2.  [Microsoft 365 Developer Blog: Graph API updates to sensitive email properties](https://devblogs.microsoft.com/microsoft365dev/graph-api-updates-to-sensitive-email-properties/): tillämpning från den 31 december 2026, Mail-Advanced-behörigheter med administratörsmedgivande, ingen uppskjutning noterad.
 
 ----
 
@@ -157437,6 +157810,53 @@ Bare den kvalifiserte elektroniske signaturen med kvalifisert tidsstempel er lik
 11.  [Zivilprozessordnung (ZPO)](https://www.fedlex.admin.ch/eli/cc/2010/262/de): Art. 157 om fri bevisvurdering.
 
 12.  [Forordning (EU) nr. 910/2014 (eIDAS)](https://eur-lex.europa.eu/legal-content/DE/TXT/?uri=CELEX:32014R0910): Art. 25 avsnitt 2 om likestilling av den kvalifiserte elektroniske signaturen med den håndskrevne underskriften.
+
+----
+
+# Proofpoint Essentials desember 2026: Grense for Archive Import og fem feilrettinger
+
+URL: https://rafaelpfister.ch/no/blog/proofpoint-essentials-desember-2026-grense-for-archive-import-og-fem-feilrettinger
+Datum: 2026-12-14
+
+# Proofpoint Essentials desember 2026: Grense for Archive Import og fem feilrettinger
+
+Proofpoint publiserte 14. desember 2026 Release Notes for Proofpoint Essentials, skytjenesten for e-postsikkerhet i små og mellomstore virksomheter. Ifølge Proofpoint blir utgivelsen tilgjengelig for alle kunder innen 18. desember 2026 og krever ingen tiltak. Den innfører en størrelsesgrense på 375 MB per EML-fil i Archive Import og retter fem feil, blant annet én der massehandlinger med Release & Approve feilaktig kunne legge til adresser fra eget domene i Safe Senders List. Release Notes nevner ingen sikkerhetsrettinger med CVE. Utgivelsen er rettet mot administratorer og partnere som drifter Proofpoint Essentials; den berører ikke operatører av Proofpoint Protection Server (PPS, on-premises). Endringen fra utgivelsen 12. november 2026 gjenstår: One-Click Message Pull og Automatic Remediation krever fra 1. januar 2027 Microsoft Graph-tillatelsen `Mail-Advanced.ReadWrite.All`, som beskrevet i artikkelen om [Proofpoint Essentials november 2026](/blog/proofpoint-essentials-november-2026).
+
+## Versjonene i oversikt
+
+| Versjon | Dato | Type | Hovedpunkter |
+|---|---|---|---|
+| Utgivelse fra 14. desember 2026 | 14.12.2026 (utrulling innen 18.12.2026) | Forbedring og feilrettinger | EML-filer i Archive Import maksimalt 375 MB, fem feilrettinger (Safe Senders List, CSV-import, loggdetaljer, feilbanner, utløpsdato for Azure Client Secret) |
+
+## Archive Import: maksimalt 375 MB per EML-fil
+
+Ifølge Release Notes gjelder det nå en grense for enkeltvise EML-filer i Archive Import: Hver fil kan være maksimalt 375 MB stor. Release Notes opplyser ikke om hvordan Proofpoint Essentials håndterer større filer (per 14. desember 2026). Hvis du planlegger import av eldre data, bør du på forhånd kontrollere om enkeltvise EML-filer er over 375 MB, og håndtere disse separat.
+
+## Feilrettinger
+
+Ifølge Proofpoint retter utgivelsen disse feilene:
+
+- **Release & Approve som massehandling:** Adresser fra eget domene kunne feilaktig legges til i Safe Senders List. Etter at utgivelsen er rullet ut, bør du kontrollere om organisasjonens Safe Senders List inneholder oppføringer med egne domeneadresser som har oppstått via denne massehandlingen, og fjerne dem ved behov. Release Notes angir ikke et eget trinn for dette; eksisterende oppføringer nevnes ikke.
+- **CSV-import:** En brukers primæradresse ble gjentatt i aliaskolonnene.
+- **Loggdetaljer:** For meldinger med vedlegg stod det «Attachment: none» i loggdetaljene.
+- **Integrasjoner:** Ved en vellykket integrasjon ble det vist et feilbanner.
+- **Azure Client Secret:** Utløpsdatoen for Azure Client Secret i kundetabellen og i Azure-innstillingene samsvarer nå med hemmeligheten som Proofpoint Essentials faktisk bruker. Bruk den viste utløpsdatoen etter utrullingen til å planlegge fornyelsen av hemmeligheten i Entra-appen.
+
+## Kjente problemer
+
+Release Notes fra 14. desember 2026 nevner ingen kjente problemer. Ett punkt fra den forrige artikkelen gjenstår:
+
+- **Graph-tillatelsen `Mail-Advanced.ReadWrite.All` (åpen):** Ifølge utgivelsen fra 12. november 2026 trenger One-Click Message Pull og Automatic Remediation denne Application Permission etter 1. januar 2027. Ifølge Microsoft 365 Developer Blog håndhever Microsoft begrensningen for redigering av sensitive egenskaper i sendte eller mottatte meldinger via Graph API fra 31. desember 2026; siden nevner ingen utsettelse (per 14. desember 2026). Desemberutgivelsen endrer ikke dette. Trinnene for Microsoft Integration App og manuelt opprettede Entra-applikasjoner finnes i artikkelen om [Proofpoint Essentials november 2026](/blog/proofpoint-essentials-november-2026).
+
+## Anbefalt fremgangsmåte
+
+Det kreves ingen tiltak for utgivelsen 14. desember 2026; Proofpoint ruller den ut til alle kunder innen 18. desember 2026. Hvis det ikke allerede er gjort, må du legge til tillatelsen `Mail-Advanced.ReadWrite.All` i Entra-appen for Proofpoint Essentials før 31. desember 2026 og sørge for at administratorgodkjenning gis. Etter utrullingen bør du kontrollere den nå korrekt viste utløpsdatoen for Azure Client Secret og Safe Senders List for oppføringer med egne domeneadresser. Før en Archive Import bør du kontrollere om enkeltvise EML-filer overskrider grensen på 375 MB.
+
+## Kilder
+
+1.  [Proofpoint Essentials: Release Notes](https://help.proofpoint.com/Essentials/Additional_Resources/Release_Notes): oppføringer fra 14. desember 2026 (utrulling innen 18. desember 2026, grense i Archive Import, fem feilrettinger) og fra 12. november 2026 (tillatelsen `Mail-Advanced.ReadWrite.All` fra 1. januar 2027).
+
+2.  [Microsoft 365 Developer Blog: Graph API updates to sensitive email properties](https://devblogs.microsoft.com/microsoft365dev/graph-api-updates-to-sensitive-email-properties/): håndheving fra 31. desember 2026, Mail-Advanced-tillatelser med administratorgodkjenning, ingen utsettelse angitt.
 
 ----
 
