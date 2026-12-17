@@ -152,6 +152,80 @@ Aktualisieren Sie alle Zimbra-10.1-Server auf 10.1.23. Prüfen Sie vorher, ob ei
 
 ----
 
+# FRITZ!OS 8.55: Fix für die Linux-Kernel-Lücke CVE-2026-98432
+
+URL: https://rafaelpfister.ch/blog/fritzos-8-55
+Datum: 2026-12-17
+
+# FRITZ!OS 8.55: Fix für die Linux-Kernel-Lücke CVE-2026-98432
+
+FRITZ! hat am 17. Dezember 2026 FRITZ!OS 8.55 für die FRITZ!Box 7590, 7690 und 5690 Pro veröffentlicht. Das Update folgt auf FRITZ!OS 8.51 und ist ein Wartungsupdate: Es schliesst die Linux-Kernel-Lücke CVE-2026-98432 bei IPv4-TCP-Verbindungen, die mit CVSS 3.1 9.8 bewertet ist, aktiviert auf der 7690 und der 5690 Pro RSN Override für die WLAN-Kompatibilität älterer Geräte und ergänzt die Sitemap der Benutzeroberfläche. Neue Funktionen für Internet, VPN, DNS oder Smart Home enthält 8.55 nicht; diese kamen mit 8.51. Für die FRITZ!Box 7590 AX, 5590 Fiber und 5530 Fiber ist 8.55 zum Stand 17. Dezember 2026 noch nicht erschienen. Das Update richtet sich an alle Betreiber der drei unterstützten Modelle, besonders an Installationen mit Fernzugriff oder Portfreigaben.
+
+## Die Versionen im Überblick
+
+| Version | Datum | Art | Kernpunkte |
+|---|---|---|---|
+| 8.55 | 17.12.2026 | Wartungsupdate | CVE-2026-98432 (CVSS 9.8) im Linux-Kernel behoben, RSN Override (7690, 5690 Pro), Sitemap mit Links zu Sicherung, Neustart und Werkseinstellungen |
+
+Stand der beobachteten Modelle laut den Dateien `info_de.txt` der internationalen Ausgabe (Stand 17. Dezember 2026):
+
+| Modell | Aktuelle Version | Release-Datum | 8.55 verfügbar |
+|---|---|---|---|
+| FRITZ!Box 7590 | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 7690 | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 5690 Pro | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 7590 AX | 8.51 | 09.11.2026 | nein |
+| FRITZ!Box 5590 Fiber | 8.51 | 17.11.2026 | nein |
+| FRITZ!Box 5530 Fiber | 8.25 | 18.06.2026 | nein |
+
+Die FRITZ!Box 5530 Fiber hat bisher auch 8.51 nicht erhalten.
+
+## Sicherheits-Fix: CVE-2026-98432
+
+Die Release Notes aller drei Modelle führen unter „Sicherheit" eine behobene „Sicherheitsverbesserung für IPv4-TCP-Verbindungen im Linux Kernel (CVE-2026-98432)". Laut CVE-Eintrag handelt es sich um einen Use-after-free im IPv4-TCP-Code des Kernels: `inet_opt` und `ireq_opt` wurden mit `kfree()` freigegeben, obwohl sie unter RCU noch gelesen werden konnten. Ein gleichzeitig verarbeitetes, erneut gesendetes SYN konnte dadurch in `ip_options_build()` auf bereits freigegebenen Speicher zugreifen; betroffen sind auch die Request-Socket-Migration und `tcp_v4_reqsk_destructor()`. Der Fix gibt die Optionen erst nach einer RCU-Grace-Period mit `kfree_rcu()` frei.
+
+- **Bewertung:** CVSS 3.1 9.8 (Critical), Vektor `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, vergeben von der CNA des Linux-Kernels. NVD führt CWE-416 (Use After Free).
+- **Betroffene Kernel:** ab 4.4 bis vor 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 und 7.2.10 sowie 7.3-rc1 bis 7.3-rc6. Welche Kernel-Version FRITZ!OS verwendet, nennen die Release Notes nicht.
+- **Veröffentlicht:** 15. Oktober 2026.
+
+FRITZ! hat die Lücke am 6. November 2026 unter „Aktuelle Sicherheitsthemen" eingeordnet: Sie kann zu einem Systemabsturz oder zur Ausführung von Code führen; eine Ausnutzung sei dem Hersteller weder bei den eigenen Produkten noch bei anderen Linux-basierten Systemen bekannt. Updates wurden damals als „in Vorbereitung" angekündigt, ohne konkrete Modelle zu nennen. FRITZ!OS 8.55 ist für die 7590, 7690 und 5690 Pro dieses Update.
+
+Für die 7590 AX, 5590 Fiber und 5530 Fiber nennen die aktuellen Release Notes keinen Fix für CVE-2026-98432 (Stand 17. Dezember 2026). Prüfen Sie auf diesen Modellen, bis 8.55 erscheint, welche Dienste aus dem Internet erreichbar sind (Fernzugriff, Portfreigaben, VPN), und deaktivieren Sie nicht benötigte Freigaben.
+
+## WLAN: RSN Override
+
+Auf der FRITZ!Box 7690 und der 5690 Pro ist mit 8.55 RSN Override (Robust Security Network Override) aktiviert. Laut Release Notes verbessert das die Kompatibilität zwischen älteren Geräten und neueren Standards wie WPA3 und Wi-Fi 7. Die Release Notes der 7590 enthalten diesen Eintrag nicht. Eine Einstellung, die Sie dafür ändern müssen, nennen die Release Notes nicht. Haben ältere WLAN-Clients bisher Verbindungsprobleme mit WPA3 gezeigt, lohnt sich nach dem Update ein erneuter Verbindungstest.
+
+## System: erweiterte Sitemap
+
+Die Übersicht der FRITZ!Box-Funktionen (Sitemap) enthält auf allen drei Modellen neu Links zum Sichern und Wiederherstellen der Einstellungen, zum Neustart und zum Zurücksetzen auf Werkseinstellungen. Weitere Änderungen nennen die Release Notes zu 8.55 nicht.
+
+## Empfohlenes Vorgehen
+
+Installieren Sie FRITZ!OS 8.55 auf der FRITZ!Box 7590, 7690 und 5690 Pro zeitnah, da es den Fix für CVE-2026-98432 enthält. Sichern Sie vorher die Einstellungen. Die Update-Datei ist laut Release Notes jeweils nur für das genannte Modell bestimmt. Systeme, die noch nicht auf 8.51 laufen, erhalten mit 8.55 zusätzlich die Neuerungen aus 8.51, die in den Release Notes des jeweiligen Modells aufgeführt sind; laut Release Notes der 5590 Fiber gehören dazu DNS-Filter für Heim- und Gastnetz, ein Kill-Switch und eine einstellbare MTU für WireGuard sowie die Änderung, dass `fritz.box` nicht mehr standardmässig als Domain per DHCP verteilt wird. Für die 7590 AX, 5590 Fiber und 5530 Fiber bleibt die aktuelle Version (8.51 bzw. 8.25) installiert, bis FRITZ! dort 8.55 bereitstellt; einen Termin nennt der Hersteller nicht (Stand 17. Dezember 2026).
+
+## Quellen
+
+1.  [FRITZ!: Release Notes FRITZ!Box 7590 (international)](https://download.fritz.com/fritzbox/fritzbox-7590/other/fritz.os/info_de.txt): FRITZ!OS 8.55 vom 17.12.2026 mit CVE-Fix und Sitemap-Erweiterung.
+
+2.  [FRITZ!: Release Notes FRITZ!Box 7690 (international)](https://download.fritz.com/fritzbox/fritzbox-7690/other/fritz.os/info_de.txt): FRITZ!OS 8.55 vom 17.12.2026, zusätzlich RSN Override.
+
+3.  [FRITZ!: Release Notes FRITZ!Box 5690 Pro (international)](https://download.fritz.com/fritzbox/fritzbox-5690-pro/other/fritz.os/info_de.txt): FRITZ!OS 8.55 vom 17.12.2026, zusätzlich RSN Override.
+
+4.  [FRITZ!: Release Notes FRITZ!Box 7590 AX (international)](https://download.fritz.com/fritzbox/fritzbox-7590-ax/other/fritz.os/info_de.txt): aktuell FRITZ!OS 8.51 vom 09.11.2026.
+
+5.  [FRITZ!: Release Notes FRITZ!Box 5590 Fiber (international)](https://download.fritz.com/fritzbox/fritzbox-5590-fiber/other/fritz.os/info_de.txt): aktuell FRITZ!OS 8.51 vom 17.11.2026, mit den Neuerungen aus 8.51.
+
+6.  [FRITZ!: Release Notes FRITZ!Box 5530 Fiber (international)](https://download.fritz.com/fritzbox/fritzbox-5530-fiber/other/fritz.os/info_de.txt): aktuell FRITZ!OS 8.25 vom 18.06.2026.
+
+7.  [FRITZ!: Aktuelle Sicherheitsthemen](https://fritz.com/pages/aktuelle-sicherheitsthemen): Einordnung von CVE-2026-98432 vom 06.11.2026, keine bekannte Ausnutzung.
+
+8.  [NVD: CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432): Use-after-free im IPv4-TCP-Code, CVSS 3.1 9.8, CWE-416, betroffene Kernel-Versionen.
+
+9.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): CNA-Eintrag des Linux-Kernels mit Beschreibung und Fix-Commits.
+
+----
+
 # S/MIME mit Organisationseintrag: organizationIdentifier und UID im Zertifikat
 
 URL: https://rafaelpfister.ch/blog/smime-organisation-uid
@@ -26424,6 +26498,144 @@ So lässt sich ein Mailflow schrittweise verfolgen, ohne die XML-Datei fälschli
 
 ----
 
+# Zimbra Collaboration 10.1.23: 20 Security Fixes, Modern UI 5.0.0 with CSP, and a New Installation Order
+
+URL: https://rafaelpfister.ch/en/blog/zimbra-collaboration-10-1-23-20-security-fixes-modern-ui-5-0-0-with-csp-and-a-new-installation
+Datum: 2026-12-17
+
+# Zimbra Collaboration 10.1.23: 20 Security Fixes, Modern UI 5.0.0 with CSP, and a New Installation Order
+
+On December 17, 2026, Zimbra released patch release 10.1.23 of Zimbra Collaboration. The release notes list 20 security fixes, including two authenticated remote code execution vulnerabilities, a command injection, privilege escalation through `sudo`, an authorization bypass in mailbox delegation, and numerous XSS vulnerabilities in the Classic Web Client. The bundled OpenJDK is upgraded to 17.0.21.1, thereby fixing Java4Shell (CVE-2026-114938). The release also includes Modern UI 5.0.0 with Content Security Policy (CSP), MFA for Exchange ActiveSync, and around 20 bug fixes. The release changes the installation process: Modern UI packages are installed separately from `zimbra-patch`, and custom Modern Zimlets must be adapted beforehand. It is intended for all operators of Zimbra 10.1. The previous version with NGINX fixes in the proxy is described in the article on [Zimbra Collaboration 10.1.22](/blog/zimbra-releases-10-1-22).
+
+## Version overview
+
+| Version | Date | Type | Key points |
+|---|---|---|---|
+| 10.1.23 | December 17, 2026 | Patch release | 20 security fixes (including RCE, command injection, XSS, OpenJDK 17.0.21.1 for CVE-2026-114938), Modern UI 5.0.0 with CSP, MFA for ActiveSync, separate installation of Modern UI packages |
+
+## Security fixes in 10.1.23
+
+The table of security fixes in the release notes contains only a description for each entry, without a CVE ID, CVSS score, or severity rating; the two OpenJDK entries are exceptions. As of December 17, 2026, the Zimbra Security Advisories page did not yet contain entries for 10.1.23. None of the fixes is marked as exploited in the release notes.
+
+Server-side fixes:
+
+- **Authenticated remote code execution (two vulnerabilities):** In the Admin SOAP API, the `zimbraMtaMyNetworks` attribute is now strictly validated; when creating the configuration, the `zimbraSpamSubjectTag` attribute is properly escaped. Both vulnerabilities require authentication.
+- **Command injection in `zmauditswatch`: ** The vulnerability allowed unauthorized system commands to be executed when `zimbra_additional_logging` is enabled.
+- **Local privilege escalation:** `sudo` permissions for the `zmunbound` tool have been restricted.
+- **Authorization bypass in mailbox delegation:** Zimbra removed the legacy SOAP handlers `GrantPermissionRequest` and `RevokePermissionRequest`. Check whether custom scripts or integrations still use these requests.
+- **Sending through external virtual accounts:** External virtual accounts could send messages through modified SOAP requests and place them in internal users’ “Sent” folder. The server now verifies whether the account matches the signed-in user and whether the external account is allowed to send (ZBUG-5175).
+
+Web Client fixes:
+
+- **Reflected XSS on the login page** through the `zrememberme` GET parameter.
+- **Stored XSS through crafted HTML emails** in the Classic Web App, which execute script code when viewed; the release notes classify this vulnerability as critical.
+- **Additional XSS vulnerabilities in the Classic Web Client:** crafted organizer addresses in the calendar (when proposing a new meeting time), attendee addresses of calendar resources, sender display names, the Attach Mail picker, the HTML print view of conversations (subject) and shared folders (metadata), document previews (creator metadata from imported archives), contact images in shared address books, and XML attachments.
+
+Fixes in bundled components:
+
+- **zimbra-php** has been updated to 8.3.37; the release notes mention “multiple security vulnerabilities,” but no CVE IDs.
+- **OpenJDK 17.0.21.1** fixes CVE-2026-114938 (Java4Shell). Oracle rates the vulnerability as CNA with CVSS 3.1 8.1 (heap-based buffer overflow, CWE-122, high attack complexity, no authentication over the network). The CISA ADP assessment in the CVE entry states “Exploitation: none.” The article [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938) describes the background and conditions.
+- **OpenJDK truststore:** Zimbra removed affected CA certificates from the truststore to fix CVE-2026-91403. Oracle rates this vulnerability in the JSSE component at CVSS 3.1 9.1 (no authentication over the network, impact on confidentiality and integrity); CISA ADP assigns it CWE-327 and notes “Exploitation: none.” The release notes do not specify which CA certificates were removed.
+
+Neither CVE entry contains an entry in the CISA KEV catalog (as of December 17, 2026).
+
+## Modern UI 5.0.0 and Content Security Policy
+
+The Modern Web App moves from 4.x to Modern UI 5.0.0, which is based on Node.js 24 LTS and npm 11 and supports CSP natively. The policy is managed through the `zimbraReverseProxyModernCSPPolicy` attribute, and the mode through `zimbraReverseProxyModernCSP`. When using the CloudSuite Zimlets (Google Drive, Dropbox, Slack), their origins must be added to the policy.
+
+Custom Modern Zimlets built for 10.1.22 or earlier must be rebuilt with Node.js 24, npm 11, and `@zimbra/zimlet-cli` 20.0.0 before installing the Modern UI packages, and adapted to the stricter CSP. According to the installation guide, Zimlets for the Classic Web App are not affected.
+
+According to the installation guide, CSP is enabled by default in multi-server environments. Before the update, set CSP on the first LDAP server to `off`, check the value, and restart the proxy on every proxy server (as user `zimbra`):
+
+```bash
+zmprov -l mcf zimbraReverseProxyModernCSP off
+zmprov -l gcf zimbraReverseProxyModernCSP
+zmproxyctl restart
+```
+
+<details class="options-details">
+<summary>Options explained</summary>
+
+| Option | Effect |
+|---|---|
+| `-l` | `zmprov` writes to or reads directly from LDAP rather than through SOAP |
+| `mcf` | modifyConfig: sets a global configuration attribute |
+| `gcf` | getConfig: displays the current value of a global attribute |
+| `off`, `report-only`, `enforce` | CSP disabled, report-only, or enforced |
+
+</details>
+
+Only after all servers have been updated and all Zimlets migrated should you set the value to `report-only` and check the browser console for CSP violations; if there are no violations, follow with `enforce`. After every change, `zmproxyctl restart` is required on every proxy server. CSP settings at the domain level can override the global setting.
+
+## Additional new features
+
+- **Authentication:** MFA for Exchange ActiveSync on domains with Okta authentication (password plus TOTP), IdP-based MFA for EAS (`custom:idp-ropc`), a Trusted Devices toggle in the Admin Console, and native OAuth2 for the Zimbra Native App. EAS MFA additionally requires the `zimbra-extension-thirdparty-mfa` package on all mailbox servers. Installation does not enable the feature. A domain may only be set to `custom:idp-ropc` once all mailbox servers are running 10.1.23 and the extension is installed. The release notes warn that deviating from the order in the Admin Guide can result in repeated login failures, rejection-cache lockouts, or locked Okta accounts.
+- **Modern Web App:** 27 additional African languages, a calendar scaling setting, Lucide icons, search by sender and subject, new keyboard shortcuts, autocomplete through the `zimbra-zimlet-autocomplete` Zimlet, and dictionary-based spell checking that can be enforced before sending through `zimbraPrefSpellCheckBeforeSend`.
+
+## Bug fixes
+
+Of the fixed bugs, the following are particularly relevant for operations:
+
+- ZBUG-5493: NullPointerException during MIME parsing, which caused LMTP delivery failures.
+- ZBUG-5676: `zmrabbitmqctl` could prevent restarts.
+- ZBUG-5664: Long passwords containing `]]` were incorrectly rejected.
+- ZBUG-5079: OutOfMemoryError during REST export; ZBUG-4969: imports failed in maintenance mode.
+- ZBUG-5723 and ZBUG-5655: “Send as Attachment” in ZCO 1952 and corrupted signature formatting in Outlook (ZCO, new build 1953).
+- ZBUG-5267, ZBUG-4722, ZBUG-2512: EWS errors with other mailboxes in the sender field, during synchronization with Apple Mail, and with multiple EWS accounts.
+- ZBUG-5440: Attachments in Boxer through ActiveSync did not finish loading.
+- ZBUG-5487: Search in the Modern Web App was limited to 100 results.
+
+## Installing the patch
+
+For multi-server environments, the 10.1.23 installation guide specifies the order LDAP, LDS, MTA, Proxy, and finally Mailbox. Patches are cumulative, there is no automatic rollback, and it is not possible to return to the previous release after the update. Create a full backup beforehand and back up third-party configurations such as SAML, as the patch overwrites them.
+
+On mailbox servers, the guide distinguishes two cases. Without custom Modern Zimlets, a system update (`yum update` or `apt upgrade`) can be performed, which also updates the Modern UI packages. With custom Modern Zimlets, packages are installed individually and the Modern UI packages only after adapting the Zimlets; under RHEL, the steps according to the guide are as follows (as `root`, restart as `zimbra`):
+
+```bash
+yum clean metadata
+yum check-update
+yum install zimbra-patch
+yum install zimbra-modern-ui zimbra-modern-zimlets zimbra-zimlet-document-editor
+su - zimbra
+zmmailboxdctl restart
+```
+
+On Ubuntu, `apt-get update` replaces the two `yum` commands for updating metadata, and packages are installed with `apt-get install`. For the other roles, the guide lists the packages `zimbra-ldap-patch`, `zimbra-lds-patch`, `zimbra-mta-patch`, and `zimbra-proxy-patch` with the respective restarts. Starting with patch 10.1.24, planned for February 2027 according to the release notes, `zimbra-patch` will again install the Modern UI packages as well.
+
+## Known issues
+
+- **Expired GPG key on Ubuntu (open):** The installation guide for 10.1.23 continues to note that the GPG key for Zimbra packages on Ubuntu has expired and that a new key must be obtained before the update; the guide includes the command for doing so.
+- **NGINX version in vulnerability scanners (unchanged):** The `zimbra-nginx` package in 10.1.23 is at build 1.24.0-1zimbra8.8b10, while the NGINX version in the package name remains 1.24.0. Scanners that evaluate only the version number may therefore continue to report the NGINX vulnerabilities fixed in 10.1.22. The release notes do not state what changed compared with build 8.8b9.
+- The release notes for 10.1.23 do not list their own known issues.
+
+## Support status of other branches
+
+The Zimbra Releases page lists the end of General Support for 10.0 as June 30, 2025, and the end of Technical Guidance for 9.0 as June 30, 2025. The page does not give an end date for the 10.1 branch (as of December 17, 2026).
+
+## Recommended approach
+
+Update all Zimbra 10.1 servers to 10.1.23. First check whether custom Modern Zimlets are in use and, if necessary, rebuild them with Node.js 24, npm 11, and `@zimbra/zimlet-cli` 20.0.0. Create a full backup, back up SAML and other third-party configurations, set CSP to `off`, and apply the patch in the order LDAP, LDS, MTA, Proxy, Mailbox. Install the Modern UI packages only after adapting the Zimlets, then enable CSP using `report-only` and `enforce`. Enable EAS MFA only after all mailbox servers have been updated and the extension is installed. The Releases page does not list a patch with these fixes for 10.0 or 9.0; both branches have reached end of support.
+
+## Sources
+
+1.  [Zimbra Wiki: Zimbra Releases/10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23): Release notes with date, new features, security fixes, bug fixes, and package list.
+
+2.  [Zimbra Wiki: Patch Installation 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23/patch_installation): Installation steps, order, CSP commands, Modern UI packages, GPG key, and EAS MFA extension.
+
+3.  [Zimbra Wiki: Zimbra Releases](https://wiki.zimbra.com/wiki/Zimbra_Releases): Version overview with current patch status and end of support for 10.0 and 9.0.
+
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): Overview of security fixes; entries for 10.1.23 were still missing on December 17, 2026.
+
+5.  [CVE.org: CVE-2026-114938](https://www.cve.org/CVERecord?id=CVE-2026-114938): Java4Shell, heap-based buffer overflow in OpenJDK, CVSS 3.1 8.1 (Oracle).
+
+6.  [CVE.org: CVE-2026-91403](https://www.cve.org/CVERecord?id=CVE-2026-91403): Vulnerability in the JSSE component of Java SE, CVSS 3.1 9.1 (Oracle).
+
+7.  [Zimbra Collaboration 10.1.22: Fixes for Five NGINX Vulnerabilities in the Proxy](/blog/zimbra-releases-10-1-22): Previous release article with the NGINX fixes and open issues.
+
+8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Background on the OpenJDK vulnerability, affected configurations, and workaround.
+
+----
+
 # S/MIME with an Organization Entry: organizationIdentifier and UID in the Certificate
 
 URL: https://rafaelpfister.ch/en/blog/s-mime-with-an-organization-entry-organizationidentifier-and-uid-in-the-certificate
@@ -52640,6 +52852,144 @@ This makes it possible to trace mail flow step by step without mistakenly readin
 6.  [IETF – RFC 822](https://datatracker.ietf.org/doc/html/rfc822): Format of Internet text messages (headers and body).
     
 7.  [Microsoft Learn – “Connectors for secure mail flow with a partner”](https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/set-up-connectors-for-secure-mail-flow-with-a-partner): Connector configuration for secure mail flow between Exchange Online and the gateway.
+
+----
+
+# Zimbra Collaboration 10.1.23 : 20 correctifs de sécurité, Modern UI 5.0.0 avec CSP et nouvel ordre d’installation
+
+URL: https://rafaelpfister.ch/fr/blog/zimbra-collaboration-10-1-23-20-correctifs-de-securite-modern-ui-5-0-0-avec-csp-et-nouvel-ordre
+Datum: 2026-12-17
+
+# Zimbra Collaboration 10.1.23 : 20 correctifs de sécurité, Modern UI 5.0.0 avec CSP et nouvel ordre d’installation
+
+Zimbra a publié le 17 décembre 2026 la version corrective 10.1.23 de Zimbra Collaboration. Les notes de version recensent 20 correctifs de sécurité, dont deux failles d’exécution de code à distance authentifiées, une injection de commandes, une élévation de privilèges via `sudo`, un contournement de l’autorisation lors de la délégation de boîtes aux lettres et de nombreuses failles XSS dans le Classic Web Client. L’OpenJDK fourni passe à la version 17.0.21.1 et corrige ainsi Java4Shell (CVE-2026-114938). S’y ajoutent Modern UI 5.0.0 avec Content Security Policy (CSP), la MFA pour Exchange ActiveSync et une vingtaine de corrections de bugs. Cette version modifie l’installation : les paquets Modern UI sont installés séparément de `zimbra-patch`, et les Zimlets Modern personnalisés doivent être adaptés au préalable. Elle s’adresse à tous les opérateurs de Zimbra 10.1. La version précédente, avec les correctifs NGINX dans le proxy, est décrite dans l’article sur [Zimbra Collaboration 10.1.22](/blog/zimbra-releases-10-1-22).
+
+## Aperçu des versions
+
+| Version | Date | Type | Points principaux |
+|---|---|---|---|
+| 10.1.23 | 17.12.2026 | Version corrective | 20 correctifs de sécurité (notamment RCE, injection de commandes, XSS, OpenJDK 17.0.21.1 contre CVE-2026-114938), Modern UI 5.0.0 avec CSP, MFA pour ActiveSync, installation séparée des paquets Modern UI |
+
+## Correctifs de sécurité dans la version 10.1.23
+
+Le tableau des correctifs de sécurité des notes de version ne contient qu’une description par entrée, sans identifiant CVE, score CVSS ou classification ; les deux entrées OpenJDK font exception. La page Zimbra Security Advisories ne contenait encore aucune entrée concernant la version 10.1.23 le 17 décembre 2026. Aucun des correctifs n’est indiqué comme exploité dans les notes de version.
+
+Correctifs côté serveur :
+
+- **Exécution de code à distance authentifiée (deux failles) :** dans l’API SOAP d’administration, l’attribut `zimbraMtaMyNetworks` est désormais strictement validé ; lors de la génération de la configuration, l’attribut `zimbraSpamSubjectTag` est correctement échappé. Les deux failles nécessitent une authentification.
+- **Injection de commandes dans `zmauditswatch` :** la faille permettait l’exécution de commandes système non autorisées lorsque `zimbra_additional_logging` est activé.
+- **Élévation locale de privilèges :** les autorisations `sudo` pour l’outil `zmunbound` sont restreintes.
+- **Contournement de l’autorisation lors de la délégation de boîtes aux lettres :** Zimbra a supprimé les anciens gestionnaires SOAP `GrantPermissionRequest` et `RevokePermissionRequest`. Vérifiez si des scripts ou intégrations personnalisés utilisent encore ces requêtes.
+- **Envoi via des comptes virtuels externes :** des comptes virtuels externes pouvaient envoyer des messages au moyen de requêtes SOAP modifiées et les déposer dans le dossier « Envoyés » d’utilisateurs internes. Le serveur vérifie désormais que le compte correspond à l’utilisateur connecté et que le compte externe est autorisé à envoyer des messages (ZBUG-5175).
+
+Correctifs dans le Web Client :
+
+- **XSS réfléchie sur la page de connexion** via le paramètre GET `zrememberme`.
+- **XSS stockée via des e-mails HTML spécialement conçus** dans le Classic Web App, qui exécutent du code de script lors de leur affichage ; les notes de version qualifient cette faille de critique.
+- **Autres failles XSS dans le Classic Web Client :** adresses d’organisateurs spécialement conçues dans le calendrier (lors de la proposition d’une nouvelle heure de réunion), adresses de participants de ressources de calendrier, noms d’affichage d’expéditeurs, le sélecteur Attach Mail, la vue d’impression HTML des conversations (objet) et des dossiers partagés (métadonnées), aperçus de documents (métadonnées du créateur provenant d’archives importées), photos de contacts dans des carnets d’adresses partagés et pièces jointes XML.
+
+Correctifs dans les composants fournis :
+
+- **zimbra-php** est mis à jour vers la version 8.3.37 ; les notes de version mentionnent « multiple security vulnerabilities », mais pas d’identifiants CVE.
+- **OpenJDK 17.0.21.1** corrige CVE-2026-114938 (Java4Shell). Oracle évalue la faille, en tant que CNA, à CVSS 3.1 8.1 (Heap-based Buffer Overflow, CWE-122, complexité d’attaque élevée, sans authentification via le réseau). L’évaluation CISA-ADP dans l’entrée CVE indique « Exploitation: none ». L’article [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938) décrit le contexte et les conditions.
+- **Truststore OpenJDK :** Zimbra a supprimé les certificats d’autorité de certification concernés du truststore afin de corriger CVE-2026-91403. Oracle évalue cette faille dans le composant JSSE à CVSS 3.1 9.1 (sans authentification via le réseau, impact sur la confidentialité et l’intégrité) ; CISA-ADP l’associe à CWE-327 et indique « Exploitation: none ». Les notes de version ne précisent pas quels certificats d’autorité de certification ont été supprimés.
+
+Aucune des deux entrées CVE ne comporte d’entrée dans le catalogue CISA KEV (situation au 17 décembre 2026).
+
+## Modern UI 5.0.0 et Content Security Policy
+
+Le Modern Web App passe de la version 4.x à Modern UI 5.0.0, qui repose sur Node.js 24 LTS et npm 11 et prend nativement en charge la CSP. La politique est gérée via l’attribut `zimbraReverseProxyModernCSPPolicy`, et le mode via `zimbraReverseProxyModernCSP`. Lors de l’utilisation des Zimlets CloudSuite (Google Drive, Dropbox, Slack), leurs origines doivent être ajoutées à la politique.
+
+Les Zimlets Modern personnalisés créés pour la version 10.1.22 ou antérieure doivent être reconstruits avec Node.js 24, npm 11 et `@zimbra/zimlet-cli` 20.0.0 avant l’installation des paquets Modern UI, puis adaptés à la CSP plus stricte. Selon le guide d’installation, les Zimlets pour le Classic Web App ne sont pas concernés.
+
+Selon le guide d’installation, la CSP est activée par défaut dans les environnements multi-serveurs. Avant la mise à jour, définissez la CSP sur le premier serveur LDAP à `off`, vérifiez la valeur et redémarrez le proxy sur chaque serveur proxy (en tant qu’utilisateur `zimbra`) :
+
+```bash
+zmprov -l mcf zimbraReverseProxyModernCSP off
+zmprov -l gcf zimbraReverseProxyModernCSP
+zmproxyctl restart
+```
+
+<details class="options-details">
+<summary>Explication des options</summary>
+
+| Option | Effet |
+|---|---|
+| `-l` | `zmprov` écrit ou lit directement dans LDAP au lieu de passer par SOAP |
+| `mcf` | modifyConfig : définit un attribut de configuration global |
+| `gcf` | getConfig : affiche la valeur actuelle d’un attribut global |
+| `off`, `report-only`, `enforce` | CSP désactivée, en journalisation uniquement ou appliquée |
+
+</details>
+
+Ce n’est qu’une fois tous les serveurs mis à jour et tous les Zimlets migrés que vous définissez la valeur sur `report-only` et vérifiez la console du navigateur à la recherche de violations de CSP ; en l’absence de violations, passez à `enforce`. Après chaque modification, `zmproxyctl restart` est nécessaire sur chaque serveur proxy. Les paramètres CSP au niveau du domaine peuvent remplacer le paramètre global.
+
+## Autres nouveautés
+
+- **Authentification :** MFA pour Exchange ActiveSync pour les domaines avec connexion Okta (mot de passe plus TOTP), MFA EAS prise en charge par l’IdP (`custom:idp-ropc`), un commutateur pour les appareils approuvés dans l’Admin Console et OAuth2 natif pour l’application native Zimbra. Pour la MFA EAS, le paquet `zimbra-extension-thirdparty-mfa` est également requis sur tous les serveurs de boîtes aux lettres. L’installation n’active pas la fonction. Un domaine ne doit être défini sur `custom:idp-ropc` que lorsque tous les serveurs de boîtes aux lettres sont en version 10.1.23 et que l’extension est installée. Les notes de version avertissent qu’un écart par rapport à l’ordre indiqué dans l’Admin Guide peut entraîner des échecs de connexion répétés, des blocages dus au Rejection Cache ou des comptes Okta verrouillés.
+- **Modern Web App :** 27 langues africaines supplémentaires, un paramètre de mise à l’échelle du calendrier, des icônes Lucide, la recherche par expéditeur et objet, de nouveaux raccourcis clavier, l’autocomplétion via le Zimlet `zimbra-zimlet-autocomplete` ainsi qu’une vérification orthographique fondée sur un dictionnaire, qui peut être imposée avant l’envoi via `zimbraPrefSpellCheckBeforeSend`.
+
+## Corrections de bugs
+
+Parmi les bugs corrigés, les suivants sont particulièrement pertinents pour l’exploitation :
+
+- ZBUG-5493 : NullPointerException lors de l’analyse MIME, entraînant des erreurs lors de la distribution LMTP.
+- ZBUG-5676 : `zmrabbitmqctl` pouvait empêcher les redémarrages.
+- ZBUG-5664 : les mots de passe longs avec `]]` étaient rejetés à tort.
+- ZBUG-5079 : OutOfMemoryError lors de l’export REST ; ZBUG-4969 : les importations échouaient en mode maintenance.
+- ZBUG-5723 et ZBUG-5655 : « Send as Attachment » dans ZCO 1952 et formatage de signature endommagé dans Outlook (ZCO, nouveau build 1953).
+- ZBUG-5267, ZBUG-4722, ZBUG-2512 : erreurs EWS avec des boîtes aux lettres tierces dans le champ expéditeur, lors de la synchronisation avec Apple Mail et avec plusieurs comptes EWS.
+- ZBUG-5440 : les pièces jointes dans Boxer via ActiveSync ne finissaient pas de se charger.
+- ZBUG-5487 : la recherche dans le Modern Web App était limitée à 100 résultats.
+
+## Installation du correctif
+
+Le guide d’installation de la version 10.1.23 indique, pour les environnements multi-serveurs, l’ordre LDAP, LDS, MTA, Proxy puis Mailbox. Les correctifs sont cumulatifs, il n’existe pas de retour arrière automatique et il n’est pas possible de revenir à la version précédente après la mise à jour. Créez au préalable une sauvegarde complète et sauvegardez les configurations tierces telles que SAML, car le correctif les écrase.
+
+Sur les serveurs de boîtes aux lettres, le guide distingue deux cas. Sans Zimlets Modern personnalisés, une mise à jour du système (`yum update` ou `apt upgrade`) est possible, qui met également à jour les paquets Modern UI. Avec des Zimlets Modern personnalisés, les paquets sont installés individuellement et les paquets Modern UI seulement après l’adaptation des Zimlets ; sous RHEL, les étapes sont les suivantes selon le guide (en tant que `root`, redémarrage en tant que `zimbra`) :
+
+```bash
+yum clean metadata
+yum check-update
+yum install zimbra-patch
+yum install zimbra-modern-ui zimbra-modern-zimlets zimbra-zimlet-document-editor
+su - zimbra
+zmmailboxdctl restart
+```
+
+Sous Ubuntu, `apt-get update` remplace les deux commandes `yum` destinées à mettre à jour les métadonnées, et les paquets sont installés avec `apt-get install`. Pour les autres rôles, le guide indique les paquets `zimbra-ldap-patch`, `zimbra-lds-patch`, `zimbra-mta-patch` et `zimbra-proxy-patch`, avec les redémarrages correspondants. À partir du correctif 10.1.24, prévu selon les notes de version pour février 2027, `zimbra-patch` installera de nouveau les paquets Modern UI.
+
+## Problèmes connus
+
+- **Clé GPG expirée sous Ubuntu (ouvert) :** le guide d’installation de la version 10.1.23 indique toujours que la clé GPG des paquets Zimbra pour Ubuntu a expiré et qu’une nouvelle clé doit être obtenue avant la mise à jour ; le guide contient la commande correspondante.
+- **Version NGINX dans les scanners de vulnérabilités (inchangé) :** le paquet `zimbra-nginx` est à la version build 1.24.0-1zimbra8.8b10 dans la version 10.1.23, tandis que la version NGINX dans le nom du paquet reste 1.24.0. Les scanners qui n’évaluent que le numéro de version peuvent donc continuer à signaler les failles NGINX corrigées dans la version 10.1.22. Les notes de version ne précisent pas ce qui a changé par rapport au build 8.8b9.
+- Les notes de version de la 10.1.23 ne répertorient pas de problèmes connus distincts.
+
+## État du support des autres branches
+
+Sur la page Zimbra Releases, la fin du General Support pour la version 10.0 est indiquée au 30 juin 2025, et la fin de la Technical Guidance pour la version 9.0 au 30 juin 2025. La page ne mentionne pas de date de fin pour la branche 10.1 (situation au 17 décembre 2026).
+
+## Procédure recommandée
+
+Mettez à jour tous les serveurs Zimbra 10.1 vers la version 10.1.23. Vérifiez auparavant si des Zimlets Modern personnalisés sont utilisés et, le cas échéant, reconstruisez-les avec Node.js 24, npm 11 et `@zimbra/zimlet-cli` 20.0.0. Créez une sauvegarde complète, sauvegardez les configurations SAML et autres configurations tierces, définissez la CSP sur `off` et appliquez le correctif dans l’ordre LDAP, LDS, MTA, Proxy, Mailbox. N’installez les paquets Modern UI qu’après l’adaptation des Zimlets et activez ensuite la CSP avec `report-only` et `enforce`. N’activez la MFA EAS que lorsque tous les serveurs de boîtes aux lettres sont mis à jour et que l’extension est installée. Aucun correctif contenant ces corrections n’est indiqué sur la page Releases pour les versions 10.0 et 9.0 ; les deux branches ont atteint leur fin de support.
+
+## Sources
+
+1.  [Zimbra Wiki: Zimbra Releases/10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23): notes de version avec la date, les nouveautés, les correctifs de sécurité, les corrections de bugs et la liste des paquets.
+
+2.  [Zimbra Wiki: Patch Installation 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23/patch_installation): étapes d’installation, ordre, commandes CSP, paquets Modern UI, clé GPG et extension MFA EAS.
+
+3.  [Zimbra Wiki: Zimbra Releases](https://wiki.zimbra.com/wiki/Zimbra_Releases): aperçu des versions avec l’état actuel des correctifs et la fin du support de 10.0 et 9.0.
+
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): aperçu des correctifs de sécurité ; les entrées pour la version 10.1.23 étaient encore absentes le 17 décembre 2026.
+
+5.  [CVE.org: CVE-2026-114938](https://www.cve.org/CVERecord?id=CVE-2026-114938): Java4Shell, Heap-based Buffer Overflow dans OpenJDK, CVSS 3.1 8.1 (Oracle).
+
+6.  [CVE.org: CVE-2026-91403](https://www.cve.org/CVERecord?id=CVE-2026-91403): faille dans le composant JSSE de Java SE, CVSS 3.1 9.1 (Oracle).
+
+7.  [Zimbra Collaboration 10.1.22 : correctifs pour cinq vulnérabilités NGINX dans le proxy](/blog/zimbra-releases-10-1-22): article sur la version précédente avec les correctifs NGINX et les points en suspens.
+
+8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): contexte de la faille OpenJDK, configurations affectées et solution de contournement.
 
 ----
 
@@ -78861,6 +79211,144 @@ Le flux de messagerie peut ainsi être suivi étape par étape, sans lire à tor
 
 ----
 
+# Zimbra Collaboration 10.1.23: 20 correzioni di sicurezza, Modern UI 5.0.0 con CSP e nuovo ordine di installazione
+
+URL: https://rafaelpfister.ch/it/blog/zimbra-collaboration-10-1-23-20-correzioni-di-sicurezza-modern-ui-5-0-0-con-csp-e-nuovo-ordine
+Datum: 2026-12-17
+
+# Zimbra Collaboration 10.1.23: 20 correzioni di sicurezza, Modern UI 5.0.0 con CSP e nuovo ordine di installazione
+
+Il 17 dicembre 2026 Zimbra ha pubblicato la patch release 10.1.23 di Zimbra Collaboration. Le note di rilascio elencano 20 correzioni di sicurezza, tra cui due vulnerabilità di esecuzione di codice remoto autenticata, una Command Injection, un'escalation dei privilegi tramite `sudo`, un aggiramento dell'autorizzazione nella delega delle caselle di posta e numerose vulnerabilità XSS nel Classic Web Client. L'OpenJDK incluso viene aggiornato alla versione 17.0.21.1, risolvendo così Java4Shell (CVE-2026-114938). Si aggiungono Modern UI 5.0.0 con Content Security Policy (CSP), MFA per Exchange ActiveSync e circa 20 correzioni di bug. Il rilascio modifica l'installazione: i pacchetti Modern UI vengono installati separatamente da `zimbra-patch`, mentre gli Zimlet Modern personalizzati devono essere adattati prima. È destinato a tutti gli operatori di Zimbra 10.1. Lo stato precedente, con le correzioni NGINX nel proxy, è descritto nell'articolo su [Zimbra Collaboration 10.1.22](/blog/zimbra-releases-10-1-22).
+
+## Le versioni in sintesi
+
+| Versione | Data | Tipo | Punti principali |
+|---|---|---|---|
+| 10.1.23 | 17.12.2026 | Patch release | 20 correzioni di sicurezza (tra cui RCE, Command Injection, XSS, OpenJDK 17.0.21.1 contro CVE-2026-114938), Modern UI 5.0.0 con CSP, MFA per ActiveSync, installazione separata dei pacchetti Modern UI |
+
+## Correzioni di sicurezza in 10.1.23
+
+La tabella delle correzioni di sicurezza nelle note di rilascio contiene solo una descrizione per voce, senza identificativo CVE, punteggio CVSS o classificazione; fanno eccezione le due voci OpenJDK. Al 17 dicembre 2026, la pagina Zimbra Security Advisories non conteneva ancora voci relative alla 10.1.23. Nessuna delle correzioni è indicata nelle note di rilascio come sfruttata attivamente.
+
+Correzioni sul server:
+
+- **Esecuzione di codice remoto autenticata (due vulnerabilità):** nell'API Admin SOAP, l'attributo `zimbraMtaMyNetworks` viene ora validato rigorosamente; durante la generazione della configurazione, l'attributo `zimbraSpamSubjectTag` viene sottoposto correttamente a escaping. Entrambe le vulnerabilità richiedono l'autenticazione.
+- **Command Injection in `zmauditswatch`:** la vulnerabilità consentiva l'esecuzione di comandi di sistema non autorizzati quando `zimbra_additional_logging` è attivato.
+- **Escalation locale dei privilegi:** i permessi `sudo` per lo strumento `zmunbound` sono stati limitati.
+- **Aggiramento dell'autorizzazione nella delega delle caselle di posta:** Zimbra ha rimosso i vecchi handler SOAP `GrantPermissionRequest` e `RevokePermissionRequest`. Verificate se script o integrazioni personalizzati utilizzano ancora queste richieste.
+- **Invio tramite account virtuali esterni:** gli account virtuali esterni potevano inviare messaggi tramite richieste SOAP modificate e salvarli nella cartella «Inviati» di utenti interni. Il server verifica ora se l'account corrisponde all'utente autenticato e se l'account esterno è autorizzato a inviare (ZBUG-5175).
+
+Correzioni nel Web Client:
+
+- **XSS riflesso nella pagina di accesso** tramite il parametro GET `zrememberme`.
+- **XSS persistente tramite e-mail HTML predisposte** nella Classic Web App, che eseguivano codice script quando visualizzate; le note di rilascio classificano questa vulnerabilità come critica.
+- **Ulteriori vulnerabilità XSS nel Classic Web Client:** indirizzi dell'organizzatore predisposti nel calendario (durante la proposta di un nuovo orario di riunione), indirizzi dei partecipanti delle risorse di calendario, nomi visualizzati dei mittenti, il selettore Attach Mail, la vista di stampa HTML delle conversazioni (oggetto) e delle cartelle condivise (metadati), anteprime dei documenti (metadati del creatore da archivi importati), immagini dei contatti nelle rubriche condivise e allegati XML.
+
+Correzioni nei componenti inclusi:
+
+- **zimbra-php** è aggiornato alla versione 8.3.37; le note di rilascio menzionano «multiple security vulnerabilities», ma non indicano identificativi CVE.
+- **OpenJDK 17.0.21.1** risolve CVE-2026-114938 (Java4Shell). Oracle valuta la vulnerabilità come CNA con CVSS 3.1 8.1 (Heap-based Buffer Overflow, CWE-122, elevata complessità di attacco, senza autenticazione via rete). La valutazione CISA-ADP nella voce CVE riporta «Exploitation: none». L'articolo [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938) descrive il contesto e le condizioni.
+- **Truststore OpenJDK:** Zimbra ha rimosso i certificati CA interessati dal truststore per risolvere CVE-2026-91403. Oracle valuta questa vulnerabilità nel componente JSSE con CVSS 3.1 9.1 (senza autenticazione via rete, impatto su riservatezza e integrità); CISA-ADP la associa a CWE-327 e riporta «Exploitation: none». Le note di rilascio non indicano quali certificati CA siano stati rimossi.
+
+Nessuna delle due voci CVE risulta presente nel catalogo CISA KEV (stato al 17 dicembre 2026).
+
+## Modern UI 5.0.0 e Content Security Policy
+
+La Modern Web App passa dalla versione 4.x a Modern UI 5.0.0, basata su Node.js 24 LTS e npm 11 e con supporto CSP nativo. La policy viene gestita tramite l'attributo `zimbraReverseProxyModernCSPPolicy`, la modalità tramite `zimbraReverseProxyModernCSP`. Quando si utilizzano gli Zimlet CloudSuite (Google Drive, Dropbox, Slack), le rispettive origini devono essere incluse nella policy.
+
+Gli Zimlet Modern personalizzati creati per la 10.1.22 o versioni precedenti devono essere ricompilati con Node.js 24, npm 11 e `@zimbra/zimlet-cli` 20.0.0 prima dell'installazione dei pacchetti Modern UI e adattati alla CSP più restrittiva. Secondo la guida di installazione, gli Zimlet per la Classic Web App non sono interessati.
+
+Secondo la guida di installazione, CSP è attiva per impostazione predefinita negli ambienti multi-server. Prima dell'aggiornamento, impostate CSP sul primo server LDAP su `off`, verificate il valore e riavviate il proxy su ogni server proxy (come utente `zimbra`):
+
+```bash
+zmprov -l mcf zimbraReverseProxyModernCSP off
+zmprov -l gcf zimbraReverseProxyModernCSP
+zmproxyctl restart
+```
+
+<details class="options-details">
+<summary>Spiegazione delle opzioni</summary>
+
+| Opzione | Effetto |
+|---|---|
+| `-l` | `zmprov` scrive o legge direttamente in LDAP anziché tramite SOAP |
+| `mcf` | modifyConfig: imposta un attributo di configurazione globale |
+| `gcf` | getConfig: mostra il valore corrente di un attributo globale |
+| `off`, `report-only`, `enforce` | CSP disattivata, solo di segnalazione o applicata |
+
+</details>
+
+Solo dopo aver aggiornato tutti i server e migrato tutti gli Zimlet, impostate il valore su `report-only` e controllate la console del browser per eventuali violazioni CSP; se non vi sono violazioni, procedete con `enforce`. Dopo ogni modifica è necessario `zmproxyctl restart` su ogni server proxy. Le impostazioni CSP a livello di dominio possono sovrascrivere l'impostazione globale.
+
+## Ulteriori novità
+
+- **Autenticazione:** MFA per Exchange ActiveSync nei domini con accesso Okta (password più TOTP), MFA per EAS basata su IdP (`custom:idp-ropc`), un interruttore per Trusted Devices nella Admin Console e OAuth2 nativo per l'app Zimbra Native. Per EAS-MFA è inoltre necessario il pacchetto `zimbra-extension-thirdparty-mfa` su tutti i server Mailbox. L'installazione non attiva la funzione. Un dominio può essere impostato su `custom:idp-ropc` solo quando tutti i server Mailbox sono alla versione 10.1.23 e l'estensione è installata. Le note di rilascio avvertono che una deviazione dall'ordine indicato nell'Admin Guide può causare ripetuti errori di accesso, blocchi da parte della Rejection Cache o account Okta bloccati.
+- **Modern Web App:** 27 ulteriori lingue africane, un'impostazione per la scala del calendario, icone Lucide, ricerca per mittente e oggetto, nuove scorciatoie da tastiera, completamento automatico tramite lo Zimlet `zimbra-zimlet-autocomplete` e controllo ortografico basato su dizionario, che può essere imposto prima dell'invio tramite `zimbraPrefSpellCheckBeforeSend`.
+
+## Correzioni di bug
+
+Tra gli errori risolti, questi sono particolarmente rilevanti per l'esercizio:
+
+- ZBUG-5493: NullPointerException durante il parsing MIME, che causava errori nella consegna LMTP.
+- ZBUG-5676: `zmrabbitmqctl` poteva impedire i riavvii.
+- ZBUG-5664: le password lunghe con `]]` venivano rifiutate erroneamente.
+- ZBUG-5079: OutOfMemoryError durante l'esportazione REST; ZBUG-4969: le importazioni non riuscivano in modalità manutenzione.
+- ZBUG-5723 e ZBUG-5655: «Send as Attachment» in ZCO 1952 e formattazione della firma danneggiata in Outlook (ZCO, nuova build 1953).
+- ZBUG-5267, ZBUG-4722, ZBUG-2512: errori EWS con caselle di posta altrui nel campo mittente, durante la sincronizzazione con Apple Mail e con più account EWS.
+- ZBUG-5440: gli allegati in Boxer tramite ActiveSync non venivano caricati completamente.
+- ZBUG-5487: la ricerca nella Modern Web App era limitata a 100 risultati.
+
+## Installazione della patch
+
+La guida di installazione per la 10.1.23 indica, per gli ambienti multi-server, l'ordine LDAP, LDS, MTA, Proxy e infine Mailbox. Le patch sono cumulative, non esiste un rollback automatico e dopo l'aggiornamento non è possibile tornare alla release precedente. Create prima un backup completo e salvate le configurazioni di terze parti, come SAML, poiché la patch le sovrascrive.
+
+Sui server Mailbox, la guida distingue due casi. Senza Zimlet Modern personalizzati è possibile un aggiornamento di sistema (`yum update` o `apt upgrade`), che aggiorna anche i pacchetti Modern UI. Con Zimlet Modern personalizzati, i pacchetti vengono installati singolarmente e quelli Modern UI solo dopo l'adattamento degli Zimlet; sotto RHEL, secondo la guida, i passaggi sono i seguenti (come `root`, riavvio come `zimbra`):
+
+```bash
+yum clean metadata
+yum check-update
+yum install zimbra-patch
+yum install zimbra-modern-ui zimbra-modern-zimlets zimbra-zimlet-document-editor
+su - zimbra
+zmmailboxdctl restart
+```
+
+Su Ubuntu, `apt-get update` sostituisce i due comandi `yum` per l'aggiornamento dei metadati; i pacchetti vengono installati con `apt-get install`. Per gli altri ruoli, la guida indica i pacchetti `zimbra-ldap-patch`, `zimbra-lds-patch`, `zimbra-mta-patch` e `zimbra-proxy-patch`, con i rispettivi riavvii. A partire dalla patch 10.1.24, prevista secondo le note di rilascio per febbraio 2027, `zimbra-patch` installerà nuovamente anche i pacchetti Modern UI.
+
+## Problemi noti
+
+- **Chiave GPG scaduta su Ubuntu (aperto):** la guida di installazione della 10.1.23 continua a segnalare che la chiave GPG dei pacchetti Zimbra per Ubuntu è scaduta e che prima dell'aggiornamento deve essere ottenuta una nuova chiave; la guida contiene il relativo comando.
+- **Versione NGINX negli scanner di vulnerabilità (invariato):** il pacchetto `zimbra-nginx` nella 10.1.23 è alla build 1.24.0-1zimbra8.8b10, mentre la versione NGINX nel nome del pacchetto resta 1.24.0. Gli scanner che valutano solo il numero di versione possono quindi continuare a segnalare le vulnerabilità NGINX risolte nella 10.1.22. Le note di rilascio non indicano cosa sia cambiato rispetto alla build 8.8b9.
+- Le note di rilascio della 10.1.23 non elencano problemi noti specifici.
+
+## Stato del supporto degli altri branch
+
+Nella pagina Zimbra Releases, per la 10.0 è indicata la fine del General Support il 30 giugno 2025 e per la 9.0 la fine della Technical Guidance il 30 giugno 2025. La pagina non indica una data di fine per il branch 10.1 (stato al 17 dicembre 2026).
+
+## Procedura consigliata
+
+Aggiornate tutti i server Zimbra 10.1 alla 10.1.23. Verificate prima se sono in uso Zimlet Modern personalizzati e, se necessario, ricompilateli con Node.js 24, npm 11 e `@zimbra/zimlet-cli` 20.0.0. Create un backup completo, salvate le configurazioni SAML e altre configurazioni esterne, impostate CSP su `off` e applicate la patch nell'ordine LDAP, LDS, MTA, Proxy, Mailbox. Installate i pacchetti Modern UI solo dopo aver adattato gli Zimlet e attivate successivamente CSP tramite `report-only` e `enforce`. Attivate EAS-MFA solo dopo che tutti i server Mailbox sono stati aggiornati e l'estensione è installata. Per la 10.0 e la 9.0, la pagina Releases non elenca alcuna patch con queste correzioni; entrambi i branch hanno raggiunto la fine del supporto.
+
+## Fonti
+
+1.  [Zimbra Wiki: Zimbra Releases/10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23): note di rilascio con data, novità, correzioni di sicurezza, correzioni di bug e elenco dei pacchetti.
+
+2.  [Zimbra Wiki: Patch Installation 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23/patch_installation): passaggi di installazione, ordine, comandi CSP, pacchetti Modern UI, chiave GPG ed estensione EAS-MFA.
+
+3.  [Zimbra Wiki: Zimbra Releases](https://wiki.zimbra.com/wiki/Zimbra_Releases): panoramica delle versioni con stato delle patch attuali e fine del supporto per 10.0 e 9.0.
+
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): panoramica delle correzioni di sicurezza; al 17 dicembre 2026 mancavano ancora voci per la 10.1.23.
+
+5.  [CVE.org: CVE-2026-114938](https://www.cve.org/CVERecord?id=CVE-2026-114938): Java4Shell, Heap-based Buffer Overflow in OpenJDK, CVSS 3.1 8.1 (Oracle).
+
+6.  [CVE.org: CVE-2026-91403](https://www.cve.org/CVERecord?id=CVE-2026-91403): vulnerabilità nel componente JSSE di Java SE, CVSS 3.1 9.1 (Oracle).
+
+7.  [Zimbra Collaboration 10.1.22: correzioni per cinque vulnerabilità NGINX nel proxy](/blog/zimbra-releases-10-1-22): articolo sulla release precedente con le correzioni NGINX e i punti aperti.
+
+8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): contesto della vulnerabilità OpenJDK, configurazioni interessate e workaround.
+
+----
+
 # S/MIME con voce organizzativa: organizationIdentifier e UID nel certificato
 
 URL: https://rafaelpfister.ch/it/blog/s-mime-con-indicazione-dell-organizzazione-organizationidentifier-e-uid-nel-certificato
@@ -105079,6 +105567,144 @@ In questo modo è possibile seguire un flusso di posta passo dopo passo, senza l
 
 ----
 
+# Zimbra Collaboration 10.1.23: 20 correcciones de seguridad, Modern UI 5.0.0 con CSP y nuevo orden de instalación
+
+URL: https://rafaelpfister.ch/es/blog/zimbra-collaboration-10-1-23-20-correcciones-de-seguridad-modern-ui-5-0-0-con-csp-y-nuevo-orden
+Datum: 2026-12-17
+
+# Zimbra Collaboration 10.1.23: 20 correcciones de seguridad, Modern UI 5.0.0 con CSP y nuevo orden de instalación
+
+Zimbra publicó el 17 de diciembre de 2026 la versión de parche 10.1.23 de Zimbra Collaboration. Las notas de la versión enumeran 20 correcciones de seguridad, entre ellas dos vulnerabilidades de ejecución remota de código autenticada, una inyección de comandos, una escalada de privilegios mediante `sudo`, una omisión de autorización en la delegación de buzones y numerosas vulnerabilidades XSS en el Classic Web Client. El OpenJDK incluido se actualiza a 17.0.21.1 y corrige así Java4Shell (CVE-2026-114938). También se incorporan Modern UI 5.0.0 con Content Security Policy (CSP), MFA para Exchange ActiveSync y unas 20 correcciones de errores. La versión cambia la instalación: los paquetes de Modern UI se instalan por separado de `zimbra-patch`, y los Zimlets modernos propios deben adaptarse previamente. Está dirigida a todos los operadores de Zimbra 10.1. El estado anterior con las correcciones de NGINX en el proxy se describe en el artículo sobre [Zimbra Collaboration 10.1.22](/blog/zimbra-releases-10-1-22).
+
+## Las versiones de un vistazo
+
+| Versión | Fecha | Tipo | Puntos clave |
+|---|---|---|---|
+| 10.1.23 | 17.12.2026 | Versión de parche | 20 correcciones de seguridad (incluidas RCE, inyección de comandos, XSS, OpenJDK 17.0.21.1 contra CVE-2026-114938), Modern UI 5.0.0 con CSP, MFA para ActiveSync, instalación separada de los paquetes de Modern UI |
+
+## Correcciones de seguridad en 10.1.23
+
+La tabla de correcciones de seguridad de las notas de la versión contiene solo una descripción por entrada, sin identificador CVE, puntuación CVSS ni clasificación; las excepciones son las dos entradas de OpenJDK. La página Zimbra Security Advisories aún no contenía entradas sobre 10.1.23 el 17 de diciembre de 2026. Ninguna de las correcciones figura como explotada en las notas de la versión.
+
+Correcciones en el servidor:
+
+- **Ejecución remota de código autenticada (dos vulnerabilidades):** En la API SOAP de administración, el atributo `zimbraMtaMyNetworks` ahora se valida estrictamente; al generar la configuración, el atributo `zimbraSpamSubjectTag` se escapa correctamente. Ambas vulnerabilidades requieren inicio de sesión.
+- **Inyección de comandos en `zmauditswatch`:** La vulnerabilidad permitía ejecutar comandos del sistema no autorizados cuando `zimbra_additional_logging` está activado.
+- **Escalada local de privilegios:** Los permisos `sudo` de la herramienta `zmunbound` se han restringido.
+- **Omisión de autorización en la delegación de buzones:** Zimbra ha eliminado los antiguos controladores SOAP `GrantPermissionRequest` y `RevokePermissionRequest`. Compruebe si los scripts o integraciones propios siguen utilizando estas solicitudes.
+- **Envío mediante cuentas virtuales externas:** Las cuentas virtuales externas podían enviar mensajes mediante solicitudes SOAP manipuladas y almacenarlos en la carpeta «Enviados» de usuarios internos. El servidor ahora comprueba si la cuenta corresponde al usuario que ha iniciado sesión y si la cuenta externa puede enviar mensajes (ZBUG-5175).
+
+Correcciones en el cliente web:
+
+- **XSS reflejado en la página de inicio de sesión** mediante el parámetro GET `zrememberme`.
+- **XSS almacenado mediante correos electrónicos HTML preparados** en el Classic Web App, que ejecutaban código de script al visualizarse; las notas de la versión califican esta vulnerabilidad como crítica.
+- **Otras vulnerabilidades XSS en el Classic Web Client:** direcciones de organizador preparadas en el calendario (al proponer una nueva hora de reunión), direcciones de participantes de recursos de calendario, nombres para mostrar de remitentes, el selector de correo de adjuntos, la vista de impresión HTML de conversaciones (asunto) y carpetas compartidas (metadatos), vistas previas de documentos (metadatos del creador de archivos importados), imágenes de contactos en libretas de direcciones compartidas y adjuntos XML.
+
+Correcciones en componentes incluidos:
+
+- **zimbra-php** se ha actualizado a 8.3.37; las notas de la versión mencionan «multiple security vulnerabilities», pero no identificadores CVE.
+- **OpenJDK 17.0.21.1** corrige CVE-2026-114938 (Java4Shell). Oracle evalúa la vulnerabilidad como CNA con CVSS 3.1 8.1 (desbordamiento de búfer basado en heap, CWE-122, alta complejidad de ataque, sin autenticación a través de la red). La evaluación CISA-ADP en la entrada CVE indica «Exploitation: none». El artículo [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938) describe los antecedentes y las condiciones.
+- **Truststore de OpenJDK:** Zimbra ha eliminado certificados de CA afectados del truststore para corregir CVE-2026-91403. Oracle evalúa esta vulnerabilidad en el componente JSSE con CVSS 3.1 9.1 (sin autenticación a través de la red, impacto en confidencialidad e integridad); CISA-ADP la asigna a CWE-327 y señala «Exploitation: none». Las notas de la versión no indican qué certificados de CA se eliminaron.
+
+Ninguna de las dos entradas CVE indica una entrada en el catálogo CISA KEV (a 17 de diciembre de 2026).
+
+## Modern UI 5.0.0 y Content Security Policy
+
+El Modern Web App pasa de 4.x a Modern UI 5.0.0, que se basa en Node.js 24 LTS y npm 11 y admite CSP de forma nativa. La política se gestiona mediante el atributo `zimbraReverseProxyModernCSPPolicy`, y el modo mediante `zimbraReverseProxyModernCSP`. Al utilizar los Zimlets de CloudSuite (Google Drive, Dropbox, Slack), sus orígenes deben incluirse en la política.
+
+Los Zimlets modernos propios creados para 10.1.22 o anteriores deben recompilarse con Node.js 24, npm 11 y `@zimbra/zimlet-cli` 20.0.0, y adaptarse a la CSP más estricta antes de instalar los paquetes de Modern UI. Según la guía de instalación, los Zimlets para el Classic Web App no se ven afectados.
+
+Según la guía de instalación, CSP está activo de forma predeterminada en entornos multiserver. Antes de la actualización, establezca CSP en el primer servidor LDAP en `off`, compruebe el valor y reinicie el proxy en cada servidor proxy (como usuario `zimbra`):
+
+```bash
+zmprov -l mcf zimbraReverseProxyModernCSP off
+zmprov -l gcf zimbraReverseProxyModernCSP
+zmproxyctl restart
+```
+
+<details class="options-details">
+<summary>Opciones explicadas</summary>
+
+| Opción | Efecto |
+|---|---|
+| `-l` | `zmprov` escribe o lee directamente en LDAP en lugar de mediante SOAP |
+| `mcf` | modifyConfig: establece un atributo de configuración global |
+| `gcf` | getConfig: muestra el valor actual de un atributo global |
+| `off`, `report-only`, `enforce` | CSP desactivada, solo en modo de informe o aplicada |
+
+</details>
+
+Solo cuando todos los servidores estén actualizados y todos los Zimlets migrados, establezca el valor en `report-only` y compruebe la consola del navegador en busca de infracciones de CSP; si no hay infracciones, siga con `enforce`. Después de cada cambio, se requiere `zmproxyctl restart` en cada servidor proxy. La configuración de CSP a nivel de dominio puede anular la configuración global.
+
+## Otras novedades
+
+- **Autenticación:** MFA para Exchange ActiveSync en dominios con inicio de sesión de Okta (contraseña más TOTP), MFA para EAS basada en IdP (`custom:idp-ropc`), un interruptor para dispositivos de confianza en la Admin Console y OAuth2 nativo para la aplicación nativa de Zimbra. Para MFA de EAS también se requiere el paquete `zimbra-extension-thirdparty-mfa` en todos los servidores de buzones. La instalación no activa la función. Un dominio solo puede establecerse en `custom:idp-ropc` cuando todos los servidores de buzones estén en 10.1.23 y la extensión esté instalada. Las notas de la versión advierten de que una desviación del orden indicado en la guía de administración puede provocar errores de inicio de sesión repetidos, bloqueos por la caché de rechazos o cuentas de Okta bloqueadas.
+- **Modern Web App:** 27 idiomas africanos adicionales, una configuración para escalar el calendario, iconos Lucide, búsqueda por remitente y asunto, nuevos atajos de teclado, autocompletado mediante el Zimlet `zimbra-zimlet-autocomplete`, así como revisión ortográfica basada en diccionario que puede forzarse antes del envío mediante `zimbraPrefSpellCheckBeforeSend`.
+
+## Correcciones de errores
+
+De los errores corregidos, estos son especialmente relevantes para la operación:
+
+- ZBUG-5493: NullPointerException durante el análisis MIME, que provocaba errores en la entrega LMTP.
+- ZBUG-5676: `zmrabbitmqctl` podía impedir reinicios.
+- ZBUG-5664: Las contraseñas largas con `]]` se rechazaban incorrectamente.
+- ZBUG-5079: OutOfMemoryError durante la exportación REST; ZBUG-4969: las importaciones fallaban en modo de mantenimiento.
+- ZBUG-5723 y ZBUG-5655: «Send as Attachment» en ZCO 1952 y formato de firma dañado en Outlook (ZCO, nueva compilación 1953).
+- ZBUG-5267, ZBUG-4722, ZBUG-2512: errores de EWS con buzones ajenos en el campo del remitente, durante la sincronización con Apple Mail y con varias cuentas EWS.
+- ZBUG-5440: Los adjuntos en Boxer mediante ActiveSync no terminaban de cargarse.
+- ZBUG-5487: La búsqueda en Modern Web App estaba limitada a 100 resultados.
+
+## Instalación del parche
+
+La guía de instalación de 10.1.23 indica para entornos multiserver el orden LDAP, LDS, MTA, proxy y, por último, buzón. Los parches son acumulativos, no hay reversión automática y, tras la actualización, no es posible volver a la versión anterior. Cree previamente una copia de seguridad completa y guarde configuraciones de terceros como SAML, ya que el parche las sobrescribe.
+
+En los servidores de buzones, la guía distingue dos casos. Sin Zimlets modernos propios, es posible una actualización del sistema (`yum update` o `apt upgrade`), que también actualiza los paquetes de Modern UI. Con Zimlets modernos propios, los paquetes se instalan individualmente y los paquetes de Modern UI solo después de adaptar los Zimlets; en RHEL, los pasos según la guía son los siguientes (como `root`, reinicio como `zimbra`):
+
+```bash
+yum clean metadata
+yum check-update
+yum install zimbra-patch
+yum install zimbra-modern-ui zimbra-modern-zimlets zimbra-zimlet-document-editor
+su - zimbra
+zmmailboxdctl restart
+```
+
+En Ubuntu, `apt-get update` sustituye los dos comandos `yum` para actualizar los metadatos, y los paquetes se instalan con `apt-get install`. Para las demás funciones, la guía indica los paquetes `zimbra-ldap-patch`, `zimbra-lds-patch`, `zimbra-mta-patch` y `zimbra-proxy-patch` con los reinicios correspondientes. A partir del parche 10.1.24, previsto según las notas de la versión para febrero de 2027, `zimbra-patch` volverá a instalar también los paquetes de Modern UI.
+
+## Problemas conocidos
+
+- **Clave GPG caducada en Ubuntu (abierto):** La guía de instalación de 10.1.23 sigue indicando que la clave GPG de los paquetes de Zimbra para Ubuntu ha caducado y que debe obtenerse una clave nueva antes de la actualización; la guía incluye el comando correspondiente.
+- **Versión de NGINX en escáneres de vulnerabilidades (sin cambios):** El paquete `zimbra-nginx` está en 10.1.23 en la compilación 1.24.0-1zimbra8.8b10, y la versión de NGINX en el nombre del paquete sigue siendo 1.24.0. Por ello, los escáneres que solo evalúan el número de versión pueden seguir notificando las vulnerabilidades de NGINX corregidas en 10.1.22. Las notas de la versión no indican qué ha cambiado respecto a la compilación 8.8b9.
+- Las notas de la versión de 10.1.23 no enumeran problemas conocidos propios.
+
+## Estado de soporte de otras ramas
+
+En la página Zimbra Releases se indica para 10.0 el fin del soporte general el 30 de junio de 2025, y para 9.0 el fin de la orientación técnica el 30 de junio de 2025. La página no indica una fecha de finalización para la rama 10.1 (a 17 de diciembre de 2026).
+
+## Procedimiento recomendado
+
+Actualice todos los servidores Zimbra 10.1 a 10.1.23. Compruebe previamente si se utilizan Zimlets modernos propios y, en caso necesario, recompílelos con Node.js 24, npm 11 y `@zimbra/zimlet-cli` 20.0.0. Cree una copia de seguridad completa, guarde las configuraciones SAML y otras configuraciones externas, establezca CSP en `off` y aplique el parche en el orden LDAP, LDS, MTA, proxy, buzón. Instale los paquetes de Modern UI solo después de adaptar los Zimlets y active CSP posteriormente mediante `report-only` y `enforce`. Active MFA de EAS solo cuando todos los servidores de buzones estén actualizados y la extensión esté instalada. Para 10.0 y 9.0, la página de versiones no muestra ningún parche con estas correcciones; ambas ramas han llegado al final de soporte.
+
+## Fuentes
+
+1.  [Zimbra Wiki: Zimbra Releases/10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23): Notas de la versión con fecha, novedades, correcciones de seguridad, correcciones de errores y lista de paquetes.
+
+2.  [Zimbra Wiki: Patch Installation 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23/patch_installation): Pasos de instalación, orden, comandos CSP, paquetes de Modern UI, clave GPG y extensión MFA de EAS.
+
+3.  [Zimbra Wiki: Zimbra Releases](https://wiki.zimbra.com/wiki/Zimbra_Releases): Resumen de versiones con el estado actual de parches y el fin de soporte de 10.0 y 9.0.
+
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): Resumen de las correcciones de seguridad; las entradas para 10.1.23 aún faltaban el 17 de diciembre de 2026.
+
+5.  [CVE.org: CVE-2026-114938](https://www.cve.org/CVERecord?id=CVE-2026-114938): Java4Shell, desbordamiento de búfer basado en heap en OpenJDK, CVSS 3.1 8.1 (Oracle).
+
+6.  [CVE.org: CVE-2026-91403](https://www.cve.org/CVERecord?id=CVE-2026-91403): Vulnerabilidad en el componente JSSE de Java SE, CVSS 3.1 9.1 (Oracle).
+
+7.  [Zimbra Collaboration 10.1.22: Correcciones para cinco vulnerabilidades de NGINX en el proxy](/blog/zimbra-releases-10-1-22): Artículo de la versión anterior con las correcciones de NGINX y los puntos pendientes.
+
+8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Antecedentes sobre la vulnerabilidad de OpenJDK, configuraciones afectadas y solución alternativa.
+
+----
+
 # S/MIME con entrada de organización: organizationIdentifier y UID en el certificado
 
 URL: https://rafaelpfister.ch/es/blog/s-mime-con-entrada-de-organizacion-organizationidentifier-y-uid-en-el-certificado
@@ -131291,6 +131917,144 @@ De este modo, se puede seguir un flujo de correo paso a paso sin leer erróneame
 6.  [IETF – RFC 822](https://datatracker.ietf.org/doc/html/rfc822): formato de los mensajes de texto de Internet (encabezados y cuerpo).
     
 7.  [Microsoft Learn – «Connectors for secure mail flow with a partner»](https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/set-up-connectors-for-secure-mail-flow-with-a-partner): configuración del conector para el flujo de correo seguro entre Exchange Online y el gateway.
+
+----
+
+# Zimbra Collaboration 10.1.23: 20 säkerhetsfixar, Modern UI 5.0.0 med CSP och ny installationsordning
+
+URL: https://rafaelpfister.ch/sv/blog/zimbra-collaboration-10-1-23-20-sakerhetsfixar-modern-ui-5-0-0-med-csp-och-ny
+Datum: 2026-12-17
+
+# Zimbra Collaboration 10.1.23: 20 säkerhetsfixar, Modern UI 5.0.0 med CSP och ny installationsordning
+
+Zimbra publicerade den 17 december 2026 patchversionen 10.1.23 av Zimbra Collaboration. Release Notes listar 20 säkerhetsfixar, däribland två autentiserade sårbarheter för fjärrkörning av kod, en Command Injection, en behörighetseskalering via `sudo`, ett kringgående av auktorisering vid postlådelegering och många XSS-sårbarheter i Classic Web Client. Det medföljande OpenJDK uppdateras till 17.0.21.1 och åtgärdar därmed Java4Shell (CVE-2026-114938). Därtill kommer Modern UI 5.0.0 med Content Security Policy (CSP), MFA för Exchange ActiveSync och omkring 20 felrättningar. Versionen ändrar installationen: Modern UI-paketen installeras separat från `zimbra-patch`, och egna Modern Zimlets måste anpassas i förväg. Den riktar sig till alla operatörer av Zimbra 10.1. Föregående version med NGINX-fixarna i proxyn beskrivs i artikeln [Zimbra Collaboration 10.1.22](/blog/zimbra-releases-10-1-22).
+
+## Versionerna i översikt
+
+| Version | Datum | Typ | Huvudpunkter |
+|---|---|---|---|
+| 10.1.23 | 17.12.2026 | Patchversion | 20 säkerhetsfixar (bl.a. RCE, Command Injection, XSS, OpenJDK 17.0.21.1 mot CVE-2026-114938), Modern UI 5.0.0 med CSP, MFA för ActiveSync, separat installation av Modern UI-paketen |
+
+## Säkerhetsfixar i 10.1.23
+
+Tabellen över säkerhetsfixar i Release Notes innehåller bara en beskrivning per post, utan CVE-identifierare, CVSS-värde eller klassificering; undantagen är de två OpenJDK-posterna. Sidan Zimbra Security Advisories innehöll den 17 december 2026 ännu inga poster för 10.1.23. Ingen av fixarna är markerad som utnyttjad i Release Notes.
+
+Fixar på servern:
+
+- **Autentiserad Remote Code Execution (två sårbarheter):** I Admin SOAP API valideras attributet `zimbraMtaMyNetworks` nu strikt; vid skapandet av konfigurationen maskeras attributet `zimbraSpamSubjectTag` korrekt. Båda sårbarheterna förutsätter inloggning.
+- **Command Injection i `zmauditswatch`:** Sårbarheten gjorde det möjligt att köra obehöriga systemkommandon om `zimbra_additional_logging` är aktiverat.
+- **Lokal behörighetseskalering:** Behörigheterna för `sudo` för verktyget `zmunbound` har begränsats.
+- **Kringgående av auktorisering vid postlådelegering:** Zimbra har tagit bort de gamla SOAP-hanterarna `GrantPermissionRequest` och `RevokePermissionRequest`. Kontrollera om egna skript eller integrationer fortfarande använder dessa requests.
+- **Skickande via externa virtuella konton:** Externa virtuella konton kunde skicka meddelanden via ändrade SOAP-requests och placera dem i mappen ”Skickat” hos interna användare. Servern kontrollerar nu om kontot hör till den inloggade användaren och om det externa kontot får skicka (ZBUG-5175).
+
+Fixar i Web Client:
+
+- **Reflected XSS på inloggningssidan** via GET-parametern `zrememberme`.
+- **Stored XSS via manipulerade HTML-e-postmeddelanden** i Classic Web App, som kör skriptkod vid visning; Release Notes klassificerar denna sårbarhet som kritisk.
+- **Ytterligare XSS-sårbarheter i Classic Web Client:** manipulerade organisatörsadresser i kalendern (vid förslag på ny mötestid), deltagaradresser från kalenderresurser, visningsnamn för avsändare, Attach-Mail-Picker, HTML-utskriftsvyn för konversationer (ämne) och delade mappar (metadata), dokumentförhandsvisningar (skaparmetadata från importerade arkiv), kontaktbilder i delade adressböcker och XML-bilagor.
+
+Fixar i medföljande komponenter:
+
+- **zimbra-php** har uppdaterats till 8.3.37; Release Notes nämner ”multiple security vulnerabilities”, men inga CVE-identifierare.
+- **OpenJDK 17.0.21.1** åtgärdar CVE-2026-114938 (Java4Shell). Oracle bedömer sårbarheten som CNA med CVSS 3.1 8.1 (Heap-based Buffer Overflow, CWE-122, hög attackkomplexitet, utan inloggning via nätverket). CISA-ADP-bedömningen i CVE-posten är ”Exploitation: none”. Bakgrund och villkor beskrivs i artikeln [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938).
+- **OpenJDK-Truststore:** Zimbra har tagit bort berörda CA-certifikat från Truststore för att åtgärda CVE-2026-91403. Oracle bedömer denna sårbarhet i JSSE-komponenten med CVSS 3.1 9.1 (utan inloggning via nätverket, påverkan på konfidentialitet och integritet); CISA-ADP klassificerar den som CWE-327 och noterar ”Exploitation: none”. Release Notes anger inte vilka CA-certifikat som har tagits bort.
+
+Ingen av de två CVE-posterna har en post i CISA KEV-katalogen (status den 17 december 2026).
+
+## Modern UI 5.0.0 och Content Security Policy
+
+Modern Web App går från 4.x till Modern UI 5.0.0, som bygger på Node.js 24 LTS och npm 11 och har inbyggt stöd för CSP. Policyn hanteras via attributet `zimbraReverseProxyModernCSPPolicy`, och läget via `zimbraReverseProxyModernCSP`. Vid användning av CloudSuite-Zimlets (Google Drive, Dropbox, Slack) måste deras origins läggas till i policyn.
+
+Egna Modern Zimlets som byggts för 10.1.22 eller tidigare måste byggas om med Node.js 24, npm 11 och `@zimbra/zimlet-cli` 20.0.0 samt anpassas till den striktare CSP:n innan Modern UI-paketen installeras. Zimlets för Classic Web App påverkas enligt installationsanvisningen inte.
+
+Enligt installationsanvisningen är CSP som standard aktivt i miljöer med flera servrar. Sätt CSP på den första LDAP-servern till `off` före uppdateringen, kontrollera värdet och starta om proxyn på varje proxyserver (som användaren `zimbra`):
+
+```bash
+zmprov -l mcf zimbraReverseProxyModernCSP off
+zmprov -l gcf zimbraReverseProxyModernCSP
+zmproxyctl restart
+```
+
+<details class="options-details">
+<summary>Förklarade alternativ</summary>
+
+| Alternativ | Effekt |
+|---|---|
+| `-l` | `zmprov` skriver respektive läser direkt i LDAP i stället för via SOAP |
+| `mcf` | modifyConfig: anger ett globalt konfigurationsattribut |
+| `gcf` | getConfig: visar det aktuella värdet för ett globalt attribut |
+| `off`, `report-only`, `enforce` | CSP avstängt, endast rapporterande eller tillämpat |
+
+</details>
+
+Först när alla servrar har uppdaterats och alla Zimlets har migrerats sätter du värdet till `report-only` och kontrollerar webbläsarkonsolen för CSP-överträdelser; utan överträdelser följer `enforce`. Efter varje ändring krävs `zmproxyctl restart` på varje proxyserver. CSP-inställningar på domännivå kan åsidosätta den globala inställningen.
+
+## Ytterligare nyheter
+
+- **Autentisering:** MFA för Exchange ActiveSync för domäner med Okta-inloggning (lösenord plus TOTP), IdP-stödd MFA för EAS (`custom:idp-ropc`), en växel för Trusted Devices i Admin Console och inbyggd OAuth2 för Zimbra Native App. För EAS-MFA krävs dessutom paketet `zimbra-extension-thirdparty-mfa` på alla mailbox-servrar. Installationen aktiverar inte funktionen. En domän får sättas till `custom:idp-ropc` först när alla mailbox-servrar kör 10.1.23 och extensionen är installerad. Release Notes varnar för att avvikelser från ordningen i Admin Guide kan leda till upprepade inloggningsfel, spärrar genom Rejection Cache eller spärrade Okta-konton.
+- **Modern Web App:** 27 ytterligare afrikanska språk, en inställning för skalning av kalendern, Lucide-ikoner, sökning efter avsändare och ämne, nya kortkommandon, autofyllning via Zimlet `zimbra-zimlet-autocomplete` samt en ordboksbaserad stavningskontroll som kan tvingas före sändning via `zimbraPrefSpellCheckBeforeSend`.
+
+## Felrättningar
+
+Bland de åtgärdade felen är särskilt dessa relevanta för drift:
+
+- ZBUG-5493: NullPointerException vid MIME-parsning, vilket ledde till fel vid LMTP-leverans.
+- ZBUG-5676: `zmrabbitmqctl` kunde förhindra omstarter.
+- ZBUG-5664: Långa lösenord med `]]` avvisades felaktigt.
+- ZBUG-5079: OutOfMemoryError vid REST-export; ZBUG-4969: importer misslyckades i underhållsläge.
+- ZBUG-5723 och ZBUG-5655: ”Send as Attachment” i ZCO 1952 och skadad signaturformatering i Outlook (ZCO, ny build 1953).
+- ZBUG-5267, ZBUG-4722, ZBUG-2512: EWS-fel med andra postlådor i avsändarfältet, vid synkronisering med Apple Mail och med flera EWS-konton.
+- ZBUG-5440: Bilagor i Boxer via ActiveSync laddades inte klart.
+- ZBUG-5487: Sökningen i Modern Web App var begränsad till 100 träffar.
+
+## Installation av patchen
+
+Installationsanvisningen för 10.1.23 anger ordningen LDAP, LDS, MTA, Proxy och sist Mailbox för miljöer med flera servrar. Patchar är kumulativa, det finns ingen automatisk rollback och efter uppdateringen går det inte att återgå till föregående version. Skapa först en fullständig backup och säkerhetskopiera tredjepartskonfigurationer som SAML, eftersom patchen skriver över dem.
+
+På mailbox-servrarna skiljer instruktionen mellan två fall. Utan egna Modern Zimlets är en systemuppdatering (`yum update` respektive `apt upgrade`) möjlig, som även uppdaterar Modern UI-paketen. Med egna Modern Zimlets installeras paketen individuellt och Modern UI-paketen först efter anpassning av Zimlets; under RHEL är stegen enligt instruktionen följande (som `root`, omstart som `zimbra`):
+
+```bash
+yum clean metadata
+yum check-update
+yum install zimbra-patch
+yum install zimbra-modern-ui zimbra-modern-zimlets zimbra-zimlet-document-editor
+su - zimbra
+zmmailboxdctl restart
+```
+
+Under Ubuntu ersätter `apt-get update` de två `yum`-kommandona för uppdatering av metadata, och paketen installeras med `apt-get install`. För de andra rollerna anger instruktionen paketen `zimbra-ldap-patch`, `zimbra-lds-patch`, `zimbra-mta-patch` och `zimbra-proxy-patch` med respektive omstarter. Från patch 10.1.24, som enligt Release Notes är planerad till februari 2027, installerar `zimbra-patch` åter Modern UI-paketen.
+
+## Kända problem
+
+- **Utgången GPG-nyckel under Ubuntu (öppet):** Installationsanvisningen för 10.1.23 påpekar fortfarande att GPG-nyckeln för Zimbra-paketen för Ubuntu har gått ut och att en ny nyckel måste hämtas före uppdateringen; instruktionen innehåller kommandot för detta.
+- **NGINX-version i sårbarhetsskannrar (oförändrat):** Paketet `zimbra-nginx` har i 10.1.23 build 1.24.0-1zimbra8.8b10, medan NGINX-versionen i paketnamnet förblir 1.24.0. Skannrar som bara utvärderar versionsnumret kan därför fortsatt rapportera NGINX-sårbarheterna som åtgärdades i 10.1.22. Release Notes anger inte vad som har ändrats jämfört med build 8.8b9.
+- Release Notes för 10.1.23 listar inga egna Known Issues.
+
+## Supportstatus för andra grenar
+
+På sidan Zimbra Releases anges slutet för General Support för 10.0 till den 30 juni 2025 och slutet för Technical Guidance för 9.0 till den 30 juni 2025. Sidan anger inget slutdatum för 10.1-grenen (status den 17 december 2026).
+
+## Rekommenderat tillvägagångssätt
+
+Uppdatera alla Zimbra 10.1-servrar till 10.1.23. Kontrollera först om egna Modern Zimlets används och bygg vid behov om dem med Node.js 24, npm 11 och `@zimbra/zimlet-cli` 20.0.0. Skapa en fullständig backup, säkerhetskopiera SAML- och andra tredjepartskonfigurationer, sätt CSP till `off` och installera patchen i ordningen LDAP, LDS, MTA, Proxy, Mailbox. Installera Modern UI-paketen först efter anpassning av Zimlets och aktivera sedan CSP via `report-only` och `enforce`. Aktivera EAS-MFA först när alla mailbox-servrar har uppdaterats och extensionen är installerad. För 10.0 och 9.0 listas ingen patch med dessa fixar på Releases-sidan; båda grenarna har nått slutet av sin supportperiod.
+
+## Källor
+
+1.  [Zimbra Wiki: Zimbra Releases/10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23): Release Notes med datum, nyheter, säkerhetsfixar, felrättningar och paketlista.
+
+2.  [Zimbra Wiki: Patch Installation 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23/patch_installation): Installationssteg, ordning, CSP-kommandon, Modern UI-paket, GPG-nyckel och EAS-MFA-extension.
+
+3.  [Zimbra Wiki: Zimbra Releases](https://wiki.zimbra.com/wiki/Zimbra_Releases): Versionsöversikt med aktuell patchstatus och slutet för support av 10.0 och 9.0.
+
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): Översikt över säkerhetsfixar; poster för 10.1.23 saknades ännu den 17 december 2026.
+
+5.  [CVE.org: CVE-2026-114938](https://www.cve.org/CVERecord?id=CVE-2026-114938): Java4Shell, Heap-based Buffer Overflow i OpenJDK, CVSS 3.1 8.1 (Oracle).
+
+6.  [CVE.org: CVE-2026-91403](https://www.cve.org/CVERecord?id=CVE-2026-91403): Sårbarhet i JSSE-komponenten i Java SE, CVSS 3.1 9.1 (Oracle).
+
+7.  [Zimbra Collaboration 10.1.22: Fixar för fem NGINX-sårbarheter i proxyn](/blog/zimbra-releases-10-1-22): Föregående releaseartikel med NGINX-fixarna och de öppna punkterna.
+
+8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Bakgrund om OpenJDK-sårbarheten, berörda konfigurationer och workaround.
 
 ----
 
@@ -157510,6 +158274,144 @@ På så sätt kan ett e-postflöde följas steg för steg utan att felaktigt lä
 6.  [IETF – RFC 822](https://datatracker.ietf.org/doc/html/rfc822): Format för textmeddelanden på internet (headers och brödtext).
     
 7.  [Microsoft Learn – «Connectors for secure mail flow with a partner»](https://learn.microsoft.com/en-us/exchange/mail-flow-best-practices/use-connectors-to-configure-mail-flow/set-up-connectors-for-secure-mail-flow-with-a-partner): Connector-konfiguration för säkert e-postflöde mellan Exchange Online och gatewayen.
+
+----
+
+# Zimbra Collaboration 10.1.23: 20 sikkerhetsfikser, Modern UI 5.0.0 med CSP og ny installasjonsrekkefølge
+
+URL: https://rafaelpfister.ch/no/blog/zimbra-collaboration-10-1-23-20-sikkerhetsfikser-modern-ui-5-0-0-med-csp-og-ny
+Datum: 2026-12-17
+
+# Zimbra Collaboration 10.1.23: 20 sikkerhetsfikser, Modern UI 5.0.0 med CSP og ny installasjonsrekkefølge
+
+Zimbra publiserte 17. desember 2026 patch-utgivelsen 10.1.23 av Zimbra Collaboration. Release Notes lister opp 20 sikkerhetsfikser, inkludert to autentiserte Remote Code Execution-sårbarheter, en Command Injection, en rettighetseskalering via `sudo`, en omgåelse av autorisering ved postboksdelegering og en rekke XSS-sårbarheter i Classic Web Client. Den medfølgende OpenJDK oppgraderes til 17.0.21.1 og lukker dermed Java4Shell (CVE-2026-114938). I tillegg kommer Modern UI 5.0.0 med Content Security Policy (CSP), MFA for Exchange ActiveSync og rundt 20 feilrettinger. Utgivelsen endrer installasjonen: Modern UI-pakkene installeres separat fra `zimbra-patch`, og egne Modern Zimlets må tilpasses på forhånd. Den er rettet mot alle operatører av Zimbra 10.1. Den forrige versjonen med NGINX-fiksene i proxyen er beskrevet i artikkelen om [Zimbra Collaboration 10.1.22](/blog/zimbra-releases-10-1-22).
+
+## Versjonene i oversikt
+
+| Versjon | Dato | Type | Hovedpunkter |
+|---|---|---|---|
+| 10.1.23 | 17.12.2026 | Patch-utgivelse | 20 sikkerhetsfikser (bl.a. RCE, Command Injection, XSS, OpenJDK 17.0.21.1 mot CVE-2026-114938), Modern UI 5.0.0 med CSP, MFA for ActiveSync, separat installasjon av Modern UI-pakkene |
+
+## Sikkerhetsfikser i 10.1.23
+
+Tabellen over sikkerhetsfikser i Release Notes inneholder kun en beskrivelse per oppføring, uten CVE-identifikator, CVSS-verdi eller klassifisering; unntakene er de to OpenJDK-oppføringene. Siden Zimbra Security Advisories inneholdt fortsatt ingen oppføringer for 10.1.23 17. desember 2026. Ingen av fiksene er merket som utnyttet i Release Notes.
+
+Fikser på serveren:
+
+- **Autentisert Remote Code Execution (to sårbarheter):** I Admin SOAP API valideres attributtet `zimbraMtaMyNetworks` nå strengt; ved opprettelse av konfigurasjonen escapes attributtet `zimbraSpamSubjectTag` korrekt. Begge sårbarhetene krever innlogging.
+- **Command Injection i `zmauditswatch`:** Sårbarheten tillot kjøring av uautoriserte systemkommandoer når `zimbra_additional_logging` er aktivert.
+- **Lokal rettighetseskalering:** `sudo`-rettighetene for verktøyet `zmunbound` er begrenset.
+- **Omgåelse av autorisering ved postboksdelegering:** Zimbra har fjernet de gamle SOAP-handlerne `GrantPermissionRequest` og `RevokePermissionRequest`. Kontroller om egne skript eller integrasjoner fortsatt bruker disse forespørslene.
+- **Sending via eksterne virtuelle kontoer:** Eksterne virtuelle kontoer kunne sende meldinger via endrede SOAP-forespørsler og legge dem i «Sendt»-mappen til interne brukere. Serveren kontrollerer nå om kontoen samsvarer med den innloggede brukeren, og om den eksterne kontoen har lov til å sende (ZBUG-5175).
+
+Fikser i Web Client:
+
+- **Reflected XSS på innloggingssiden** via GET-parameteren `zrememberme`.
+- **Stored XSS via manipulerte HTML-e-poster** i Classic Web App, som kjører skriptkode ved visning; Release Notes klassifiserer denne sårbarheten som kritisk.
+- **Flere XSS-sårbarheter i Classic Web Client:** manipulerte organisatoradresser i kalenderen (ved forslag om nytt møtetidspunkt), deltakeradresser fra kalenderressurser, visningsnavn på avsendere, Attach-Mail-Picker, HTML-utskriftsvisningen av samtaler (emne) og delte mapper (metadata), dokumentforhåndsvisninger (opprettermetadata fra importerte arkiver), kontaktbilder i delte adressebøker og XML-vedlegg.
+
+Fikser i medfølgende komponenter:
+
+- **zimbra-php** er oppdatert til 8.3.37; Release Notes nevner «multiple security vulnerabilities», men ingen CVE-identifikatorer.
+- **OpenJDK 17.0.21.1** løser CVE-2026-114938 (Java4Shell). Oracle vurderer sårbarheten som CNA med CVSS 3.1 8.1 (Heap-based Buffer Overflow, CWE-122, høy angrepskompleksitet, uten innlogging over nettverket). CISA-ADP-vurderingen i CVE-oppføringen er «Exploitation: none». Bakgrunn og betingelser beskrives i artikkelen [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938).
+- **OpenJDK-Truststore:** Zimbra har fjernet berørte CA-sertifikater fra Truststore for å løse CVE-2026-91403. Oracle vurderer denne sårbarheten i JSSE-komponenten med CVSS 3.1 9.1 (uten innlogging over nettverket, påvirkning på konfidensialitet og integritet); CISA-ADP tilordner den CWE-327 og angir «Exploitation: none». Release Notes oppgir ikke hvilke CA-sertifikater som ble fjernet.
+
+Ingen av de to CVE-oppføringene har en oppføring i CISA-KEV-katalogen (per 17. desember 2026).
+
+## Modern UI 5.0.0 og Content Security Policy
+
+Modern Web App går fra 4.x til Modern UI 5.0.0, som bygger på Node.js 24 LTS og npm 11 og støtter CSP direkte. Policyen administreres via attributtet `zimbraReverseProxyModernCSPPolicy`, og modusen via `zimbraReverseProxyModernCSP`. Ved bruk av CloudSuite-Zimlets (Google Drive, Dropbox, Slack) må deres origins inkluderes i policyen.
+
+Egne Modern Zimlets som ble bygget for 10.1.22 eller tidligere, må bygges på nytt med Node.js 24, npm 11 og `@zimbra/zimlet-cli` 20.0.0 og tilpasses den strengere CSP-en før installasjon av Modern UI-pakkene. Zimlets for Classic Web App er ifølge installasjonsveiledningen ikke berørt.
+
+Ifølge installasjonsveiledningen er CSP aktivert som standard i multi-server-miljøer. Sett CSP på den første LDAP-serveren til `off` før oppdateringen, kontroller verdien og start proxyen på nytt på hver proxy-server (som bruker `zimbra`):
+
+```bash
+zmprov -l mcf zimbraReverseProxyModernCSP off
+zmprov -l gcf zimbraReverseProxyModernCSP
+zmproxyctl restart
+```
+
+<details class="options-details">
+<summary>Forklaring av alternativer</summary>
+
+| Alternativ | Virkning |
+|---|---|
+| `-l` | `zmprov` skriver eller leser direkte i LDAP i stedet for via SOAP |
+| `mcf` | modifyConfig: setter et globalt konfigurasjonsattributt |
+| `gcf` | getConfig: viser gjeldende verdi for et globalt attributt |
+| `off`, `report-only`, `enforce` | CSP deaktivert, kun rapporterende eller håndhevet |
+
+</details>
+
+Først når alle servere er oppdatert og alle Zimlets er migrert, setter du verdien til `report-only` og kontrollerer nettleserkonsollen for CSP-brudd; uten brudd følger `enforce`. Etter hver endring må `zmproxyctl restart` kjøres på hver proxy-server. CSP-innstillinger på domenenivå kan overstyre den globale innstillingen.
+
+## Andre nyheter
+
+- **Autentisering:** MFA for Exchange ActiveSync i domener med Okta-innlogging (passord pluss TOTP), IdP-støttet MFA for EAS (`custom:idp-ropc`), en bryter for Trusted Devices i Admin Console og innebygd OAuth2 for Zimbra Native App. For EAS-MFA kreves i tillegg pakken `zimbra-extension-thirdparty-mfa` på alle postboksservere. Installasjonen aktiverer ikke funksjonen. Et domene må først settes til `custom:idp-ropc` når alle postboksservere kjører 10.1.23 og utvidelsen er installert. Release Notes advarer om at avvik fra rekkefølgen i Admin Guide kan føre til gjentatte innloggingsfeil, låsing via Rejection Cache eller låste Okta-kontoer.
+- **Modern Web App:** 27 ekstra afrikanske språk, en innstilling for skalering av kalenderen, Lucide-ikoner, søk etter avsender og emne, nye hurtigtaster, autofullføring via Zimlet-en `zimbra-zimlet-autocomplete` samt ordbokbasert stavekontroll, som kan tvinges før sending via `zimbraPrefSpellCheckBeforeSend`.
+
+## Feilrettinger
+
+Av de løste feilene er særlig disse relevante for drift:
+
+- ZBUG-5493: NullPointerException ved MIME-parsing, som førte til feil ved LMTP-levering.
+- ZBUG-5676: `zmrabbitmqctl` kunne forhindre omstarter.
+- ZBUG-5664: Lange passord med `]]` ble feilaktig avvist.
+- ZBUG-5079: OutOfMemoryError ved REST-eksport; ZBUG-4969: Importer feilet i vedlikeholdsmodus.
+- ZBUG-5723 og ZBUG-5655: «Send as Attachment» i ZCO 1952 og ødelagt signaturformatering i Outlook (ZCO, ny build 1953).
+- ZBUG-5267, ZBUG-4722, ZBUG-2512: EWS-feil med fremmede postbokser i avsenderfeltet, ved synkronisering med Apple Mail og ved flere EWS-kontoer.
+- ZBUG-5440: Vedlegg i Boxer via ActiveSync ble ikke lastet ferdig.
+- ZBUG-5487: Søk i Modern Web App var begrenset til 100 treff.
+
+## Installasjon av patchen
+
+Installasjonsveiledningen for 10.1.23 angir rekkefølgen LDAP, LDS, MTA, Proxy og til slutt Mailbox for multi-server-miljøer. Patcher er kumulative, det finnes ingen automatisk rollback, og etter oppdateringen kan du ikke gå tilbake til forrige utgivelse. Opprett en fullstendig sikkerhetskopi på forhånd og ta vare på tredjepartskonfigurasjoner som SAML, siden patchen overskriver dem.
+
+På postboksserverne skiller veiledningen mellom to tilfeller. Uten egne Modern Zimlets er en systemoppdatering (`yum update` eller `apt upgrade`) mulig, som også oppdaterer Modern UI-pakkene. Med egne Modern Zimlets installeres pakkene enkeltvis, og Modern UI-pakkene først etter at Zimlets er tilpasset; under RHEL er stegene ifølge veiledningen som følger (som `root`, omstart som `zimbra`):
+
+```bash
+yum clean metadata
+yum check-update
+yum install zimbra-patch
+yum install zimbra-modern-ui zimbra-modern-zimlets zimbra-zimlet-document-editor
+su - zimbra
+zmmailboxdctl restart
+```
+
+Under Ubuntu erstatter `apt-get update` de to `yum`-kommandoene for oppdatering av metadata, og pakkene installeres med `apt-get install`. For de andre rollene angir veiledningen pakkene `zimbra-ldap-patch`, `zimbra-lds-patch`, `zimbra-mta-patch` og `zimbra-proxy-patch` med tilhørende omstarter. Fra patch 10.1.24, som ifølge Release Notes er planlagt for februar 2027, installerer `zimbra-patch` Modern UI-pakkene igjen.
+
+## Kjente problemer
+
+- **Utløpt GPG-nøkkel under Ubuntu (åpen):** Installasjonsveiledningen for 10.1.23 påpeker fortsatt at GPG-nøkkelen for Zimbra-pakkene til Ubuntu er utløpt, og at en ny nøkkel må hentes før oppdateringen; veiledningen inneholder kommandoen for dette.
+- **NGINX-versjon i sårbarhetsskannere (uendret):** Pakken `zimbra-nginx` har i 10.1.23 build 1.24.0-1zimbra8.8b10, mens NGINX-versjonen i pakkenavnet fortsatt er 1.24.0. Skannere som kun vurderer versjonsnummeret, kan derfor fortsatt rapportere NGINX-sårbarhetene som ble løst i 10.1.22. Release Notes oppgir ikke hva som er endret sammenlignet med build 8.8b9.
+- Release Notes for 10.1.23 lister ikke opp egne Known Issues.
+
+## Supportstatus for andre grener
+
+På siden Zimbra Releases er slutten på General Support for 10.0 angitt til 30. juni 2025, og slutten på Technical Guidance for 9.0 til 30. juni 2025. Siden oppgir ingen sluttdato for 10.1-grenen (per 17. desember 2026).
+
+## Anbefalt fremgangsmåte
+
+Oppdater alle Zimbra 10.1-servere til 10.1.23. Kontroller på forhånd om egne Modern Zimlets er i bruk, og bygg dem eventuelt på nytt med Node.js 24, npm 11 og `@zimbra/zimlet-cli` 20.0.0. Opprett en fullstendig sikkerhetskopi, ta vare på SAML- og andre tredjepartskonfigurasjoner, sett CSP til `off` og installer patchen i rekkefølgen LDAP, LDS, MTA, Proxy, Mailbox. Installer Modern UI-pakkene først etter tilpasning av Zimlets, og aktiver deretter CSP via `report-only` og `enforce`. Aktiver EAS-MFA først når alle postboksservere er oppdatert og utvidelsen er installert. For 10.0 og 9.0 er ingen patch med disse fiksene oppført på Releases-siden; begge grenene har nådd slutten på supportperioden.
+
+## Kilder
+
+1.  [Zimbra Wiki: Zimbra Releases/10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23): Release Notes med dato, nyheter, sikkerhetsfikser, feilrettinger og pakkeliste.
+
+2.  [Zimbra Wiki: Patch Installation 10.1.23](https://wiki.zimbra.com/wiki/Zimbra_Releases/10.1.23/patch_installation): Installasjonstrinn, rekkefølge, CSP-kommandoer, Modern UI-pakker, GPG-nøkkel og EAS-MFA-utvidelse.
+
+3.  [Zimbra Wiki: Zimbra Releases](https://wiki.zimbra.com/wiki/Zimbra_Releases): Versjonsoversikt med gjeldende patch-status og slutten på support for 10.0 og 9.0.
+
+4.  [Zimbra Wiki: Zimbra Security Advisories](https://wiki.zimbra.com/wiki/Zimbra_Security_Advisories): Oversikt over sikkerhetsfikser; oppføringer for 10.1.23 manglet fortsatt 17. desember 2026.
+
+5.  [CVE.org: CVE-2026-114938](https://www.cve.org/CVERecord?id=CVE-2026-114938): Java4Shell, Heap-based Buffer Overflow i OpenJDK, CVSS 3.1 8.1 (Oracle).
+
+6.  [CVE.org: CVE-2026-91403](https://www.cve.org/CVERecord?id=CVE-2026-91403): Sårbarhet i JSSE-komponenten i Java SE, CVSS 3.1 9.1 (Oracle).
+
+7.  [Zimbra Collaboration 10.1.22: Fikser for fem NGINX-sårbarheter i proxyen](/blog/zimbra-releases-10-1-22): Forrige utgivelsesartikkel med NGINX-fiksene og de åpne punktene.
+
+8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Bakgrunn om OpenJDK-sårbarheten, berørte konfigurasjoner og workaround.
 
 ----
 
