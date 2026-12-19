@@ -128,7 +128,7 @@ La [guía para administradores de DNS](https://rafaelpfister.ch/blog/dns-records
 
 ## El impacto en Suiza: 152 municipios en cinco días
 
-El [índice de seguridad del correo de Suiza](https://rafaelpfister.ch/open-data/mail-security-index) comprueba cada noche los registros DNS de 3364 organizaciones suizas, entre ellas 2078 municipios. El [registro de cambios](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) muestra desde el 6 de noviembre una oleada de registros DMARC recién publicados. La fecha corresponde en cada caso a la comparación nocturna.
+El [índice de seguridad del correo de Suiza](https://dns-drift.com/en) comprueba cada noche los registros DNS de 3364 organizaciones suizas, entre ellas 2078 municipios. El [registro de cambios](https://dns-drift.com/en/changes) muestra desde el 6 de noviembre una oleada de registros DMARC recién publicados. La fecha corresponde en cada caso a la comparación nocturna.
 
 | Comparación | Organizaciones nuevas con registro DMARC | De ellas, municipios |
 |---|---|---|
@@ -173,4 +173,4 @@ No está claro si Microsoft retirará el rechazo o lo confirmará como norma. Pa
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Especificación, entre otros aspectos, sobre la determinación del registro mediante el dominio organizativo.
 
-10.  [Índice de seguridad del correo de Suiza: registro de cambios](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Cambios diarios en los registros DNS de 3364 organizaciones suizas; base de las cifras sobre los municipios.
+10.  [Índice de seguridad del correo de Suiza: registro de cambios](https://dns-drift.com/en/changes): Cambios diarios en los registros DNS de 3364 organizaciones suizas; base de las cifras sobre los municipios.

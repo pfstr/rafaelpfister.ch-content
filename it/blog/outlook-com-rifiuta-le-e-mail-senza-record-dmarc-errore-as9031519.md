@@ -128,7 +128,7 @@ La [guida per amministratori DNS](https://rafaelpfister.ch/blog/dns-records-e-ma
 
 ## L'impatto in Svizzera: 152 comuni in cinque giorni
 
-L'[indice di sicurezza e-mail Svizzera](https://rafaelpfister.ch/open-data/mail-security-index) verifica ogni notte i record DNS di 3364 organizzazioni svizzere, tra cui 2078 comuni. Il [registro delle modifiche](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) mostra dal 6 novembre un'ondata di record DMARC appena pubblicati. La data è in ogni caso quella del confronto notturno.
+L'[indice di sicurezza e-mail Svizzera](https://dns-drift.com/en) verifica ogni notte i record DNS di 3364 organizzazioni svizzere, tra cui 2078 comuni. Il [registro delle modifiche](https://dns-drift.com/en/changes) mostra dal 6 novembre un'ondata di record DMARC appena pubblicati. La data è in ogni caso quella del confronto notturno.
 
 | Confronto | Organizzazioni con nuovo record DMARC | di cui comuni |
 |---|---|---|
@@ -173,4 +173,4 @@ Non è chiaro se Microsoft ritirerà il rifiuto o lo confermerà come regola. Pe
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifica, tra l'altro, relativa alla determinazione del record tramite il dominio organizzativo.
 
-10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Modifiche quotidiane ai record DNS di 3364 organizzazioni svizzere; base delle cifre relative ai comuni.
+10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://dns-drift.com/en/changes): Modifiche quotidiane ai record DNS di 3364 organizzazioni svizzere; base delle cifre relative ai comuni.

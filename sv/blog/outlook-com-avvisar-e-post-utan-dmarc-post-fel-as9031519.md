@@ -128,7 +128,7 @@ De vanliga felen vid publicering av dessa poster (dubbla SPF-poster, för långa
 
 ## Effekten i Schweiz: 152 kommuner på fem dagar
 
-[Mail-säkerhetsindex Schweiz](https://rafaelpfister.ch/open-data/mail-security-index) kontrollerar varje natt DNS-posterna för 3364 schweiziska organisationer, däribland 2078 kommuner. [Ändringsloggen](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) visar sedan den 6 november en våg av nypublicerade DMARC-poster. Datumet är alltid datumet för den nattliga avstämningen.
+[Mail-säkerhetsindex Schweiz](https://dns-drift.com/en) kontrollerar varje natt DNS-posterna för 3364 schweiziska organisationer, däribland 2078 kommuner. [Ändringsloggen](https://dns-drift.com/en/changes) visar sedan den 6 november en våg av nypublicerade DMARC-poster. Datumet är alltid datumet för den nattliga avstämningen.
 
 | Avstämning | Organisationer som nyligen fått DMARC-post | varav kommuner |
 |---|---|---|
@@ -173,4 +173,4 @@ Det är oklart om Microsoft återtar avvisningen eller bekräftar den som regel.
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifikation, bland annat om hur posten fastställs via organisationsdomänen.
 
-10.  [Mail-säkerhetsindex Schweiz: Ändringslogg](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Dagliga ändringar av DNS-posterna för 3364 schweiziska organisationer; grund för siffrorna om kommunerna.
+10.  [Mail-säkerhetsindex Schweiz: Ändringslogg](https://dns-drift.com/en/changes): Dagliga ändringar av DNS-posterna för 3364 schweiziska organisationer; grund för siffrorna om kommunerna.

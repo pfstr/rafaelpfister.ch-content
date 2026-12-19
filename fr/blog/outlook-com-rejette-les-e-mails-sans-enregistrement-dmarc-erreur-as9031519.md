@@ -128,7 +128,7 @@ Le [guide pour administrateurs DNS](https://rafaelpfister.ch/blog/dns-records-e-
 
 ## L’effet en Suisse : 152 communes en cinq jours
 
-L’[indice de sécurité des e-mails Suisse](https://rafaelpfister.ch/open-data/mail-security-index) vérifie chaque nuit les enregistrements DNS de 3 364 organisations suisses, dont 2 078 communes. Le [journal des modifications](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) montre depuis le 6 novembre une vague de nouveaux enregistrements DMARC publiés. La date correspond à chaque fois à la synchronisation nocturne.
+L’[indice de sécurité des e-mails Suisse](https://dns-drift.com/en) vérifie chaque nuit les enregistrements DNS de 3 364 organisations suisses, dont 2 078 communes. Le [journal des modifications](https://dns-drift.com/en/changes) montre depuis le 6 novembre une vague de nouveaux enregistrements DMARC publiés. La date correspond à chaque fois à la synchronisation nocturne.
 
 | Synchronisation | Organisations nouvellement dotées d’un enregistrement DMARC | dont communes |
 |---|---|---|
@@ -173,4 +173,4 @@ On ne sait pas si Microsoft retirera ce rejet ou le confirmera comme règle. Cel
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489) : spécification, notamment sur la détermination de l’enregistrement via le domaine organisationnel.
 
-10.  [Indice de sécurité des e-mails Suisse : journal des modifications](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) : modifications quotidiennes des enregistrements DNS de 3 364 organisations suisses ; base des chiffres concernant les communes.
+10.  [Indice de sécurité des e-mails Suisse : journal des modifications](https://dns-drift.com/en/changes) : modifications quotidiennes des enregistrements DNS de 3 364 organisations suisses ; base des chiffres concernant les communes.

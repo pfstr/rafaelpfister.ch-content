@@ -123,7 +123,7 @@ Die typischen Fehler beim Publizieren dieser Records (doppelte SPF-Records, zu l
 
 ## Die Wirkung in der Schweiz: 152 Gemeinden in fünf Tagen
 
-Der [Mail-Sicherheitsindex Schweiz](https://rafaelpfister.ch/open-data/mail-security-index) prüft jede Nacht die DNS-Records von 3364 Schweizer Organisationen, darunter 2078 Gemeinden. Das [Änderungsprotokoll](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) zeigt seit dem 6. November eine Welle neu publizierter DMARC-Records. Das Datum ist jeweils das des nächtlichen Abgleichs.
+Der [Mail-Sicherheitsindex Schweiz](https://dns-drift.com/) prüft jede Nacht die DNS-Records von 3364 Schweizer Organisationen, darunter 2078 Gemeinden. Das [Änderungsprotokoll](https://dns-drift.com/aenderungen) zeigt seit dem 6. November eine Welle neu publizierter DMARC-Records. Das Datum ist jeweils das des nächtlichen Abgleichs.
 
 | Abgleich | Organisationen neu mit DMARC-Record | davon Gemeinden |
 |---|---|---|
@@ -168,4 +168,4 @@ Ob Microsoft die Ablehnung zurücknimmt oder als Regel bestätigt, ist offen. F�
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Spezifikation, unter anderem zur Ermittlung des Records über die Organisationsdomain.
 
-10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Tägliche Änderungen der DNS-Records von 3364 Schweizer Organisationen; Grundlage der Zahlen zu den Gemeinden.
+10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://dns-drift.com/aenderungen): Tägliche Änderungen der DNS-Records von 3364 Schweizer Organisationen; Grundlage der Zahlen zu den Gemeinden.

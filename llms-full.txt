@@ -14,6 +14,88 @@ Diese Datei enthält die Volltexte aller verfügbaren Blog-Sprachversionen in Ma
 
 ----
 
+# CVE-2026-151754: Barracuda ESG Command Injection wird ausgenutzt - Update und Prüfung auf Kompromittierung
+
+URL: https://rafaelpfister.ch/blog/barracuda-esg-cve-2026-151754
+Datum: 2026-12-18
+
+# CVE-2026-151754: Barracuda ESG Command Injection wird ausgenutzt - Update und Prüfung auf Kompromittierung
+
+Barracuda hat am 16. Dezember 2026 eine aktiv ausgenutzte Command-Injection-Schwachstelle in der Email Security Gateway (ESG) veröffentlicht. CVE-2026-151754 hat einen CVSS-4.0-Wert von 9.2 und erlaubt nach präparierten Mail-Metadaten und deren Verarbeitung durch eine Webschnittstelle Befehlsausführung ohne Anmeldung. Barracuda beobachtete Ausnutzung an einer begrenzten Zahl von Appliances und stellt den Patch BNSF-40690 bereit; für Version 9.1.x und älter ist ein Upgrade auf 9.4.0.033 erforderlich. CISA nahm die CVE am 17. Dezember 2026 in den KEV-Katalog auf.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Unterstützung bei Update und Prüfung</p>
+<p>Wenn Sie Hilfe beim Absichern, bei der Prüfung auf Kompromittierung oder beim Update von Barracuda Email Security Gateway (ESG) brauchen, nutzen Sie bitte das <a href="https://adeptio.ch/">Kontaktformular auf adeptio.ch</a>. Ich melde mich auch kurzfristig.</p>
+</div>
+
+## Das Wichtigste in Kürze
+
+| Merkmal | Angabe |
+|---|---|
+| Advisory | Barracuda Security Advisory zu CVE-2026-151754, veröffentlicht am 16. Dezember 2026 |
+| CVE | CVE-2026-151754 |
+| Bewertung | CVSS 4.0: 9.2 (kritisch), `CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| Art der Lücke | OS Command Injection (CWE-78); Barracuda nennt zusätzlich Missing Authentication for Critical Function (CWE-306) |
+| Voraussetzung | Netzwerkzugriff auf die ESG-Webschnittstelle; präparierte Mail-Metadaten müssen in ein vom Endpunkt verarbeitetes Log gelangen |
+| Betroffene Versionen | ESG-Builds vor 9.4.0.033; Barracuda führt 9.2.x, 9.3.x, 9.4.x sowie 9.1.x und älter als betroffen |
+| Behobene Versionen | Patch BNSF-40690 für 9.2.x, 9.3.x und 9.4.x; für 9.1.x und älter Upgrade auf 9.4.0.033 |
+| Ausnutzung | Von Barracuda bestätigt; KEV-Aufnahme am 17. Dezember 2026 |
+| CISA-Frist für US-Bundesbehörden | 20. Dezember 2026 |
+| Workaround | Zugriff auf die ESG-Webschnittstelle auf vertrauenswürdige Netze beschränken und aus dem Internet sperren |
+
+## Betroffene Versionen und Updates
+
+| Branch | Betroffen | Behoben |
+|---|---|---|
+| ESG 9.4.x | Builds vor 9.4.0.033 | BNSF-40690; 9.4.0.033 enthält den Fix |
+| ESG 9.3.x | betroffen | BNSF-40690; Barracuda veröffentlicht im Advisory keine konkrete Mindest-Buildnummer |
+| ESG 9.2.x | betroffen | BNSF-40690; Barracuda veröffentlicht im Advisory keine konkrete Mindest-Buildnummer |
+| ESG 9.1.x und älter | betroffen | kein Patch; Upgrade auf 9.4.0.033 |
+
+Barracuda schreibt, dass Appliances bei aktiviertem automatischem Patchen BNSF-40690 automatisch erhalten. Prüfen Sie dennoch den Patch- und Firmwarestand. Liegt die Firmware mehrere Versionen zurück, können laut Barracuda mehrere Updates erforderlich sein. Die Fixes zu CVE-2026-116606 und CVE-2026-111560 beheben diese Schwachstelle nicht.
+
+## Was über die Ausnutzung bekannt ist
+
+Die verwundbare Webschnittstelle verarbeitet Daten aus den eigenen Mail-Logs ohne ausreichende Absicherung. Ein Angreifer kann präparierte Inhalte in diese Logs schreiben lassen und anschliessend den Endpunkt auslösen. Eine Anmeldung ist dafür nicht erforderlich. Die Ausführung erfolgt mit den Rechten des Webdienstes.
+
+Barracuda untersuchte Aktivitäten auf einer begrenzten Zahl von ESG-Appliances. Nach Angaben des Herstellers erhielten Angreifer dabei Root-Zugriff, installierten dauerhafte schädliche Dateien und entfernten Logeinträge. Einen Beginn der Ausnutzung, eine Anzahl betroffener Organisationen und atomare IoCs hat Barracuda mit Stand 18. Dezember 2026 nicht veröffentlicht. Eine eigenständige CISA-Alert- oder Advisory-Seite zu dieser CVE ist mit diesem Stand nicht bekannt.
+
+## Sofortmassnahmen
+
+1.  **Patch- und Firmwarestand prüfen:** Stellen Sie sicher, dass BNSF-40690 installiert ist. Appliances mit ESG 9.1.x oder älter müssen auf 9.4.0.033 aktualisiert werden.
+
+2.  **Webschnittstelle beschränken:** Erlauben Sie den Zugriff nur aus vertrauenswürdigen internen und administrativen Netzen. Sperren Sie den Zugriff aus dem Internet mit geeigneten Netzwerkzugriffskontrollen.
+
+3.  **Automatisches Patchen aktivieren:** Falls diese Funktion deaktiviert ist, aktivieren Sie sie gemäss Barracuda-Empfehlung und kontrollieren Sie, ob der Patch auf der Appliance vorhanden ist.
+
+4.  **Externe Logablage sicherstellen:** Leiten Sie Appliance-Logs an einen externen Syslog-Collector oder ein SIEM weiter. Dies ist besonders relevant, weil Barracuda das Entfernen von Logeinträgen bei beobachteten Angriffen beschreibt.
+
+## Prüfung auf Kompromittierung
+
+Barracuda hat keine atomaren IoCs wie Hashwerte, IP-Adressen oder Dateipfade veröffentlicht. Prüfen Sie die Appliance deshalb auf unerwartete Dateien, unerwartete geplante Aufgaben und nicht erklärbare Lücken in den Appliance-Logs. Suchen Sie in Mail-Logs nach Metadaten mit Shell-Metazeichen oder Befehlssyntax. Prüfen Sie zudem die Webzugriffsprotokolle auf Zugriffe unbekannter oder externer Adressen.
+
+Vergleichen Sie lokale Logs mit den Kopien im SIEM oder Syslog-Collector sowie mit Firewall-Protokollen für Verbindungen zur Appliance. Ein lokales Log ohne Auffälligkeit belegt keine Unversehrtheit, wenn Logeinträge entfernt wurden. Sichern Sie vorhandene Logs und Konfigurationen vor Änderungen, damit sie ausgewertet werden können.
+
+BNSF-40690 verhindert weitere Ausnutzung, entfernt jedoch keine Dateien oder Konfigurationsänderungen, die ein Angreifer bereits vorgenommen hat. Kontaktieren Sie bei Hinweisen auf eine Kompromittierung unverzüglich den Barracuda-Support. Barracuda kontaktiert nach eigenen Angaben auch Kunden, bei deren Appliances Anzeichen einer Kompromittierung vorliegen.
+
+## Einordnung
+
+Betroffen sind Organisationen, die Barracuda Email Security Gateway einsetzen und deren Webschnittstelle erreichbar ist. Die Schwachstelle betrifft laut Barracuda keine anderen Produkte. Da eine erfolgreiche Ausnutzung ohne gültige Zugangsdaten erfolgen kann und Barracuda Root-Zugriff bei beobachteten Aktivitäten beschreibt, haben die Aktualisierung und die Prüfung vorhandener Systeme Priorität.
+
+## Quellen
+
+1.  [Barracuda: Unauthenticated Command Injection Vulnerability in Barracuda Email Security Gateway](https://trust.barracuda.com/security/cve-2026-151754): Hersteller-Advisory mit Patch BNSF-40690, Versionsmatrix, Ausnutzungsangaben und Prüfhinsweisen.
+
+2.  [NVD: CVE-2026-151754](https://nvd.nist.gov/vuln/detail/CVE-2026-151754): CVSS-Bewertung, Beschreibung, betroffene Builds und CISA-KEV-Metadaten.
+
+3.  [Mandiant: MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md): Technische Beschreibung der Voraussetzung und Angaben zum Fix in 9.4.0.033.
+
+4.  [Canadian Centre for Cyber Security: Barracuda security advisory AV26-1275](https://www.cyber.gc.ca/en/alerts-advisories/barracuda-security-advisory-av26-1275): CERT-Meldung zur Ausnutzung und zur KEV-Aufnahme.
+
+5.  [Beazley Security: Critical Command Injection Vulnerability in Barracuda Email Security Gateway Under Active Exploitation](https://labs.beazley.security/advisories/BSL-A1268): Technische Analyse mit Hinweisen zur Logprüfung und externen Logablage.
+
+----
+
 # Zimbra Collaboration 10.1.23: 20 Sicherheits-Fixes, Modern UI 5.0.0 mit CSP und neue Installationsreihenfolge
 
 URL: https://rafaelpfister.ch/blog/zimbra-releases-10-1-23
@@ -6167,7 +6249,7 @@ Die typischen Fehler beim Publizieren dieser Records (doppelte SPF-Records, zu l
 
 ## Die Wirkung in der Schweiz: 152 Gemeinden in fünf Tagen
 
-Der [Mail-Sicherheitsindex Schweiz](https://rafaelpfister.ch/open-data/mail-security-index) prüft jede Nacht die DNS-Records von 3364 Schweizer Organisationen, darunter 2078 Gemeinden. Das [Änderungsprotokoll](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) zeigt seit dem 6. November eine Welle neu publizierter DMARC-Records. Das Datum ist jeweils das des nächtlichen Abgleichs.
+Der [Mail-Sicherheitsindex Schweiz](https://dns-drift.com/) prüft jede Nacht die DNS-Records von 3364 Schweizer Organisationen, darunter 2078 Gemeinden. Das [Änderungsprotokoll](https://dns-drift.com/aenderungen) zeigt seit dem 6. November eine Welle neu publizierter DMARC-Records. Das Datum ist jeweils das des nächtlichen Abgleichs.
 
 | Abgleich | Organisationen neu mit DMARC-Record | davon Gemeinden |
 |---|---|---|
@@ -6212,7 +6294,7 @@ Ob Microsoft die Ablehnung zurücknimmt oder als Regel bestätigt, ist offen. F�
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Spezifikation, unter anderem zur Ermittlung des Records über die Organisationsdomain.
 
-10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Tägliche Änderungen der DNS-Records von 3364 Schweizer Organisationen; Grundlage der Zahlen zu den Gemeinden.
+10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://dns-drift.com/aenderungen): Tägliche Änderungen der DNS-Records von 3364 Schweizer Organisationen; Grundlage der Zahlen zu den Gemeinden.
 
 ----
 
@@ -26498,6 +26580,88 @@ So lässt sich ein Mailflow schrittweise verfolgen, ohne die XML-Datei fälschli
 
 ----
 
+# CVE-2026-151754: Barracuda ESG Command Injection Is Being Exploited - Update and Check for Compromise
+
+URL: https://rafaelpfister.ch/en/blog/cve-2026-151754-barracuda-esg-command-injection-is-being-exploited-update-and-check-for
+Datum: 2026-12-18
+
+# CVE-2026-151754: Barracuda ESG Command Injection Is Being Exploited - Update and Check for Compromise
+
+On December 16, 2026, Barracuda disclosed an actively exploited command injection vulnerability in Email Security Gateway (ESG). CVE-2026-151754 has a CVSS 4.0 score of 9.2 and allows unauthenticated command execution after crafted email metadata is processed by a web interface. Barracuda observed exploitation on a limited number of appliances and provides patch BNSF-40690; version 9.1.x and earlier require an upgrade to 9.4.0.033. CISA added the CVE to the KEV catalog on December 17, 2026.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Support with updating and checking</p>
+<p>If you need help securing, checking for compromise, or updating Barracuda Email Security Gateway (ESG), please use the <a href="https://adeptio.ch/en">contact form on adeptio.ch</a>. I can also get back to you at short notice.</p>
+</div>
+
+## Key points at a glance
+
+| Feature | Details |
+|---|---|
+| Advisory | Barracuda Security Advisory for CVE-2026-151754, published December 16, 2026 |
+| CVE | CVE-2026-151754 |
+| Rating | CVSS 4.0: 9.2 (critical), `CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| Vulnerability type | OS Command Injection (CWE-78); Barracuda also cites Missing Authentication for Critical Function (CWE-306) |
+| Prerequisite | Network access to the ESG web interface; crafted email metadata must reach a log processed by the endpoint |
+| Affected versions | ESG builds before 9.4.0.033; Barracuda lists 9.2.x, 9.3.x, 9.4.x, as well as 9.1.x and earlier as affected |
+| Fixed versions | Patch BNSF-40690 for 9.2.x, 9.3.x, and 9.4.x; upgrade to 9.4.0.033 for 9.1.x and earlier |
+| Exploitation | Confirmed by Barracuda; added to KEV on December 17, 2026 |
+| CISA deadline for U.S. federal agencies | December 20, 2026 |
+| Workaround | Restrict access to the ESG web interface to trusted networks and block access from the internet |
+
+## Affected versions and updates
+
+| Branch | Affected | Fixed |
+|---|---|---|
+| ESG 9.4.x | Builds before 9.4.0.033 | BNSF-40690; 9.4.0.033 contains the fix |
+| ESG 9.3.x | affected | BNSF-40690; Barracuda does not publish a specific minimum build number in the advisory |
+| ESG 9.2.x | affected | BNSF-40690; Barracuda does not publish a specific minimum build number in the advisory |
+| ESG 9.1.x and earlier | affected | no patch; upgrade to 9.4.0.033 |
+
+Barracuda states that appliances with automatic patching enabled receive BNSF-40690 automatically. Nevertheless, check the patch and firmware versions. If the firmware is several versions behind, multiple updates may be required according to Barracuda. The fixes for CVE-2026-116606 and CVE-2026-111560 do not address this vulnerability.
+
+## What is known about the exploitation
+
+The vulnerable web interface processes data from its own email logs without sufficient safeguards. An attacker can cause crafted content to be written to these logs and then trigger the endpoint. No authentication is required. Execution occurs with the privileges of the web service.
+
+Barracuda investigated activity on a limited number of ESG appliances. According to the vendor, attackers gained root access, installed persistent malicious files, and removed log entries. As of December 18, 2026, Barracuda has not published the start of exploitation, the number of affected organizations, or atomic IoCs. No separate CISA alert or advisory page for this CVE is known as of this date.
+
+## Immediate actions
+
+1.  **Check patch and firmware versions:** Ensure that BNSF-40690 is installed. Appliances running ESG 9.1.x or earlier must be updated to 9.4.0.033.
+
+2.  **Restrict the web interface:** Allow access only from trusted internal and administrative networks. Block internet access with appropriate network access controls.
+
+3.  **Enable automatic patching:** If this feature is disabled, enable it according to Barracuda's recommendation and verify that the patch is present on the appliance.
+
+4.  **Ensure external log storage:** Forward appliance logs to an external Syslog collector or SIEM. This is particularly relevant because Barracuda describes the removal of log entries in observed attacks.
+
+## Checking for compromise
+
+Barracuda has not published atomic IoCs such as hash values, IP addresses, or file paths. Therefore, check the appliance for unexpected files, unexpected scheduled tasks, and unexplained gaps in appliance logs. Search email logs for metadata containing shell metacharacters or command syntax. Also check web access logs for access from unknown or external addresses.
+
+Compare local logs with copies in the SIEM or Syslog collector, as well as with firewall logs for connections to the appliance. A local log without anomalies does not prove integrity if log entries have been removed. Preserve existing logs and configurations before making changes so they can be analyzed.
+
+BNSF-40690 prevents further exploitation but does not remove files or configuration changes an attacker may have already made. Contact Barracuda support immediately if there are indications of compromise. Barracuda also states that it contacts customers whose appliances show signs of compromise.
+
+## Assessment
+
+Affected organizations are those using Barracuda Email Security Gateway with a reachable web interface. According to Barracuda, the vulnerability does not affect other products. Because successful exploitation can occur without valid credentials and Barracuda describes root access in observed activity, updating and checking existing systems are a priority.
+
+## Sources
+
+1.  [Barracuda: Unauthenticated Command Injection Vulnerability in Barracuda Email Security Gateway](https://trust.barracuda.com/security/cve-2026-151754): Vendor advisory with patch BNSF-40690, version matrix, exploitation information, and checking guidance.
+
+2.  [NVD: CVE-2026-151754](https://nvd.nist.gov/vuln/detail/CVE-2026-151754): CVSS rating, description, affected builds, and CISA KEV metadata.
+
+3.  [Mandiant: MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md): Technical description of the prerequisite and information about the fix in 9.4.0.033.
+
+4.  [Canadian Centre for Cyber Security: Barracuda security advisory AV26-1275](https://www.cyber.gc.ca/en/alerts-advisories/barracuda-security-advisory-av26-1275): CERT notice on exploitation and KEV inclusion.
+
+5.  [Beazley Security: Critical Command Injection Vulnerability in Barracuda Email Security Gateway Under Active Exploitation](https://labs.beazley.security/advisories/BSL-A1268): Technical analysis with guidance on log checks and external log storage.
+
+----
+
 # Zimbra Collaboration 10.1.23: 20 Security Fixes, Modern UI 5.0.0 with CSP, and a New Installation Order
 
 URL: https://rafaelpfister.ch/en/blog/zimbra-collaboration-10-1-23-20-security-fixes-modern-ui-5-0-0-with-csp-and-a-new-installation
@@ -26633,6 +26797,80 @@ Update all Zimbra 10.1 servers to 10.1.23. First check whether custom Modern Zim
 7.  [Zimbra Collaboration 10.1.22: Fixes for Five NGINX Vulnerabilities in the Proxy](/blog/zimbra-releases-10-1-22): Previous release article with the NGINX fixes and open issues.
 
 8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Background on the OpenJDK vulnerability, affected configurations, and workaround.
+
+----
+
+# FRITZ!OS 8.55: Fix for the Linux Kernel Vulnerability CVE-2026-98432
+
+URL: https://rafaelpfister.ch/en/blog/fritz-os-8-55-fix-for-the-linux-kernel-vulnerability-cve-2026-98432
+Datum: 2026-12-17
+
+# FRITZ!OS 8.55: Fix for the Linux Kernel Vulnerability CVE-2026-98432
+
+FRITZ! released FRITZ!OS 8.55 for the FRITZ!Box 7590, 7690, and 5690 Pro on December 17, 2026. The update follows FRITZ!OS 8.51 and is a maintenance update: it closes the Linux kernel vulnerability CVE-2026-98432 in IPv4 TCP connections, rated CVSS 3.1 9.8, enables RSN Override on the 7690 and 5690 Pro for Wi-Fi compatibility with older devices, and adds to the user interface sitemap. Version 8.55 does not include new features for internet, VPN, DNS, or Smart Home; those were introduced with 8.51. As of December 17, 2026, version 8.55 has not yet been released for the FRITZ!Box 7590 AX, 5590 Fiber, and 5530 Fiber. The update is intended for all operators of the three supported models, particularly installations with remote access or port forwarding.
+
+## Versions at a glance
+
+| Version | Date | Type | Key points |
+|---|---|---|---|
+| 8.55 | 12/17/2026 | Maintenance update | CVE-2026-98432 (CVSS 9.8) fixed in the Linux kernel, RSN Override (7690, 5690 Pro), sitemap with links to backup, restart, and factory settings |
+
+Status of the observed models according to the files `info_de.txt` of the international edition (as of December 17, 2026):
+
+| Model | Current version | Release date | 8.55 available |
+|---|---|---|---|
+| FRITZ!Box 7590 | 8.55 | 12/17/2026 | yes |
+| FRITZ!Box 7690 | 8.55 | 12/17/2026 | yes |
+| FRITZ!Box 5690 Pro | 8.55 | 12/17/2026 | yes |
+| FRITZ!Box 7590 AX | 8.51 | 11/09/2026 | no |
+| FRITZ!Box 5590 Fiber | 8.51 | 11/17/2026 | no |
+| FRITZ!Box 5530 Fiber | 8.25 | 06/18/2026 | no |
+
+The FRITZ!Box 5530 Fiber has not received version 8.51 yet either.
+
+## Security fix: CVE-2026-98432
+
+The release notes for all three models list a resolved “security improvement for IPv4 TCP connections in the Linux kernel (CVE-2026-98432)” under “Security.” According to the CVE entry, this is a use-after-free in the kernel's IPv4 TCP code: `inet_opt` and `ireq_opt` were released with `kfree()` even though they could still be read under RCU. A concurrently processed retransmitted SYN could therefore access memory that had already been freed in `ip_options_build()`; request socket migration and `tcp_v4_reqsk_destructor()` are also affected. The fix releases the options only after an RCU grace period with `kfree_rcu()`.
+
+- **Rating:** CVSS 3.1 9.8 (Critical), vector `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, assigned by the Linux kernel CNA. NVD lists CWE-416 (Use After Free).
+- **Affected kernels:** from 4.4 through before 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56, and 7.2.10, as well as 7.3-rc1 through 7.3-rc6. The release notes do not state which kernel version FRITZ!OS uses.
+- **Published:** October 15, 2026.
+
+On November 6, 2026, FRITZ! classified the vulnerability under “Current security issues”: it can lead to a system crash or code execution; according to the vendor, no exploitation was known in either its own products or other Linux-based systems. At the time, updates were announced as “in preparation,” without naming specific models. FRITZ!OS 8.55 is that update for the 7590, 7690, and 5690 Pro.
+
+For the 7590 AX, 5590 Fiber, and 5530 Fiber, the current release notes do not mention a fix for CVE-2026-98432 (as of December 17, 2026). On these models, until version 8.55 is released, check which services are accessible from the internet (remote access, port forwarding, VPN), and disable any unneeded sharing rules.
+
+## Wi-Fi: RSN Override
+
+RSN Override (Robust Security Network Override) is enabled with version 8.55 on the FRITZ!Box 7690 and 5690 Pro. According to the release notes, this improves compatibility between older devices and newer standards such as WPA3 and Wi-Fi 7. The 7590 release notes do not include this entry. The release notes do not specify any setting you need to change for this. If older Wi-Fi clients have previously had connection problems with WPA3, it is worth testing the connection again after the update.
+
+## System: expanded sitemap
+
+The overview of FRITZ!Box functions (sitemap) now includes links to back up and restore settings, restart, and reset to factory settings on all three models. The release notes do not list any further changes in version 8.55.
+
+## Recommended approach
+
+Install FRITZ!OS 8.55 on the FRITZ!Box 7590, 7690, and 5690 Pro promptly, as it includes the fix for CVE-2026-98432. Back up the settings first. According to the release notes, each update file is intended only for the specified model. Systems not yet running 8.51 will also receive the new features from 8.51 with version 8.55, as listed in the release notes for the respective model; according to the 5590 Fiber release notes, these include DNS filters for the home and guest networks, a kill switch and configurable MTU for WireGuard, and the change that `fritz.box` is no longer distributed by default as a domain via DHCP. For the 7590 AX, 5590 Fiber, and 5530 Fiber, the current version (8.51 or 8.25, respectively) remains installed until FRITZ! provides version 8.55 for those models; the vendor does not specify a date (as of December 17, 2026).
+
+## Sources
+
+1.  [FRITZ!: Release Notes FRITZ!Box 7590 (international)](https://download.fritz.com/fritzbox/fritzbox-7590/other/fritz.os/info_de.txt): FRITZ!OS 8.55 dated December 17, 2026, with CVE fix and sitemap expansion.
+
+2.  [FRITZ!: Release Notes FRITZ!Box 7690 (international)](https://download.fritz.com/fritzbox/fritzbox-7690/other/fritz.os/info_de.txt): FRITZ!OS 8.55 dated December 17, 2026, plus RSN Override.
+
+3.  [FRITZ!: Release Notes FRITZ!Box 5690 Pro (international)](https://download.fritz.com/fritzbox/fritzbox-5690-pro/other/fritz.os/info_de.txt): FRITZ!OS 8.55 dated December 17, 2026, plus RSN Override.
+
+4.  [FRITZ!: Release Notes FRITZ!Box 7590 AX (international)](https://download.fritz.com/fritzbox/fritzbox-7590-ax/other/fritz.os/info_de.txt): currently FRITZ!OS 8.51 dated November 9, 2026.
+
+5.  [FRITZ!: Release Notes FRITZ!Box 5590 Fiber (international)](https://download.fritz.com/fritzbox/fritzbox-5590-fiber/other/fritz.os/info_de.txt): currently FRITZ!OS 8.51 dated November 17, 2026, with the new features from 8.51.
+
+6.  [FRITZ!: Release Notes FRITZ!Box 5530 Fiber (international)](https://download.fritz.com/fritzbox/fritzbox-5530-fiber/other/fritz.os/info_de.txt): currently FRITZ!OS 8.25 dated June 18, 2026.
+
+7.  [FRITZ!: Current security issues](https://fritz.com/pages/aktuelle-sicherheitsthemen): classification of CVE-2026-98432 dated November 6, 2026, no known exploitation.
+
+8.  [NVD: CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432): use-after-free in IPv4 TCP code, CVSS 3.1 9.8, CWE-416, affected kernel versions.
+
+9.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): Linux kernel CNA entry with description and fix commits.
 
 ----
 
@@ -32577,7 +32815,7 @@ The [Guide for DNS admins](https://rafaelpfister.ch/blog/dns-records-e-mail-stol
 
 ## The impact in Switzerland: 152 municipalities in five days
 
-The [Swiss Mail Security Index](https://rafaelpfister.ch/open-data/mail-security-index) checks the DNS records of 3,364 Swiss organizations every night, including 2,078 municipalities. The [change log](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) shows a wave of newly published DMARC records since November 6. Each date is that of the nightly comparison.
+The [Swiss Mail Security Index](https://dns-drift.com/en) checks the DNS records of 3,364 Swiss organizations every night, including 2,078 municipalities. The [change log](https://dns-drift.com/en/changes) shows a wave of newly published DMARC records since November 6. Each date is that of the nightly comparison.
 
 | Comparison | Organizations newly with a DMARC record | Of these, municipalities |
 |---|---|---|
@@ -32622,7 +32860,7 @@ Whether Microsoft withdraws the rejection or confirms it as a rule remains open.
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specification, including how to determine the record through the organizational domain.
 
-10.  [Swiss Mail Security Index: Change log](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Daily DNS record changes for 3,364 Swiss organizations; basis for the figures on municipalities.
+10.  [Swiss Mail Security Index: Change log](https://dns-drift.com/en/changes): Daily DNS record changes for 3,364 Swiss organizations; basis for the figures on municipalities.
 
 ----
 
@@ -52855,6 +53093,88 @@ This makes it possible to trace mail flow step by step without mistakenly readin
 
 ----
 
+# CVE-2026-151754 : une injection de commandes Barracuda ESG est exploitée — mise à jour et vérification de compromission
+
+URL: https://rafaelpfister.ch/fr/blog/cve-2026-151754-une-injection-de-commandes-barracuda-esg-est-exploitee-mise-a-jour-et
+Datum: 2026-12-18
+
+# CVE-2026-151754 : une injection de commandes Barracuda ESG est exploitée — mise à jour et vérification de compromission
+
+Le 16 décembre 2026, Barracuda a publié des informations sur une vulnérabilité d’injection de commandes activement exploitée dans Email Security Gateway (ESG). CVE-2026-151754 présente un score CVSS 4.0 de 9.2 et permet l’exécution de commandes sans authentification après l’injection de métadonnées d’e-mails préparées et leur traitement par une interface web. Barracuda a observé une exploitation sur un nombre limité d’appliances et fournit le correctif BNSF-40690 ; pour la version 9.1.x et les versions antérieures, une mise à niveau vers 9.4.0.033 est nécessaire. La CISA a ajouté la CVE à son catalogue KEV le 17 décembre 2026.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Assistance pour la mise à jour et la vérification</p>
+<p>Si vous avez besoin d’aide pour sécuriser, vérifier une compromission ou mettre à jour Barracuda Email Security Gateway (ESG), veuillez utiliser le <a href="https://adeptio.ch/en">formulaire de contact sur adeptio.ch</a>. Je vous répondrai également dans de brefs délais.</p>
+</div>
+
+## L’essentiel en bref
+
+| Caractéristique | Information |
+|---|---|
+| Avis | Avis de sécurité Barracuda concernant CVE-2026-151754, publié le 16 décembre 2026 |
+| CVE | CVE-2026-151754 |
+| Évaluation | CVSS 4.0 : 9.2 (critique), `CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| Type de vulnérabilité | Injection de commandes du système d’exploitation (CWE-78) ; Barracuda mentionne également l’absence d’authentification pour une fonction critique (CWE-306) |
+| Condition préalable | Accès réseau à l’interface web ESG ; des métadonnées d’e-mails préparées doivent parvenir dans un journal traité par le point de terminaison |
+| Versions affectées | Builds ESG antérieurs à 9.4.0.033 ; Barracuda répertorie les versions 9.2.x, 9.3.x, 9.4.x ainsi que 9.1.x et antérieures comme affectées |
+| Versions corrigées | Correctif BNSF-40690 pour 9.2.x, 9.3.x et 9.4.x ; pour 9.1.x et les versions antérieures, mise à niveau vers 9.4.0.033 |
+| Exploitation | Confirmée par Barracuda ; ajout au KEV le 17 décembre 2026 |
+| Échéance CISA pour les autorités fédérales américaines | 20 décembre 2026 |
+| Solution de contournement | Restreindre l’accès à l’interface web ESG aux réseaux de confiance et bloquer son accès depuis Internet |
+
+## Versions affectées et mises à jour
+
+| Branche | Affectée | Corrigée |
+|---|---|---|
+| ESG 9.4.x | Builds antérieurs à 9.4.0.033 | BNSF-40690 ; 9.4.0.033 contient le correctif |
+| ESG 9.3.x | affectée | BNSF-40690 ; Barracuda ne publie pas de numéro de build minimal concret dans l’avis |
+| ESG 9.2.x | affectée | BNSF-40690 ; Barracuda ne publie pas de numéro de build minimal concret dans l’avis |
+| ESG 9.1.x et versions antérieures | affectée | aucun correctif ; mise à niveau vers 9.4.0.033 |
+
+Barracuda indique que les appliances avec l’application automatique des correctifs activée reçoivent automatiquement BNSF-40690. Vérifiez néanmoins l’état du correctif et du firmware. Si le firmware accuse plusieurs versions de retard, plusieurs mises à jour peuvent être nécessaires selon Barracuda. Les correctifs pour CVE-2026-116606 et CVE-2026-111560 ne résolvent pas cette vulnérabilité.
+
+## Ce qui est connu sur l’exploitation
+
+L’interface web vulnérable traite des données issues de ses propres journaux d’e-mails sans protection suffisante. Un attaquant peut faire écrire du contenu préparé dans ces journaux, puis déclencher le point de terminaison. Aucune authentification n’est requise. L’exécution s’effectue avec les droits du service web.
+
+Barracuda a enquêté sur des activités touchant un nombre limité d’appliances ESG. Selon le fabricant, les attaquants ont obtenu un accès root, installé des fichiers malveillants persistants et supprimé des entrées de journal. Au 18 décembre 2026, Barracuda n’a pas publié de date de début de l’exploitation, de nombre d’organisations affectées ni d’IoC atomiques. À cette date, aucune alerte ni page d’avis indépendante de la CISA concernant cette CVE n’est connue.
+
+## Mesures immédiates
+
+1.  **Vérifier l’état du correctif et du firmware :** assurez-vous que BNSF-40690 est installé. Les appliances exécutant ESG 9.1.x ou une version antérieure doivent être mises à jour vers 9.4.0.033.
+
+2.  **Restreindre l’interface web :** n’autorisez l’accès que depuis des réseaux internes et administratifs de confiance. Bloquez l’accès depuis Internet à l’aide de contrôles d’accès réseau appropriés.
+
+3.  **Activer l’application automatique des correctifs :** si cette fonction est désactivée, activez-la conformément à la recommandation de Barracuda et vérifiez que le correctif est présent sur l’appliance.
+
+4.  **Assurer un stockage externe des journaux :** transmettez les journaux de l’appliance vers un collecteur Syslog externe ou un SIEM. Cela est particulièrement pertinent, car Barracuda décrit la suppression d’entrées de journal lors des attaques observées.
+
+## Vérification de compromission
+
+Barracuda n’a publié aucun IoC atomique tel que des valeurs de hachage, des adresses IP ou des chemins de fichiers. Vérifiez donc l’appliance afin d’y détecter des fichiers inattendus, des tâches planifiées inattendues et des lacunes inexpliquées dans les journaux de l’appliance. Recherchez dans les journaux d’e-mails des métadonnées contenant des métacaractères de shell ou une syntaxe de commande. Vérifiez également les journaux d’accès web pour détecter des accès provenant d’adresses inconnues ou externes.
+
+Comparez les journaux locaux avec les copies du SIEM ou du collecteur Syslog, ainsi qu’avec les journaux du pare-feu relatifs aux connexions vers l’appliance. L’absence d’anomalie dans un journal local ne prouve pas son intégrité si des entrées de journal ont été supprimées. Sauvegardez les journaux et configurations existants avant toute modification afin qu’ils puissent être analysés.
+
+BNSF-40690 empêche toute exploitation supplémentaire, mais ne supprime pas les fichiers ou modifications de configuration qu’un attaquant aurait déjà effectués. En présence d’indices de compromission, contactez immédiatement le support Barracuda. Barracuda indique également contacter les clients dont les appliances présentent des signes de compromission.
+
+## Évaluation
+
+Sont concernées les organisations qui utilisent Barracuda Email Security Gateway et dont l’interface web est accessible. Selon Barracuda, la vulnérabilité ne concerne aucun autre produit. Comme une exploitation réussie peut avoir lieu sans identifiants valides et que Barracuda décrit un accès root lors des activités observées, la mise à jour et la vérification des systèmes existants sont prioritaires.
+
+## Sources
+
+1.  [Barracuda: Unauthenticated Command Injection Vulnerability in Barracuda Email Security Gateway](https://trust.barracuda.com/security/cve-2026-151754): Avis du fabricant avec le correctif BNSF-40690, la matrice des versions, des informations sur l’exploitation et des indications de vérification.
+
+2.  [NVD: CVE-2026-151754](https://nvd.nist.gov/vuln/detail/CVE-2026-151754): Évaluation CVSS, description, builds affectés et métadonnées CISA KEV.
+
+3.  [Mandiant: MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md): Description technique de la condition préalable et informations sur le correctif dans 9.4.0.033.
+
+4.  [Canadian Centre for Cyber Security: Barracuda security advisory AV26-1275](https://www.cyber.gc.ca/en/alerts-advisories/barracuda-security-advisory-av26-1275): Avis CERT concernant l’exploitation et l’ajout au KEV.
+
+5.  [Beazley Security: Critical Command Injection Vulnerability in Barracuda Email Security Gateway Under Active Exploitation](https://labs.beazley.security/advisories/BSL-A1268): Analyse technique avec des indications sur la vérification des journaux et le stockage externe des journaux.
+
+----
+
 # Zimbra Collaboration 10.1.23 : 20 correctifs de sécurité, Modern UI 5.0.0 avec CSP et nouvel ordre d’installation
 
 URL: https://rafaelpfister.ch/fr/blog/zimbra-collaboration-10-1-23-20-correctifs-de-securite-modern-ui-5-0-0-avec-csp-et-nouvel-ordre
@@ -52990,6 +53310,80 @@ Mettez à jour tous les serveurs Zimbra 10.1 vers la version 10.1.23. Vérifiez 
 7.  [Zimbra Collaboration 10.1.22 : correctifs pour cinq vulnérabilités NGINX dans le proxy](/blog/zimbra-releases-10-1-22): article sur la version précédente avec les correctifs NGINX et les points en suspens.
 
 8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): contexte de la faille OpenJDK, configurations affectées et solution de contournement.
+
+----
+
+# FRITZ!OS 8.55 : correctif pour la vulnérabilité du noyau Linux CVE-2026-98432
+
+URL: https://rafaelpfister.ch/fr/blog/fritz-os-8-55-correctif-pour-la-vulnerabilite-du-noyau-linux-cve-2026-98432
+Datum: 2026-12-17
+
+# FRITZ!OS 8.55 : correctif pour la vulnérabilité du noyau Linux CVE-2026-98432
+
+FRITZ! a publié FRITZ!OS 8.55 le 17 décembre 2026 pour les FRITZ!Box 7590, 7690 et 5690 Pro. Cette mise à jour succède à FRITZ!OS 8.51 et constitue une mise à jour de maintenance : elle corrige la vulnérabilité du noyau Linux CVE-2026-98432 dans les connexions IPv4-TCP, notée 9.8 selon CVSS 3.1, active RSN Override sur les 7690 et 5690 Pro afin d’améliorer la compatibilité WLAN des anciens appareils et complète le plan du site de l’interface utilisateur. La version 8.55 n’apporte aucune nouvelle fonction pour Internet, VPN, DNS ou la maison connectée ; celles-ci étaient incluses dans la version 8.51. Au 17 décembre 2026, la version 8.55 n’est pas encore disponible pour les FRITZ!Box 7590 AX, 5590 Fiber et 5530 Fiber. La mise à jour s’adresse à tous les exploitants des trois modèles pris en charge, en particulier aux installations disposant d’un accès à distance ou de redirections de ports.
+
+## Aperçu des versions
+
+| Version | Date | Type | Points essentiels |
+|---|---|---|---|
+| 8.55 | 17.12.2026 | Mise à jour de maintenance | CVE-2026-98432 (CVSS 9.8) corrigée dans le noyau Linux, RSN Override (7690, 5690 Pro), plan du site avec des liens vers la sauvegarde, le redémarrage et les paramètres d’usine |
+
+État des modèles observés selon les fichiers `info_de.txt` de l’édition internationale (au 17 décembre 2026) :
+
+| Modèle | Version actuelle | Date de publication | 8.55 disponible |
+|---|---|---|---|
+| FRITZ!Box 7590 | 8.55 | 17.12.2026 | oui |
+| FRITZ!Box 7690 | 8.55 | 17.12.2026 | oui |
+| FRITZ!Box 5690 Pro | 8.55 | 17.12.2026 | oui |
+| FRITZ!Box 7590 AX | 8.51 | 09.11.2026 | non |
+| FRITZ!Box 5590 Fiber | 8.51 | 17.11.2026 | non |
+| FRITZ!Box 5530 Fiber | 8.25 | 18.06.2026 | non |
+
+La FRITZ!Box 5530 Fiber n’a pas encore reçu la version 8.51 non plus.
+
+## Correctif de sécurité : CVE-2026-98432
+
+Les notes de version des trois modèles mentionnent, sous « sécurité », une « amélioration de sécurité pour les connexions IPv4-TCP dans le noyau Linux (CVE-2026-98432) » corrigée. Selon l’entrée CVE, il s’agit d’un use-after-free dans le code IPv4-TCP du noyau : `inet_opt` et `ireq_opt` ont été libérés avec `kfree()` alors qu’ils pouvaient encore être lus sous RCU. Un SYN retransmis traité simultanément pouvait ainsi accéder à de la mémoire déjà libérée dans `ip_options_build()` ; la migration de sockets de requête et `tcp_v4_reqsk_destructor()` sont également concernés. Le correctif ne libère les options qu’après une période de grâce RCU avec `kfree_rcu()`.
+
+- **Évaluation :** CVSS 3.1 9.8 (Critical), vecteur `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, attribué par la CNA du noyau Linux. La NVD répertorie CWE-416 (Use After Free).
+- **Noyaux concernés :** à partir de 4.4 jusqu’avant 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 et 7.2.10, ainsi que 7.3-rc1 à 7.3-rc6. Les notes de version n’indiquent pas quelle version du noyau utilise FRITZ!OS.
+- **Publié :** 15 octobre 2026.
+
+FRITZ! a classé la vulnérabilité le 6 novembre 2026 sous « Sujets de sécurité actuels » : elle peut entraîner un arrêt du système ou l’exécution de code ; selon le fabricant, aucune exploitation n’est connue, ni sur ses propres produits ni sur d’autres systèmes basés sur Linux. Des mises à jour avaient alors été annoncées comme « en préparation », sans mentionner de modèles précis. FRITZ!OS 8.55 constitue cette mise à jour pour les 7590, 7690 et 5690 Pro.
+
+Pour les 7590 AX, 5590 Fiber et 5530 Fiber, les notes de version actuelles ne mentionnent aucun correctif pour CVE-2026-98432 (au 17 décembre 2026). Sur ces modèles, vérifiez quels services sont accessibles depuis Internet jusqu’à la disponibilité de la version 8.55 (accès à distance, redirections de ports, VPN) et désactivez les autorisations inutiles.
+
+## WLAN : RSN Override
+
+RSN Override (Robust Security Network Override) est activé avec la version 8.55 sur les FRITZ!Box 7690 et 5690 Pro. Selon les notes de version, cela améliore la compatibilité entre les anciens appareils et les normes plus récentes telles que WPA3 et Wi-Fi 7. Les notes de version de la 7590 ne contiennent pas cette entrée. Les notes de version n’indiquent aucun réglage à modifier à cet effet. Si d’anciens clients WLAN avaient jusqu’à présent rencontré des problèmes de connexion avec WPA3, il est utile d’effectuer un nouveau test de connexion après la mise à jour.
+
+## Système : plan du site étendu
+
+La vue d’ensemble des fonctions de la FRITZ!Box (plan du site) comprend désormais, sur les trois modèles, des liens permettant de sauvegarder et restaurer les paramètres, de redémarrer et de rétablir les paramètres d’usine. Les notes de version ne mentionnent pas d’autres modifications dans la version 8.55.
+
+## Procédure recommandée
+
+Installez rapidement FRITZ!OS 8.55 sur les FRITZ!Box 7590, 7690 et 5690 Pro, car elle inclut le correctif pour CVE-2026-98432. Sauvegardez au préalable les paramètres. Selon les notes de version, le fichier de mise à jour est destiné uniquement au modèle indiqué. Les systèmes qui n’exécutent pas encore la version 8.51 reçoivent également avec la version 8.55 les nouveautés de la version 8.51, répertoriées dans les notes de version de chaque modèle ; selon les notes de version de la 5590 Fiber, celles-ci comprennent des filtres DNS pour le réseau domestique et invité, un kill switch et une MTU configurable pour WireGuard, ainsi que la modification selon laquelle `fritz.box` n’est plus distribué par défaut comme domaine via DHCP. Pour les 7590 AX, 5590 Fiber et 5530 Fiber, la version actuelle (8.51 ou 8.25) reste installée jusqu’à ce que FRITZ! fournisse la version 8.55 ; le fabricant ne donne pas de date (au 17 décembre 2026).
+
+## Sources
+
+1.  [FRITZ! : notes de version FRITZ!Box 7590 (international)](https://download.fritz.com/fritzbox/fritzbox-7590/other/fritz.os/info_de.txt) : FRITZ!OS 8.55 du 17.12.2026 avec correctif CVE et extension du plan du site.
+
+2.  [FRITZ! : notes de version FRITZ!Box 7690 (international)](https://download.fritz.com/fritzbox/fritzbox-7690/other/fritz.os/info_de.txt) : FRITZ!OS 8.55 du 17.12.2026, avec RSN Override en plus.
+
+3.  [FRITZ! : notes de version FRITZ!Box 5690 Pro (international)](https://download.fritz.com/fritzbox/fritzbox-5690-pro/other/fritz.os/info_de.txt) : FRITZ!OS 8.55 du 17.12.2026, avec RSN Override en plus.
+
+4.  [FRITZ! : notes de version FRITZ!Box 7590 AX (international)](https://download.fritz.com/fritzbox/fritzbox-7590-ax/other/fritz.os/info_de.txt) : actuellement FRITZ!OS 8.51 du 09.11.2026.
+
+5.  [FRITZ! : notes de version FRITZ!Box 5590 Fiber (international)](https://download.fritz.com/fritzbox/fritzbox-5590-fiber/other/fritz.os/info_de.txt) : actuellement FRITZ!OS 8.51 du 17.11.2026, avec les nouveautés de la version 8.51.
+
+6.  [FRITZ! : notes de version FRITZ!Box 5530 Fiber (international)](https://download.fritz.com/fritzbox/fritzbox-5530-fiber/other/fritz.os/info_de.txt) : actuellement FRITZ!OS 8.25 du 18.06.2026.
+
+7.  [FRITZ! : sujets de sécurité actuels](https://fritz.com/pages/aktuelle-sicherheitsthemen) : classification de CVE-2026-98432 du 06.11.2026, aucune exploitation connue.
+
+8.  [NVD : CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432) : use-after-free dans le code IPv4-TCP, CVSS 3.1 9.8, CWE-416, versions du noyau concernées.
+
+9.  [CVE.org : CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432) : entrée CNA du noyau Linux avec description et commits correctifs.
 
 ----
 
@@ -58934,7 +59328,7 @@ Le [guide pour administrateurs DNS](https://rafaelpfister.ch/blog/dns-records-e-
 
 ## L’effet en Suisse : 152 communes en cinq jours
 
-L’[indice de sécurité des e-mails Suisse](https://rafaelpfister.ch/open-data/mail-security-index) vérifie chaque nuit les enregistrements DNS de 3 364 organisations suisses, dont 2 078 communes. Le [journal des modifications](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) montre depuis le 6 novembre une vague de nouveaux enregistrements DMARC publiés. La date correspond à chaque fois à la synchronisation nocturne.
+L’[indice de sécurité des e-mails Suisse](https://dns-drift.com/en) vérifie chaque nuit les enregistrements DNS de 3 364 organisations suisses, dont 2 078 communes. Le [journal des modifications](https://dns-drift.com/en/changes) montre depuis le 6 novembre une vague de nouveaux enregistrements DMARC publiés. La date correspond à chaque fois à la synchronisation nocturne.
 
 | Synchronisation | Organisations nouvellement dotées d’un enregistrement DMARC | dont communes |
 |---|---|---|
@@ -58979,7 +59373,7 @@ On ne sait pas si Microsoft retirera ce rejet ou le confirmera comme règle. Cel
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489) : spécification, notamment sur la détermination de l’enregistrement via le domaine organisationnel.
 
-10.  [Indice de sécurité des e-mails Suisse : journal des modifications](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) : modifications quotidiennes des enregistrements DNS de 3 364 organisations suisses ; base des chiffres concernant les communes.
+10.  [Indice de sécurité des e-mails Suisse : journal des modifications](https://dns-drift.com/en/changes) : modifications quotidiennes des enregistrements DNS de 3 364 organisations suisses ; base des chiffres concernant les communes.
 
 ----
 
@@ -79211,6 +79605,88 @@ Le flux de messagerie peut ainsi être suivi étape par étape, sans lire à tor
 
 ----
 
+# CVE-2026-151754: Command Injection in Barracuda ESG sfruttata attivamente - aggiornamento e verifica della compromissione
+
+URL: https://rafaelpfister.ch/it/blog/cve-2026-151754-command-injection-in-barracuda-esg-sfruttata-attivamente-aggiornamento-e
+Datum: 2026-12-18
+
+# CVE-2026-151754: Command Injection in Barracuda ESG sfruttata attivamente - aggiornamento e verifica della compromissione
+
+Il 16 dicembre 2026, Barracuda ha pubblicato una vulnerabilità di command injection sfruttata attivamente nell'Email Security Gateway (ESG). CVE-2026-151754 ha un punteggio CVSS 4.0 di 9.2 e consente l'esecuzione di comandi senza autenticazione tramite metadati e-mail predisposti e la loro elaborazione da parte di un'interfaccia web. Barracuda ha osservato lo sfruttamento su un numero limitato di appliance e mette a disposizione la patch BNSF-40690; per la versione 9.1.x e precedenti è necessario un aggiornamento alla versione 9.4.0.033. Il 17 dicembre 2026 CISA ha aggiunto la CVE al catalogo KEV.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Supporto per l'aggiornamento e la verifica</p>
+<p>Se avete bisogno di assistenza per la messa in sicurezza, la verifica della compromissione o l'aggiornamento di Barracuda Email Security Gateway (ESG), utilizzate il <a href="https://adeptio.ch/en">modulo di contatto su adeptio.ch</a>. Vi ricontatterò anche con breve preavviso.</p>
+</div>
+
+## Le informazioni principali in breve
+
+| Caratteristica | Indicazione |
+|---|---|
+| Advisory | Barracuda Security Advisory relativo a CVE-2026-151754, pubblicato il 16 dicembre 2026 |
+| CVE | CVE-2026-151754 |
+| Valutazione | CVSS 4.0: 9.2 (critica), `CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| Tipo di vulnerabilità | OS Command Injection (CWE-78); Barracuda indica inoltre Missing Authentication for Critical Function (CWE-306) |
+| Presupposto | Accesso di rete all'interfaccia web ESG; i metadati e-mail predisposti devono finire in un log elaborato dall'endpoint |
+| Versioni interessate | Build ESG precedenti alla 9.4.0.033; Barracuda elenca come interessate le versioni 9.2.x, 9.3.x, 9.4.x nonché 9.1.x e precedenti |
+| Versioni corrette | Patch BNSF-40690 per 9.2.x, 9.3.x e 9.4.x; per 9.1.x e precedenti aggiornamento alla 9.4.0.033 |
+| Sfruttamento | Confermato da Barracuda; inclusione nel KEV il 17 dicembre 2026 |
+| Scadenza CISA per le autorità federali statunitensi | 20 dicembre 2026 |
+| Workaround | Limitare l'accesso all'interfaccia web ESG alle reti attendibili e bloccarlo da Internet |
+
+## Versioni interessate e aggiornamenti
+
+| Ramo | Interessato | Corretto |
+|---|---|---|
+| ESG 9.4.x | Build precedenti alla 9.4.0.033 | BNSF-40690; la 9.4.0.033 include la correzione |
+| ESG 9.3.x | interessata | BNSF-40690; Barracuda non pubblica nell'advisory un numero di build minimo concreto |
+| ESG 9.2.x | interessata | BNSF-40690; Barracuda non pubblica nell'advisory un numero di build minimo concreto |
+| ESG 9.1.x e precedenti | interessata | nessuna patch; aggiornamento alla 9.4.0.033 |
+
+Barracuda scrive che le appliance con l'applicazione automatica delle patch abilitata ricevono automaticamente BNSF-40690. Verificate comunque lo stato della patch e del firmware. Se il firmware è indietro di diverse versioni, secondo Barracuda potrebbero essere necessari più aggiornamenti. Le correzioni per CVE-2026-116606 e CVE-2026-111560 non risolvono questa vulnerabilità.
+
+## Cosa si sa sullo sfruttamento
+
+L'interfaccia web vulnerabile elabora dati dai propri log di posta senza adeguate protezioni. Un attaccante può far scrivere contenuti predisposti in questi log e quindi attivare l'endpoint. Non è richiesta alcuna autenticazione. L'esecuzione avviene con i privilegi del servizio web.
+
+Barracuda ha indagato attività su un numero limitato di appliance ESG. Secondo il produttore, gli attaccanti hanno ottenuto accesso root, installato file dannosi persistenti e rimosso voci di log. Al 18 dicembre 2026, Barracuda non ha pubblicato l'inizio dello sfruttamento, il numero di organizzazioni interessate né IoC atomici. Alla stessa data non risulta nota una pagina CISA Alert o Advisory autonoma per questa CVE.
+
+## Misure immediate
+
+1.  **Verificare lo stato della patch e del firmware:** assicuratevi che BNSF-40690 sia installata. Le appliance con ESG 9.1.x o precedenti devono essere aggiornate alla 9.4.0.033.
+
+2.  **Limitare l'interfaccia web:** consentite l'accesso solo da reti interne e amministrative attendibili. Bloccate l'accesso da Internet mediante adeguati controlli di accesso alla rete.
+
+3.  **Abilitare l'applicazione automatica delle patch:** se questa funzione è disabilitata, abilitatela secondo la raccomandazione di Barracuda e controllate che la patch sia presente sull'appliance.
+
+4.  **Garantire l'archiviazione esterna dei log:** inoltrate i log dell'appliance a un collector Syslog esterno o a un SIEM. Ciò è particolarmente rilevante perché Barracuda descrive la rimozione di voci di log negli attacchi osservati.
+
+## Verifica della compromissione
+
+Barracuda non ha pubblicato IoC atomici quali valori hash, indirizzi IP o percorsi di file. Verificate quindi sull'appliance la presenza di file imprevisti, attività pianificate inattese e lacune non spiegabili nei log dell'appliance. Cercate nei log di posta metadati con metacaratteri della shell o sintassi di comandi. Verificate inoltre nei log di accesso web gli accessi da indirizzi sconosciuti o esterni.
+
+Confrontate i log locali con le copie nel SIEM o nel collector Syslog e con i log del firewall relativi alle connessioni verso l'appliance. Un log locale senza anomalie non dimostra l'integrità se sono state rimosse voci di log. Prima di apportare modifiche, salvate i log e le configurazioni esistenti affinché possano essere analizzati.
+
+BNSF-40690 impedisce ulteriore sfruttamento, ma non rimuove file o modifiche alla configurazione già effettuate da un attaccante. In caso di indizi di compromissione, contattate immediatamente il supporto Barracuda. Barracuda dichiara inoltre di contattare i clienti le cui appliance mostrano segni di compromissione.
+
+## Contesto
+
+Sono interessate le organizzazioni che utilizzano Barracuda Email Security Gateway e la cui interfaccia web è raggiungibile. Secondo Barracuda, la vulnerabilità non riguarda altri prodotti. Poiché uno sfruttamento riuscito può avvenire senza credenziali valide e Barracuda descrive l'accesso root nelle attività osservate, l'aggiornamento e la verifica dei sistemi esistenti hanno priorità.
+
+## Fonti
+
+1.  [Barracuda: Unauthenticated Command Injection Vulnerability in Barracuda Email Security Gateway](https://trust.barracuda.com/security/cve-2026-151754): Advisory del produttore con la patch BNSF-40690, matrice delle versioni, informazioni sullo sfruttamento e indicazioni per la verifica.
+
+2.  [NVD: CVE-2026-151754](https://nvd.nist.gov/vuln/detail/CVE-2026-151754): Valutazione CVSS, descrizione, build interessate e metadati CISA KEV.
+
+3.  [Mandiant: MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md): Descrizione tecnica del presupposto e informazioni sulla correzione nella versione 9.4.0.033.
+
+4.  [Canadian Centre for Cyber Security: Barracuda security advisory AV26-1275](https://www.cyber.gc.ca/en/alerts-advisories/barracuda-security-advisory-av26-1275): Comunicazione CERT sullo sfruttamento e sull'inclusione nel KEV.
+
+5.  [Beazley Security: Critical Command Injection Vulnerability in Barracuda Email Security Gateway Under Active Exploitation](https://labs.beazley.security/advisories/BSL-A1268): Analisi tecnica con indicazioni per la verifica dei log e l'archiviazione esterna dei log.
+
+----
+
 # Zimbra Collaboration 10.1.23: 20 correzioni di sicurezza, Modern UI 5.0.0 con CSP e nuovo ordine di installazione
 
 URL: https://rafaelpfister.ch/it/blog/zimbra-collaboration-10-1-23-20-correzioni-di-sicurezza-modern-ui-5-0-0-con-csp-e-nuovo-ordine
@@ -79346,6 +79822,80 @@ Aggiornate tutti i server Zimbra 10.1 alla 10.1.23. Verificate prima se sono in 
 7.  [Zimbra Collaboration 10.1.22: correzioni per cinque vulnerabilità NGINX nel proxy](/blog/zimbra-releases-10-1-22): articolo sulla release precedente con le correzioni NGINX e i punti aperti.
 
 8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): contesto della vulnerabilità OpenJDK, configurazioni interessate e workaround.
+
+----
+
+# FRITZ!OS 8.55: correzione per la vulnerabilità del kernel Linux CVE-2026-98432
+
+URL: https://rafaelpfister.ch/it/blog/fritz-os-8-55-correzione-per-la-vulnerabilita-del-kernel-linux-cve-2026-98432
+Datum: 2026-12-17
+
+# FRITZ!OS 8.55: correzione per la vulnerabilità del kernel Linux CVE-2026-98432
+
+Il 17 dicembre 2026 FRITZ! ha rilasciato FRITZ!OS 8.55 per FRITZ!Box 7590, 7690 e 5690 Pro. L’aggiornamento segue FRITZ!OS 8.51 ed è un aggiornamento di manutenzione: risolve la vulnerabilità del kernel Linux CVE-2026-98432 nelle connessioni IPv4-TCP, valutata CVSS 3.1 9.8, abilita RSN Override sulla 7690 e sulla 5690 Pro per la compatibilità Wi-Fi con i dispositivi meno recenti e amplia la sitemap dell’interfaccia utente. La versione 8.55 non include nuove funzioni per Internet, VPN, DNS o Smart Home; queste sono state introdotte con la 8.51. Al 17 dicembre 2026, la versione 8.55 non è ancora stata rilasciata per FRITZ!Box 7590 AX, 5590 Fiber e 5530 Fiber. L’aggiornamento è rivolto a tutti gli operatori dei tre modelli supportati, in particolare alle installazioni con accesso remoto o inoltri di porte.
+
+## Panoramica delle versioni
+
+| Versione | Data | Tipo | Punti principali |
+|---|---|---|---|
+| 8.55 | 17.12.2026 | Aggiornamento di manutenzione | CVE-2026-98432 (CVSS 9.8) nel kernel Linux risolta, RSN Override (7690, 5690 Pro), sitemap con collegamenti a backup, riavvio e impostazioni di fabbrica |
+
+Stato dei modelli osservati secondo i file `info_de.txt` dell’edizione internazionale (al 17 dicembre 2026):
+
+| Modello | Versione attuale | Data di rilascio | 8.55 disponibile |
+|---|---|---|---|
+| FRITZ!Box 7590 | 8.55 | 17.12.2026 | sì |
+| FRITZ!Box 7690 | 8.55 | 17.12.2026 | sì |
+| FRITZ!Box 5690 Pro | 8.55 | 17.12.2026 | sì |
+| FRITZ!Box 7590 AX | 8.51 | 09.11.2026 | no |
+| FRITZ!Box 5590 Fiber | 8.51 | 17.11.2026 | no |
+| FRITZ!Box 5530 Fiber | 8.25 | 18.06.2026 | no |
+
+FRITZ!Box 5530 Fiber non ha finora ricevuto nemmeno la versione 8.51.
+
+## Correzione di sicurezza: CVE-2026-98432
+
+Le note di rilascio di tutti e tre i modelli riportano, nella sezione «sicurezza», un «miglioramento della sicurezza per le connessioni IPv4-TCP nel kernel Linux (CVE-2026-98432)» risolto. Secondo la voce CVE, si tratta di un use-after-free nel codice IPv4-TCP del kernel: `inet_opt` e `ireq_opt` sono stati liberati con `kfree()` pur potendo ancora essere letti sotto RCU. Un SYN ritrasmesso elaborato contemporaneamente poteva quindi accedere, in `ip_options_build()`, a memoria già liberata; sono interessate anche la migrazione dei request socket e `tcp_v4_reqsk_destructor()`. La correzione libera le opzioni solo dopo un periodo di grazia RCU con `kfree_rcu()`.
+
+- **Valutazione:** CVSS 3.1 9.8 (Critical), vettore `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, assegnato dalla CNA del kernel Linux. NVD riporta CWE-416 (Use After Free).
+- **Kernel interessati:** dalla versione 4.4 fino a prima di 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 e 7.2.10, nonché dalla 7.3-rc1 alla 7.3-rc6. Le note di rilascio non indicano quale versione del kernel utilizzi FRITZ!OS.
+- **Pubblicata:** 15 ottobre 2026.
+
+Il 6 novembre 2026 FRITZ! ha classificato la vulnerabilità nella sezione «Temi di sicurezza attuali»: può portare a un arresto del sistema o all’esecuzione di codice; secondo il produttore, non è nota alcuna sua sfruttamento né nei propri prodotti né in altri sistemi basati su Linux. All’epoca gli aggiornamenti erano annunciati come «in preparazione», senza indicare modelli specifici. FRITZ!OS 8.55 è l’aggiornamento per 7590, 7690 e 5690 Pro.
+
+Per 7590 AX, 5590 Fiber e 5530 Fiber, le note di rilascio attuali non menzionano una correzione per CVE-2026-98432 (al 17 dicembre 2026). Su questi modelli, finché non sarà disponibile la 8.55, verificate quali servizi sono raggiungibili da Internet (accesso remoto, inoltri di porte, VPN) e disattivate le autorizzazioni non necessarie.
+
+## Wi-Fi: RSN Override
+
+Su FRITZ!Box 7690 e 5690 Pro, con la versione 8.55 è attivato RSN Override (Robust Security Network Override). Secondo le note di rilascio, ciò migliora la compatibilità tra dispositivi meno recenti e standard più nuovi come WPA3 e Wi-Fi 7. Le note di rilascio della 7590 non contengono questa voce. Le note di rilascio non indicano alcuna impostazione da modificare a tale scopo. Se i client Wi-Fi meno recenti hanno finora mostrato problemi di connessione con WPA3, dopo l’aggiornamento vale la pena ripetere il test di connessione.
+
+## Sistema: sitemap ampliata
+
+La panoramica delle funzioni FRITZ!Box (sitemap) contiene ora, su tutti e tre i modelli, collegamenti per salvare e ripristinare le impostazioni, per il riavvio e per il ripristino delle impostazioni di fabbrica. Le note di rilascio non menzionano ulteriori modifiche nella versione 8.55.
+
+## Procedura consigliata
+
+Installate tempestivamente FRITZ!OS 8.55 su FRITZ!Box 7590, 7690 e 5690 Pro, poiché include la correzione per CVE-2026-98432. Prima, eseguite il backup delle impostazioni. Secondo le note di rilascio, il file di aggiornamento è destinato esclusivamente al modello indicato. I sistemi che non eseguono ancora la versione 8.51 ricevono con la 8.55 anche le novità della 8.51 elencate nelle note di rilascio del rispettivo modello; secondo le note di rilascio della 5590 Fiber, tra queste figurano filtri DNS per la rete domestica e degli ospiti, un kill switch e una MTU configurabile per WireGuard, nonché la modifica per cui `fritz.box` non viene più distribuito per impostazione predefinita come dominio tramite DHCP. Per 7590 AX, 5590 Fiber e 5530 Fiber resta installata la versione attuale (8.51 o 8.25) finché FRITZ! non renderà disponibile la 8.55; il produttore non indica una data (al 17 dicembre 2026).
+
+## Fonti
+
+1.  [FRITZ!: Note di rilascio FRITZ!Box 7590 (internazionale)](https://download.fritz.com/fritzbox/fritzbox-7590/other/fritz.os/info_de.txt): FRITZ!OS 8.55 del 17.12.2026 con correzione CVE e ampliamento della sitemap.
+
+2.  [FRITZ!: Note di rilascio FRITZ!Box 7690 (internazionale)](https://download.fritz.com/fritzbox/fritzbox-7690/other/fritz.os/info_de.txt): FRITZ!OS 8.55 del 17.12.2026, con RSN Override aggiuntivo.
+
+3.  [FRITZ!: Note di rilascio FRITZ!Box 5690 Pro (internazionale)](https://download.fritz.com/fritzbox/fritzbox-5690-pro/other/fritz.os/info_de.txt): FRITZ!OS 8.55 del 17.12.2026, con RSN Override aggiuntivo.
+
+4.  [FRITZ!: Note di rilascio FRITZ!Box 7590 AX (internazionale)](https://download.fritz.com/fritzbox/fritzbox-7590-ax/other/fritz.os/info_de.txt): attualmente FRITZ!OS 8.51 del 09.11.2026.
+
+5.  [FRITZ!: Note di rilascio FRITZ!Box 5590 Fiber (internazionale)](https://download.fritz.com/fritzbox/fritzbox-5590-fiber/other/fritz.os/info_de.txt): attualmente FRITZ!OS 8.51 del 17.11.2026, con le novità della 8.51.
+
+6.  [FRITZ!: Note di rilascio FRITZ!Box 5530 Fiber (internazionale)](https://download.fritz.com/fritzbox/fritzbox-5530-fiber/other/fritz.os/info_de.txt): attualmente FRITZ!OS 8.25 del 18.06.2026.
+
+7.  [FRITZ!: Temi di sicurezza attuali](https://fritz.com/pages/aktuelle-sicherheitsthemen): classificazione di CVE-2026-98432 del 06.11.2026, nessuno sfruttamento noto.
+
+8.  [NVD: CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432): use-after-free nel codice IPv4-TCP, CVSS 3.1 9.8, CWE-416, versioni del kernel interessate.
+
+9.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): voce CNA del kernel Linux con descrizione e commit della correzione.
 
 ----
 
@@ -85290,7 +85840,7 @@ La [guida per amministratori DNS](https://rafaelpfister.ch/blog/dns-records-e-ma
 
 ## L'impatto in Svizzera: 152 comuni in cinque giorni
 
-L'[indice di sicurezza e-mail Svizzera](https://rafaelpfister.ch/open-data/mail-security-index) verifica ogni notte i record DNS di 3364 organizzazioni svizzere, tra cui 2078 comuni. Il [registro delle modifiche](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) mostra dal 6 novembre un'ondata di record DMARC appena pubblicati. La data è in ogni caso quella del confronto notturno.
+L'[indice di sicurezza e-mail Svizzera](https://dns-drift.com/en) verifica ogni notte i record DNS di 3364 organizzazioni svizzere, tra cui 2078 comuni. Il [registro delle modifiche](https://dns-drift.com/en/changes) mostra dal 6 novembre un'ondata di record DMARC appena pubblicati. La data è in ogni caso quella del confronto notturno.
 
 | Confronto | Organizzazioni con nuovo record DMARC | di cui comuni |
 |---|---|---|
@@ -85335,7 +85885,7 @@ Non è chiaro se Microsoft ritirerà il rifiuto o lo confermerà come regola. Pe
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifica, tra l'altro, relativa alla determinazione del record tramite il dominio organizzativo.
 
-10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Modifiche quotidiane ai record DNS di 3364 organizzazioni svizzere; base delle cifre relative ai comuni.
+10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://dns-drift.com/en/changes): Modifiche quotidiane ai record DNS di 3364 organizzazioni svizzere; base delle cifre relative ai comuni.
 
 ----
 
@@ -105567,6 +106117,88 @@ In questo modo è possibile seguire un flusso di posta passo dopo passo, senza l
 
 ----
 
+# CVE-2026-151754: se explota una inyección de comandos en Barracuda ESG: actualización y comprobación de compromiso
+
+URL: https://rafaelpfister.ch/es/blog/cve-2026-151754-se-explota-una-inyeccion-de-comandos-en-barracuda-esg-actualizacion-y
+Datum: 2026-12-18
+
+# CVE-2026-151754: se explota una inyección de comandos en Barracuda ESG: actualización y comprobación de compromiso
+
+Barracuda publicó el 16 de diciembre de 2026 una vulnerabilidad de inyección de comandos explotada activamente en Email Security Gateway (ESG). CVE-2026-151754 tiene una puntuación CVSS 4.0 de 9.2 y permite la ejecución de comandos sin autenticación tras introducir metadatos de correo preparados y procesarlos mediante una interfaz web. Barracuda observó explotación en un número limitado de appliances y proporciona el parche BNSF-40690; para la versión 9.1.x y anteriores es necesaria una actualización a 9.4.0.033. CISA añadió la CVE al catálogo KEV el 17 de diciembre de 2026.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Asistencia para la actualización y la comprobación</p>
+<p>Si necesita ayuda para proteger, comprobar un posible compromiso o actualizar Barracuda Email Security Gateway (ESG), utilice el <a href="https://adeptio.ch/en">formulario de contacto en adeptio.ch</a>. También responderé a corto plazo.</p>
+</div>
+
+## Lo más importante en resumen
+
+| Característica | Información |
+|---|---|
+| Aviso | Aviso de seguridad de Barracuda sobre CVE-2026-151754, publicado el 16 de diciembre de 2026 |
+| CVE | CVE-2026-151754 |
+| Evaluación | CVSS 4.0: 9.2 (crítica), `CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| Tipo de vulnerabilidad | Inyección de comandos del SO (CWE-78); Barracuda también indica falta de autenticación para función crítica (CWE-306) |
+| Requisito | Acceso de red a la interfaz web de ESG; los metadatos de correo preparados deben llegar a un registro procesado por el endpoint |
+| Versiones afectadas | Compilaciones de ESG anteriores a 9.4.0.033; Barracuda enumera como afectadas las versiones 9.2.x, 9.3.x, 9.4.x, así como 9.1.x y anteriores |
+| Versiones corregidas | Parche BNSF-40690 para 9.2.x, 9.3.x y 9.4.x; para 9.1.x y anteriores, actualización a 9.4.0.033 |
+| Explotación | Confirmada por Barracuda; inclusión en KEV el 17 de diciembre de 2026 |
+| Plazo de CISA para agencias federales de EE. UU. | 20 de diciembre de 2026 |
+| Mitigación | Restringir el acceso a la interfaz web de ESG a redes de confianza y bloquearlo desde Internet |
+
+## Versiones afectadas y actualizaciones
+
+| Rama | Afectada | Corregida |
+|---|---|---|
+| ESG 9.4.x | Compilaciones anteriores a 9.4.0.033 | BNSF-40690; 9.4.0.033 incluye la corrección |
+| ESG 9.3.x | afectada | BNSF-40690; Barracuda no publica en el aviso un número mínimo de compilación concreto |
+| ESG 9.2.x | afectada | BNSF-40690; Barracuda no publica en el aviso un número mínimo de compilación concreto |
+| ESG 9.1.x y anteriores | afectada | sin parche; actualización a 9.4.0.033 |
+
+Barracuda indica que las appliances con el parcheo automático activado recibirán BNSF-40690 automáticamente. No obstante, compruebe el estado del parche y del firmware. Si el firmware está varias versiones atrasado, según Barracuda pueden ser necesarias varias actualizaciones. Las correcciones de CVE-2026-116606 y CVE-2026-111560 no solucionan esta vulnerabilidad.
+
+## Lo que se sabe sobre la explotación
+
+La interfaz web vulnerable procesa datos de sus propios registros de correo sin protección suficiente. Un atacante puede hacer que se escriba contenido preparado en estos registros y activar posteriormente el endpoint. No se requiere autenticación para ello. La ejecución se realiza con los permisos del servicio web.
+
+Barracuda investigó actividades en un número limitado de appliances ESG. Según el fabricante, los atacantes obtuvieron acceso root, instalaron archivos maliciosos persistentes y eliminaron entradas de registro. A fecha de 18 de diciembre de 2026, Barracuda no ha publicado el inicio de la explotación, el número de organizaciones afectadas ni IoC atómicos. A esta fecha, no se conoce una página independiente de alerta o aviso de CISA sobre esta CVE.
+
+## Medidas inmediatas
+
+1.  **Comprobar el estado del parche y del firmware:** Asegúrese de que BNSF-40690 esté instalado. Las appliances con ESG 9.1.x o anterior deben actualizarse a 9.4.0.033.
+
+2.  **Restringir la interfaz web:** Permita el acceso únicamente desde redes internas y administrativas de confianza. Bloquee el acceso desde Internet con controles de acceso a la red adecuados.
+
+3.  **Activar el parcheo automático:** Si esta función está desactivada, actívela conforme a la recomendación de Barracuda y compruebe que el parche esté presente en la appliance.
+
+4.  **Garantizar el almacenamiento externo de registros:** Reenvíe los registros de la appliance a un recopilador Syslog externo o a un SIEM. Esto es especialmente relevante porque Barracuda describe la eliminación de entradas de registro en los ataques observados.
+
+## Comprobación de compromiso
+
+Barracuda no ha publicado IoC atómicos como valores hash, direcciones IP o rutas de archivos. Por ello, compruebe la appliance en busca de archivos inesperados, tareas programadas inesperadas y lagunas inexplicables en los registros de la appliance. Busque en los registros de correo metadatos con metacaracteres de shell o sintaxis de comandos. Asimismo, compruebe los registros de acceso web en busca de accesos desde direcciones desconocidas o externas.
+
+Compare los registros locales con las copias en el SIEM o recopilador Syslog, así como con los registros del firewall de las conexiones a la appliance. Un registro local sin anomalías no demuestra integridad si se han eliminado entradas de registro. Proteja los registros y las configuraciones existentes antes de realizar cambios para que puedan analizarse.
+
+BNSF-40690 evita una explotación posterior, pero no elimina archivos ni cambios de configuración que un atacante ya haya realizado. Si hay indicios de compromiso, contacte de inmediato con el soporte de Barracuda. Según Barracuda, también contacta con los clientes cuyas appliances presentan indicios de compromiso.
+
+## Contexto
+
+Están afectadas las organizaciones que utilizan Barracuda Email Security Gateway y cuya interfaz web es accesible. Según Barracuda, la vulnerabilidad no afecta a otros productos. Dado que una explotación satisfactoria puede producirse sin credenciales válidas y que Barracuda describe acceso root en las actividades observadas, la actualización y la comprobación de los sistemas existentes son prioritarias.
+
+## Fuentes
+
+1.  [Barracuda: Vulnerabilidad de inyección de comandos sin autenticación en Barracuda Email Security Gateway](https://trust.barracuda.com/security/cve-2026-151754): Aviso del fabricante con el parche BNSF-40690, matriz de versiones, información sobre la explotación e indicaciones de comprobación.
+
+2.  [NVD: CVE-2026-151754](https://nvd.nist.gov/vuln/detail/CVE-2026-151754): Evaluación CVSS, descripción, compilaciones afectadas y metadatos de CISA KEV.
+
+3.  [Mandiant: MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md): Descripción técnica del requisito e información sobre la corrección en 9.4.0.033.
+
+4.  [Canadian Centre for Cyber Security: aviso de seguridad de Barracuda AV26-1275](https://www.cyber.gc.ca/en/alerts-advisories/barracuda-security-advisory-av26-1275): Aviso CERT sobre la explotación y la inclusión en KEV.
+
+5.  [Beazley Security: Vulnerabilidad crítica de inyección de comandos en Barracuda Email Security Gateway bajo explotación activa](https://labs.beazley.security/advisories/BSL-A1268): Análisis técnico con indicaciones sobre la comprobación de registros y el almacenamiento externo de registros.
+
+----
+
 # Zimbra Collaboration 10.1.23: 20 correcciones de seguridad, Modern UI 5.0.0 con CSP y nuevo orden de instalación
 
 URL: https://rafaelpfister.ch/es/blog/zimbra-collaboration-10-1-23-20-correcciones-de-seguridad-modern-ui-5-0-0-con-csp-y-nuevo-orden
@@ -105702,6 +106334,80 @@ Actualice todos los servidores Zimbra 10.1 a 10.1.23. Compruebe previamente si s
 7.  [Zimbra Collaboration 10.1.22: Correcciones para cinco vulnerabilidades de NGINX en el proxy](/blog/zimbra-releases-10-1-22): Artículo de la versión anterior con las correcciones de NGINX y los puntos pendientes.
 
 8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Antecedentes sobre la vulnerabilidad de OpenJDK, configuraciones afectadas y solución alternativa.
+
+----
+
+# FRITZ!OS 8.55: corrección para la vulnerabilidad del kernel de Linux CVE-2026-98432
+
+URL: https://rafaelpfister.ch/es/blog/fritz-os-8-55-correccion-para-la-vulnerabilidad-del-kernel-de-linux-cve-2026-98432
+Datum: 2026-12-17
+
+# FRITZ!OS 8.55: corrección para la vulnerabilidad del kernel de Linux CVE-2026-98432
+
+FRITZ! publicó FRITZ!OS 8.55 el 17 de diciembre de 2026 para las FRITZ!Box 7590, 7690 y 5690 Pro. La actualización sucede a FRITZ!OS 8.51 y es una actualización de mantenimiento: corrige la vulnerabilidad del kernel de Linux CVE-2026-98432 en conexiones IPv4-TCP, valorada con CVSS 3.1 9.8, activa RSN Override en la 7690 y la 5690 Pro para mejorar la compatibilidad Wi-Fi de dispositivos antiguos y amplía el mapa del sitio de la interfaz de usuario. La versión 8.55 no incluye nuevas funciones para Internet, VPN, DNS ni Smart Home; estas llegaron con la 8.51. A fecha del 17 de diciembre de 2026, la 8.55 aún no se ha publicado para las FRITZ!Box 7590 AX, 5590 Fiber y 5530 Fiber. La actualización está dirigida a todos los operadores de los tres modelos compatibles, especialmente a instalaciones con acceso remoto o redirecciones de puertos.
+
+## Las versiones de un vistazo
+
+| Versión | Fecha | Tipo | Puntos principales |
+|---|---|---|---|
+| 8.55 | 17.12.2026 | Actualización de mantenimiento | CVE-2026-98432 (CVSS 9.8) corregida en el kernel de Linux, RSN Override (7690, 5690 Pro), mapa del sitio con enlaces a copia de seguridad, reinicio y configuración de fábrica |
+
+Estado de los modelos observados según los archivos `info_de.txt` de la edición internacional (a fecha del 17 de diciembre de 2026):
+
+| Modelo | Versión actual | Fecha de lanzamiento | 8.55 disponible |
+|---|---|---|---|
+| FRITZ!Box 7590 | 8.55 | 17.12.2026 | sí |
+| FRITZ!Box 7690 | 8.55 | 17.12.2026 | sí |
+| FRITZ!Box 5690 Pro | 8.55 | 17.12.2026 | sí |
+| FRITZ!Box 7590 AX | 8.51 | 09.11.2026 | no |
+| FRITZ!Box 5590 Fiber | 8.51 | 17.11.2026 | no |
+| FRITZ!Box 5530 Fiber | 8.25 | 18.06.2026 | no |
+
+La FRITZ!Box 5530 Fiber tampoco ha recibido aún la 8.51.
+
+## Corrección de seguridad: CVE-2026-98432
+
+Las notas de la versión de los tres modelos enumeran, bajo «seguridad», una «mejora de seguridad para conexiones IPv4-TCP en el kernel de Linux (CVE-2026-98432)» corregida. Según la entrada CVE, se trata de un use-after-free en el código IPv4-TCP del kernel: `inet_opt` y `ireq_opt` se liberaron con `kfree()` aunque todavía podían leerse mediante RCU. Un SYN retransmitido y procesado simultáneamente podía así acceder, en `ip_options_build()`, a memoria ya liberada; también están afectadas la migración de sockets de solicitud y `tcp_v4_reqsk_destructor()`. La corrección libera las opciones solo tras un período de gracia de RCU con `kfree_rcu()`.
+
+- **Valoración:** CVSS 3.1 9.8 (Critical), vector `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, asignado por la CNA del kernel de Linux. NVD indica CWE-416 (Use After Free).
+- **Kernels afectados:** desde 4.4 hasta antes de 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 y 7.2.10, así como de 7.3-rc1 a 7.3-rc6. Las notas de la versión no indican qué versión del kernel utiliza FRITZ!OS.
+- **Publicado:** 15 de octubre de 2026.
+
+FRITZ! clasificó la vulnerabilidad el 6 de noviembre de 2026 bajo «Temas de seguridad actuales»: puede provocar un fallo del sistema o la ejecución de código; según el fabricante, no se conocía ninguna explotación ni en sus propios productos ni en otros sistemas basados en Linux. En aquel momento se anunciaron actualizaciones «en preparación», sin mencionar modelos concretos. FRITZ!OS 8.55 es esa actualización para las 7590, 7690 y 5690 Pro.
+
+Las notas de la versión actuales no mencionan una corrección para CVE-2026-98432 en las 7590 AX, 5590 Fiber y 5530 Fiber (a fecha del 17 de diciembre de 2026). En estos modelos, hasta que aparezca la 8.55, compruebe qué servicios son accesibles desde Internet (acceso remoto, redirecciones de puertos, VPN) y desactive las autorizaciones que no necesite.
+
+## Wi-Fi: RSN Override
+
+RSN Override (Robust Security Network Override) está activado con la 8.55 en las FRITZ!Box 7690 y 5690 Pro. Según las notas de la versión, esto mejora la compatibilidad entre dispositivos antiguos y estándares más recientes como WPA3 y Wi-Fi 7. Las notas de la versión de la 7590 no incluyen esta entrada. Las notas de la versión no indican ningún ajuste que deba modificarse para ello. Si los clientes Wi-Fi antiguos habían mostrado problemas de conexión con WPA3, conviene realizar una nueva prueba de conexión tras la actualización.
+
+## Sistema: mapa del sitio ampliado
+
+La vista general de las funciones de la FRITZ!Box (mapa del sitio) incluye ahora, en los tres modelos, enlaces para guardar y restaurar la configuración, reiniciar y restablecer la configuración de fábrica. Las notas de la versión no mencionan otros cambios en la 8.55.
+
+## Procedimiento recomendado
+
+Instale cuanto antes FRITZ!OS 8.55 en las FRITZ!Box 7590, 7690 y 5690 Pro, ya que incluye la corrección para CVE-2026-98432. Realice antes una copia de seguridad de la configuración. Según las notas de la versión, el archivo de actualización correspondiente está destinado únicamente al modelo indicado. Los sistemas que aún no ejecuten la 8.51 reciben además con la 8.55 las novedades de la 8.51 enumeradas en las notas de la versión del modelo correspondiente; según las notas de la versión de la 5590 Fiber, entre ellas se encuentran filtros DNS para la red doméstica y de invitados, un interruptor de corte y una MTU configurable para WireGuard, así como el cambio de que `fritz.box` ya no se distribuye de forma predeterminada como dominio mediante DHCP. Para las 7590 AX, 5590 Fiber y 5530 Fiber seguirá instalada la versión actual (8.51 o 8.25, respectivamente) hasta que FRITZ! proporcione la 8.55; el fabricante no indica una fecha (a fecha del 17 de diciembre de 2026).
+
+## Fuentes
+
+1.  [FRITZ!: Notas de la versión de FRITZ!Box 7590 (internacional)](https://download.fritz.com/fritzbox/fritzbox-7590/other/fritz.os/info_de.txt): FRITZ!OS 8.55 del 17.12.2026 con corrección de CVE y ampliación del mapa del sitio.
+
+2.  [FRITZ!: Notas de la versión de FRITZ!Box 7690 (internacional)](https://download.fritz.com/fritzbox/fritzbox-7690/other/fritz.os/info_de.txt): FRITZ!OS 8.55 del 17.12.2026, además de RSN Override.
+
+3.  [FRITZ!: Notas de la versión de FRITZ!Box 5690 Pro (internacional)](https://download.fritz.com/fritzbox/fritzbox-5690-pro/other/fritz.os/info_de.txt): FRITZ!OS 8.55 del 17.12.2026, además de RSN Override.
+
+4.  [FRITZ!: Notas de la versión de FRITZ!Box 7590 AX (internacional)](https://download.fritz.com/fritzbox/fritzbox-7590-ax/other/fritz.os/info_de.txt): actualmente FRITZ!OS 8.51 del 09.11.2026.
+
+5.  [FRITZ!: Notas de la versión de FRITZ!Box 5590 Fiber (internacional)](https://download.fritz.com/fritzbox/fritzbox-5590-fiber/other/fritz.os/info_de.txt): actualmente FRITZ!OS 8.51 del 17.11.2026, con las novedades de la 8.51.
+
+6.  [FRITZ!: Notas de la versión de FRITZ!Box 5530 Fiber (internacional)](https://download.fritz.com/fritzbox/fritzbox-5530-fiber/other/fritz.os/info_de.txt): actualmente FRITZ!OS 8.25 del 18.06.2026.
+
+7.  [FRITZ!: Temas de seguridad actuales](https://fritz.com/pages/aktuelle-sicherheitsthemen): clasificación de CVE-2026-98432 del 06.11.2026, sin explotación conocida.
+
+8.  [NVD: CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432): Use-after-free en el código IPv4-TCP, CVSS 3.1 9.8, CWE-416, versiones de kernel afectadas.
+
+9.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): entrada de la CNA del kernel de Linux con descripción y commits de corrección.
 
 ----
 
@@ -111646,7 +112352,7 @@ La [guía para administradores de DNS](https://rafaelpfister.ch/blog/dns-records
 
 ## El impacto en Suiza: 152 municipios en cinco días
 
-El [índice de seguridad del correo de Suiza](https://rafaelpfister.ch/open-data/mail-security-index) comprueba cada noche los registros DNS de 3364 organizaciones suizas, entre ellas 2078 municipios. El [registro de cambios](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) muestra desde el 6 de noviembre una oleada de registros DMARC recién publicados. La fecha corresponde en cada caso a la comparación nocturna.
+El [índice de seguridad del correo de Suiza](https://dns-drift.com/en) comprueba cada noche los registros DNS de 3364 organizaciones suizas, entre ellas 2078 municipios. El [registro de cambios](https://dns-drift.com/en/changes) muestra desde el 6 de noviembre una oleada de registros DMARC recién publicados. La fecha corresponde en cada caso a la comparación nocturna.
 
 | Comparación | Organizaciones nuevas con registro DMARC | De ellas, municipios |
 |---|---|---|
@@ -111691,7 +112397,7 @@ No está claro si Microsoft retirará el rechazo o lo confirmará como norma. Pa
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Especificación, entre otros aspectos, sobre la determinación del registro mediante el dominio organizativo.
 
-10.  [Índice de seguridad del correo de Suiza: registro de cambios](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Cambios diarios en los registros DNS de 3364 organizaciones suizas; base de las cifras sobre los municipios.
+10.  [Índice de seguridad del correo de Suiza: registro de cambios](https://dns-drift.com/en/changes): Cambios diarios en los registros DNS de 3364 organizaciones suizas; base de las cifras sobre los municipios.
 
 ----
 
@@ -131920,6 +132626,88 @@ De este modo, se puede seguir un flujo de correo paso a paso sin leer erróneame
 
 ----
 
+# CVE-2026-151754: Barracuda ESG Command Injection utnyttjas – uppdatering och kontroll av kompromettering
+
+URL: https://rafaelpfister.ch/sv/blog/cve-2026-151754-barracuda-esg-command-injection-utnyttjas-uppdatering-och-kontroll-av
+Datum: 2026-12-18
+
+# CVE-2026-151754: Barracuda ESG Command Injection utnyttjas – uppdatering och kontroll av kompromettering
+
+Barracuda publicerade den 16 december 2026 information om en aktivt utnyttjad Command Injection-sårbarhet i Email Security Gateway (ESG). CVE-2026-151754 har ett CVSS 4.0-värde på 9.2 och möjliggör kommandoexekvering utan inloggning via preparerade e-postmetadata och deras behandling av ett webbgränssnitt. Barracuda observerade utnyttjande på ett begränsat antal enheter och tillhandahåller patchen BNSF-40690; för version 9.1.x och äldre krävs en uppgradering till 9.4.0.033. CISA lade till CVE:n i KEV-katalogen den 17 december 2026.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Hjälp med uppdatering och kontroll</p>
+<p>Om du behöver hjälp med att säkra, kontrollera kompromettering eller uppdatera Barracuda Email Security Gateway (ESG), använd <a href="https://adeptio.ch/en">kontaktformuläret på adeptio.ch</a>. Jag återkommer även med kort varsel.</p>
+</div>
+
+## Det viktigaste i korthet
+
+| Egenskap | Uppgift |
+|---|---|
+| Advisory | Barracuda Security Advisory om CVE-2026-151754, publicerat den 16 december 2026 |
+| CVE | CVE-2026-151754 |
+| Bedömning | CVSS 4.0: 9.2 (kritisk), `CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| Typ av sårbarhet | OS Command Injection (CWE-78); Barracuda anger dessutom Missing Authentication for Critical Function (CWE-306) |
+| Förutsättning | Nätverksåtkomst till ESG-webbgränssnittet; preparerade e-postmetadata måste hamna i en logg som behandlas av slutpunkten |
+| Berörda versioner | ESG-byggen före 9.4.0.033; Barracuda listar 9.2.x, 9.3.x, 9.4.x samt 9.1.x och äldre som berörda |
+| Åtgärdade versioner | Patch BNSF-40690 för 9.2.x, 9.3.x och 9.4.x; för 9.1.x och äldre uppgradering till 9.4.0.033 |
+| Utnyttjande | Bekräftat av Barracuda; tillagt i KEV den 17 december 2026 |
+| CISA-deadline för amerikanska federala myndigheter | 20 december 2026 |
+| Tillfällig lösning | Begränsa åtkomsten till ESG-webbgränssnittet till betrodda nätverk och blockera åtkomst från internet |
+
+## Berörda versioner och uppdateringar
+
+| Gren | Berörd | Åtgärdad |
+|---|---|---|
+| ESG 9.4.x | Byggen före 9.4.0.033 | BNSF-40690; 9.4.0.033 innehåller korrigeringen |
+| ESG 9.3.x | berörd | BNSF-40690; Barracuda publicerar inget konkret minsta byggnummer i advisoryt |
+| ESG 9.2.x | berörd | BNSF-40690; Barracuda publicerar inget konkret minsta byggnummer i advisoryt |
+| ESG 9.1.x och äldre | berörd | ingen patch; uppgradering till 9.4.0.033 |
+
+Barracuda skriver att enheter med automatisk patchning aktiverad automatiskt får BNSF-40690. Kontrollera ändå patch- och firmwareversionen. Om firmwareversionen ligger flera versioner efter kan flera uppdateringar krävas enligt Barracuda. Korrigeringarna för CVE-2026-116606 och CVE-2026-111560 åtgärdar inte denna sårbarhet.
+
+## Vad som är känt om utnyttjandet
+
+Det sårbara webbgränssnittet behandlar data från sina egna e-postloggar utan tillräckligt skydd. En angripare kan få preparerat innehåll skrivet till dessa loggar och sedan utlösa slutpunkten. Ingen inloggning krävs för detta. Exekveringen sker med webb­tjänstens rättigheter.
+
+Barracuda undersökte aktiviteter på ett begränsat antal ESG-enheter. Enligt tillverkaren fick angripare root-åtkomst, installerade beständiga skadliga filer och raderade loggposter. Barracuda hade per den 18 december 2026 inte publicerat när utnyttjandet började, antalet berörda organisationer eller atomära IoC:er. Någon fristående CISA-alert- eller advisorysida för denna CVE är inte känd vid denna tidpunkt.
+
+## Omedelbara åtgärder
+
+1.  **Kontrollera patch- och firmwareversion:** Säkerställ att BNSF-40690 är installerad. Enheter med ESG 9.1.x eller äldre måste uppdateras till 9.4.0.033.
+
+2.  **Begränsa webbgränssnittet:** Tillåt endast åtkomst från betrodda interna och administrativa nätverk. Blockera åtkomst från internet med lämpliga nätverksåtkomstkontroller.
+
+3.  **Aktivera automatisk patchning:** Om funktionen är inaktiverad, aktivera den enligt Barracudas rekommendation och kontrollera att patchen finns på enheten.
+
+4.  **Säkerställ extern logglagring:** Vidarebefordra enhetsloggar till en extern Syslog-insamlare eller ett SIEM. Detta är särskilt relevant eftersom Barracuda beskriver att loggposter raderats vid observerade attacker.
+
+## Kontroll av kompromettering
+
+Barracuda har inte publicerat atomära IoC:er såsom hashvärden, IP-adresser eller filsökvägar. Kontrollera därför enheten för oväntade filer, oväntade schemalagda uppgifter och oförklarliga luckor i enhetsloggarna. Sök i e-postloggar efter metadata med shell-metatecken eller kommandosyntax. Kontrollera även webbåtkomstloggarna för åtkomst från okända eller externa adresser.
+
+Jämför lokala loggar med kopiorna i SIEM eller Syslog-insamlaren samt med brandväggsloggar för anslutningar till enheten. En lokal logg utan avvikelser bevisar inte att systemet är intakt om loggposter har raderats. Säkra befintliga loggar och konfigurationer före ändringar så att de kan analyseras.
+
+BNSF-40690 förhindrar fortsatt utnyttjande, men tar inte bort filer eller konfigurationsändringar som en angripare redan har gjort. Kontakta Barracuda-supporten omedelbart vid tecken på kompromettering. Barracuda uppger också att de kontaktar kunder vars enheter uppvisar tecken på kompromettering.
+
+## Bedömning
+
+Organisationer som använder Barracuda Email Security Gateway och vars webbgränssnitt är nåbart berörs. Enligt Barracuda påverkar sårbarheten inga andra produkter. Eftersom ett framgångsrikt utnyttjande kan ske utan giltiga inloggningsuppgifter och Barracuda beskriver root-åtkomst vid observerade aktiviteter, har uppdatering och kontroll av befintliga system hög prioritet.
+
+## Källor
+
+1.  [Barracuda: Unauthenticated Command Injection Vulnerability in Barracuda Email Security Gateway](https://trust.barracuda.com/security/cve-2026-151754): Tillverkarens advisory med patch BNSF-40690, versionsmatris, uppgifter om utnyttjande och anvisningar för kontroll.
+
+2.  [NVD: CVE-2026-151754](https://nvd.nist.gov/vuln/detail/CVE-2026-151754): CVSS-bedömning, beskrivning, berörda byggen och CISA-KEV-metadata.
+
+3.  [Mandiant: MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md): Teknisk beskrivning av förutsättningen och uppgifter om korrigeringen i 9.4.0.033.
+
+4.  [Canadian Centre for Cyber Security: Barracuda security advisory AV26-1275](https://www.cyber.gc.ca/en/alerts-advisories/barracuda-security-advisory-av26-1275): CERT-meddelande om utnyttjandet och tillägget i KEV.
+
+5.  [Beazley Security: Critical Command Injection Vulnerability in Barracuda Email Security Gateway Under Active Exploitation](https://labs.beazley.security/advisories/BSL-A1268): Teknisk analys med anvisningar om loggkontroll och extern logglagring.
+
+----
+
 # Zimbra Collaboration 10.1.23: 20 säkerhetsfixar, Modern UI 5.0.0 med CSP och ny installationsordning
 
 URL: https://rafaelpfister.ch/sv/blog/zimbra-collaboration-10-1-23-20-sakerhetsfixar-modern-ui-5-0-0-med-csp-och-ny
@@ -132055,6 +132843,80 @@ Uppdatera alla Zimbra 10.1-servrar till 10.1.23. Kontrollera först om egna Mode
 7.  [Zimbra Collaboration 10.1.22: Fixar för fem NGINX-sårbarheter i proxyn](/blog/zimbra-releases-10-1-22): Föregående releaseartikel med NGINX-fixarna och de öppna punkterna.
 
 8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Bakgrund om OpenJDK-sårbarheten, berörda konfigurationer och workaround.
+
+----
+
+# FRITZ!OS 8.55: Åtgärd för Linux-kernelsårbarheten CVE-2026-98432
+
+URL: https://rafaelpfister.ch/sv/blog/fritz-os-8-55-atgard-for-linux-kernelsarbarheten-cve-2026-98432
+Datum: 2026-12-17
+
+# FRITZ!OS 8.55: Åtgärd för Linux-kernelsårbarheten CVE-2026-98432
+
+FRITZ! släppte den 17 december 2026 FRITZ!OS 8.55 för FRITZ!Box 7590, 7690 och 5690 Pro. Uppdateringen följer på FRITZ!OS 8.51 och är en underhållsuppdatering: Den åtgärdar Linux-kernelsårbarheten CVE-2026-98432 vid IPv4-TCP-anslutningar, som har betyget CVSS 3.1 9.8, aktiverar RSN Override på 7690 och 5690 Pro för WLAN-kompatibilitet med äldre enheter och kompletterar användargränssnittets webbplatskarta. Version 8.55 innehåller inga nya funktioner för internet, VPN, DNS eller Smart Home; dessa kom med 8.51. För FRITZ!Box 7590 AX, 5590 Fiber och 5530 Fiber har 8.55 ännu inte släppts per den 17 december 2026. Uppdateringen riktar sig till alla användare av de tre modeller som stöds, särskilt installationer med fjärråtkomst eller portvidarebefordringar.
+
+## Versionerna i översikt
+
+| Version | Datum | Typ | Huvudpunkter |
+|---|---|---|---|
+| 8.55 | 17.12.2026 | Underhållsuppdatering | CVE-2026-98432 (CVSS 9.8) i Linux-kärnan åtgärdad, RSN Override (7690, 5690 Pro), webbplatskarta med länkar till säkerhetskopiering, omstart och fabriksinställningar |
+
+Status för de observerade modellerna enligt filerna `info_de.txt` i den internationella utgåvan (per den 17 december 2026):
+
+| Modell | Aktuell version | Releasedatum | 8.55 tillgänglig |
+|---|---|---|---|
+| FRITZ!Box 7590 | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 7690 | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 5690 Pro | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 7590 AX | 8.51 | 09.11.2026 | nej |
+| FRITZ!Box 5590 Fiber | 8.51 | 17.11.2026 | nej |
+| FRITZ!Box 5530 Fiber | 8.25 | 18.06.2026 | nej |
+
+FRITZ!Box 5530 Fiber har hittills inte heller fått 8.51.
+
+## Säkerhetsåtgärd: CVE-2026-98432
+
+Release Notes för alla tre modeller listar under ”säkerhet” en åtgärdad ”säkerhetsförbättring för IPv4-TCP-anslutningar i Linux Kernel (CVE-2026-98432)”. Enligt CVE-posten handlar det om en Use-after-free i kärnans IPv4-TCP-kod: `inet_opt` och `ireq_opt` frigjordes med `kfree()` trots att de fortfarande kunde läsas under RCU. Ett samtidigt behandlat, återsänt SYN kunde därmed i `ip_options_build()` komma åt redan frigjort minne; även Request Socket-migrering och `tcp_v4_reqsk_destructor()` påverkas. Korrigeringen frigör alternativen först efter en RCU-grace-period med `kfree_rcu()`.
+
+- **Bedömning:** CVSS 3.1 9.8 (Critical), vektor `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, tilldelad av Linux-kärnans CNA. NVD listar CWE-416 (Use After Free).
+- **Berörda kärnor:** från 4.4 till före 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 och 7.2.10 samt 7.3-rc1 till 7.3-rc6. Release Notes anger inte vilken kärnversion FRITZ!OS använder.
+- **Publicerad:** 15 oktober 2026.
+
+FRITZ! klassificerade sårbarheten den 6 november 2026 under ”Aktuella säkerhetsfrågor”: Den kan leda till en systemkrasch eller exekvering av kod; enligt tillverkaren är ingen exploatering känd, vare sig i de egna produkterna eller i andra Linux-baserade system. Uppdateringar tillkännagavs då som ”under förberedelse”, utan att några konkreta modeller angavs. FRITZ!OS 8.55 är denna uppdatering för 7590, 7690 och 5690 Pro.
+
+För 7590 AX, 5590 Fiber och 5530 Fiber nämner de aktuella Release Notes ingen korrigering för CVE-2026-98432 (per den 17 december 2026). Kontrollera på dessa modeller vilka tjänster som är åtkomliga från internet tills 8.55 släpps (fjärråtkomst, portvidarebefordringar, VPN), och inaktivera onödiga öppningar.
+
+## WLAN: RSN Override
+
+På FRITZ!Box 7690 och 5690 Pro är RSN Override (Robust Security Network Override) aktiverat med 8.55. Enligt Release Notes förbättrar det kompatibiliteten mellan äldre enheter och nyare standarder som WPA3 och Wi-Fi 7. Release Notes för 7590 innehåller inte denna post. Release Notes nämner ingen inställning som du måste ändra för detta. Om äldre WLAN-klienter tidigare har haft anslutningsproblem med WPA3 är det värt att testa anslutningen på nytt efter uppdateringen.
+
+## System: utökad webbplatskarta
+
+Översikten över FRITZ!Box-funktioner (webbplatskartan) innehåller nu på alla tre modeller länkar till säkerhetskopiering och återställning av inställningarna, omstart och återställning till fabriksinställningar. Release Notes nämner inga ytterligare ändringar i 8.55.
+
+## Rekommenderat tillvägagångssätt
+
+Installera FRITZ!OS 8.55 snarast på FRITZ!Box 7590, 7690 och 5690 Pro, eftersom den innehåller korrigeringen för CVE-2026-98432. Säkerhetskopiera inställningarna först. Enligt Release Notes är uppdateringsfilen i varje fall endast avsedd för den angivna modellen. System som ännu inte kör 8.51 får med 8.55 även nyheterna från 8.51, vilka listas i Release Notes för respektive modell; enligt Release Notes för 5590 Fiber omfattar det DNS-filter för hem- och gästnätverk, en kill switch och justerbar MTU för WireGuard samt ändringen att `fritz.box` inte längre distribueras som domän via DHCP som standard. För 7590 AX, 5590 Fiber och 5530 Fiber förblir den aktuella versionen (8.51 respektive 8.25) installerad tills FRITZ! tillhandahåller 8.55 där; tillverkaren anger inget datum (per den 17 december 2026).
+
+## Källor
+
+1.  [FRITZ!: Release Notes FRITZ!Box 7590 (internationell)](https://download.fritz.com/fritzbox/fritzbox-7590/other/fritz.os/info_de.txt): FRITZ!OS 8.55 från 17.12.2026 med CVE-korrigering och utökad webbplatskarta.
+
+2.  [FRITZ!: Release Notes FRITZ!Box 7690 (internationell)](https://download.fritz.com/fritzbox/fritzbox-7690/other/fritz.os/info_de.txt): FRITZ!OS 8.55 från 17.12.2026, dessutom RSN Override.
+
+3.  [FRITZ!: Release Notes FRITZ!Box 5690 Pro (internationell)](https://download.fritz.com/fritzbox/fritzbox-5690-pro/other/fritz.os/info_de.txt): FRITZ!OS 8.55 från 17.12.2026, dessutom RSN Override.
+
+4.  [FRITZ!: Release Notes FRITZ!Box 7590 AX (internationell)](https://download.fritz.com/fritzbox/fritzbox-7590-ax/other/fritz.os/info_de.txt): aktuell FRITZ!OS 8.51 från 09.11.2026.
+
+5.  [FRITZ!: Release Notes FRITZ!Box 5590 Fiber (internationell)](https://download.fritz.com/fritzbox/fritzbox-5590-fiber/other/fritz.os/info_de.txt): aktuell FRITZ!OS 8.51 från 17.11.2026, med nyheterna från 8.51.
+
+6.  [FRITZ!: Release Notes FRITZ!Box 5530 Fiber (internationell)](https://download.fritz.com/fritzbox/fritzbox-5530-fiber/other/fritz.os/info_de.txt): aktuell FRITZ!OS 8.25 från 18.06.2026.
+
+7.  [FRITZ!: Aktuella säkerhetsfrågor](https://fritz.com/pages/aktuelle-sicherheitsthemen): Klassificering av CVE-2026-98432 från 06.11.2026, ingen känd exploatering.
+
+8.  [NVD: CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432): Use-after-free i IPv4-TCP-koden, CVSS 3.1 9.8, CWE-416, berörda kärnversioner.
+
+9.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): Linux-kärnans CNA-post med beskrivning och korrigeringscommits.
 
 ----
 
@@ -137999,7 +138861,7 @@ De vanliga felen vid publicering av dessa poster (dubbla SPF-poster, för långa
 
 ## Effekten i Schweiz: 152 kommuner på fem dagar
 
-[Mail-säkerhetsindex Schweiz](https://rafaelpfister.ch/open-data/mail-security-index) kontrollerar varje natt DNS-posterna för 3364 schweiziska organisationer, däribland 2078 kommuner. [Ändringsloggen](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) visar sedan den 6 november en våg av nypublicerade DMARC-poster. Datumet är alltid datumet för den nattliga avstämningen.
+[Mail-säkerhetsindex Schweiz](https://dns-drift.com/en) kontrollerar varje natt DNS-posterna för 3364 schweiziska organisationer, däribland 2078 kommuner. [Ändringsloggen](https://dns-drift.com/en/changes) visar sedan den 6 november en våg av nypublicerade DMARC-poster. Datumet är alltid datumet för den nattliga avstämningen.
 
 | Avstämning | Organisationer som nyligen fått DMARC-post | varav kommuner |
 |---|---|---|
@@ -138044,7 +138906,7 @@ Det är oklart om Microsoft återtar avvisningen eller bekräftar den som regel.
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifikation, bland annat om hur posten fastställs via organisationsdomänen.
 
-10.  [Mail-säkerhetsindex Schweiz: Ändringslogg](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Dagliga ändringar av DNS-posterna för 3364 schweiziska organisationer; grund för siffrorna om kommunerna.
+10.  [Mail-säkerhetsindex Schweiz: Ändringslogg](https://dns-drift.com/en/changes): Dagliga ändringar av DNS-posterna för 3364 schweiziska organisationer; grund för siffrorna om kommunerna.
 
 ----
 
@@ -158277,6 +159139,88 @@ På så sätt kan ett e-postflöde följas steg för steg utan att felaktigt lä
 
 ----
 
+# CVE-2026-151754: Barracuda ESG Command Injection utnyttes – oppdatering og kontroll for kompromittering
+
+URL: https://rafaelpfister.ch/no/blog/cve-2026-151754-barracuda-esg-command-injection-utnyttes-oppdatering-og-kontroll-for
+Datum: 2026-12-18
+
+# CVE-2026-151754: Barracuda ESG Command Injection utnyttes – oppdatering og kontroll for kompromittering
+
+Barracuda publiserte 16. desember 2026 en aktivt utnyttet Command Injection-sårbarhet i Email Security Gateway (ESG). CVE-2026-151754 har en CVSS-4.0-score på 9.2 og tillater kommandoeksekvering uten innlogging etter preparerte e-postmetadata og deres behandling via et webgrensesnitt. Barracuda observerte utnyttelse på et begrenset antall appliances og tilbyr patchen BNSF-40690; for versjon 9.1.x og eldre kreves en oppgradering til 9.4.0.033. CISA la CVE-en til i KEV-katalogen 17. desember 2026.
+
+<div class="notfall-hinweis">
+<p class="notfall-hinweis__titel">Hjelp med oppdatering og kontroll</p>
+<p>Hvis du trenger hjelp med sikring, kontroll for kompromittering eller oppdatering av Barracuda Email Security Gateway (ESG), kan du bruke <a href="https://adeptio.ch/en">kontaktskjemaet på adeptio.ch</a>. Jeg kan også ta kontakt på kort varsel.</p>
+</div>
+
+## Det viktigste kort oppsummert
+
+| Kjennetegn | Opplysning |
+|---|---|
+| Advisory | Barracuda Security Advisory om CVE-2026-151754, publisert 16. desember 2026 |
+| CVE | CVE-2026-151754 |
+| Vurdering | CVSS 4.0: 9.2 (kritisk), `CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| Type sårbarhet | OS Command Injection (CWE-78); Barracuda oppgir i tillegg Missing Authentication for Critical Function (CWE-306) |
+| Forutsetning | Nettverkstilgang til ESG-webgrensesnittet; preparerte e-postmetadata må havne i en logg som behandles av endepunktet |
+| Berørte versjoner | ESG-bygg før 9.4.0.033; Barracuda oppgir 9.2.x, 9.3.x, 9.4.x samt 9.1.x og eldre som berørt |
+| Rettede versjoner | Patch BNSF-40690 for 9.2.x, 9.3.x og 9.4.x; for 9.1.x og eldre oppgradering til 9.4.0.033 |
+| Utnyttelse | Bekreftet av Barracuda; lagt til i KEV 17. desember 2026 |
+| CISA-frist for amerikanske føderale myndigheter | 20. desember 2026 |
+| Midlertidig løsning | Begrens tilgang til ESG-webgrensesnittet til pålitelige nettverk og blokker den fra Internett |
+
+## Berørte versjoner og oppdateringer
+
+| Gren | Berørt | Rettet |
+|---|---|---|
+| ESG 9.4.x | Bygg før 9.4.0.033 | BNSF-40690; 9.4.0.033 inneholder rettelsen |
+| ESG 9.3.x | berørt | BNSF-40690; Barracuda publiserer ikke et konkret minimumsbyggnummer i advisory-en |
+| ESG 9.2.x | berørt | BNSF-40690; Barracuda publiserer ikke et konkret minimumsbyggnummer i advisory-en |
+| ESG 9.1.x og eldre | berørt | ingen patch; oppgradering til 9.4.0.033 |
+
+Barracuda skriver at appliances med automatisk patching aktivert mottar BNSF-40690 automatisk. Kontroller likevel patch- og firmwareversjonen. Dersom firmwaren ligger flere versjoner bak, kan det ifølge Barracuda være nødvendig med flere oppdateringer. Rettelsene for CVE-2026-116606 og CVE-2026-111560 løser ikke denne sårbarheten.
+
+## Hva som er kjent om utnyttelsen
+
+Det sårbare webgrensesnittet behandler data fra egne e-postlogger uten tilstrekkelig sikring. En angriper kan få preparert innhold skrevet til disse loggene og deretter utløse endepunktet. Innlogging er ikke nødvendig. Eksekveringen skjer med rettighetene til webtjenesten.
+
+Barracuda undersøkte aktivitet på et begrenset antall ESG-appliances. Ifølge produsenten fikk angripere root-tilgang, installerte vedvarende skadelige filer og fjernet loggoppføringer. Per 18. desember 2026 har Barracuda ikke publisert når utnyttelsen startet, antall berørte organisasjoner eller atomiske IoC-er. En egen CISA-alert- eller advisory-side for denne CVE-en er ikke kjent per denne datoen.
+
+## Umiddelbare tiltak
+
+1.  **Kontroller patch- og firmwareversjon:** Sørg for at BNSF-40690 er installert. Appliances med ESG 9.1.x eller eldre må oppdateres til 9.4.0.033.
+
+2.  **Begrens webgrensesnittet:** Tillat tilgang kun fra pålitelige interne og administrative nettverk. Blokker tilgang fra Internett med egnede nettverkstilgangskontroller.
+
+3.  **Aktiver automatisk patching:** Hvis denne funksjonen er deaktivert, aktiver den i henhold til Barracudas anbefaling, og kontroller at patchen finnes på appliance-en.
+
+4.  **Sørg for ekstern logglagring:** Videresend appliance-logger til en ekstern Syslog-Collector eller et SIEM. Dette er særlig relevant fordi Barracuda beskriver fjerning av loggoppføringer i observerte angrep.
+
+## Kontroll for kompromittering
+
+Barracuda har ikke publisert atomiske IoC-er som hashverdier, IP-adresser eller filstier. Kontroller derfor appliance-en for uventede filer, uventede planlagte oppgaver og uforklarlige hull i appliance-loggene. Søk i e-postlogger etter metadata med shell-metategn eller kommandosyntaks. Kontroller også webtilgangsloggene for tilgang fra ukjente eller eksterne adresser.
+
+Sammenlign lokale logger med kopiene i SIEM-et eller Syslog-Collector-en samt med brannmurlogger for forbindelser til appliance-en. En lokal logg uten avvik dokumenterer ikke integritet dersom loggoppføringer er fjernet. Sikre eksisterende logger og konfigurasjoner før endringer, slik at de kan analyseres.
+
+BNSF-40690 forhindrer videre utnyttelse, men fjerner ikke filer eller konfigurasjonsendringer som en angriper allerede har utført. Kontakt Barracuda-support umiddelbart ved tegn på kompromittering. Barracuda kontakter ifølge egne opplysninger også kunder hvis appliances viser tegn på kompromittering.
+
+## Vurdering
+
+Berørt er organisasjoner som bruker Barracuda Email Security Gateway og har et tilgjengelig webgrensesnitt. Ifølge Barracuda berører sårbarheten ingen andre produkter. Siden vellykket utnyttelse kan skje uten gyldige tilgangsdata, og Barracuda beskriver root-tilgang i observerte aktiviteter, har oppdatering og kontroll av eksisterende systemer prioritet.
+
+## Kilder
+
+1.  [Barracuda: Unauthenticated Command Injection Vulnerability in Barracuda Email Security Gateway](https://trust.barracuda.com/security/cve-2026-151754): Produsentens advisory med patch BNSF-40690, versjonsmatrise, opplysninger om utnyttelse og kontrollanvisninger.
+
+2.  [NVD: CVE-2026-151754](https://nvd.nist.gov/vuln/detail/CVE-2026-151754): CVSS-vurdering, beskrivelse, berørte bygg og CISA-KEV-metadata.
+
+3.  [Mandiant: MNDT-2026-0059](https://github.com/mandiant/Vulnerability-Disclosures/blob/master/2026/MNDT-2026-0059.md): Teknisk beskrivelse av forutsetningen og opplysninger om rettelsen i 9.4.0.033.
+
+4.  [Canadian Centre for Cyber Security: Barracuda security advisory AV26-1275](https://www.cyber.gc.ca/en/alerts-advisories/barracuda-security-advisory-av26-1275): CERT-melding om utnyttelsen og KEV-oppføringen.
+
+5.  [Beazley Security: Critical Command Injection Vulnerability in Barracuda Email Security Gateway Under Active Exploitation](https://labs.beazley.security/advisories/BSL-A1268): Teknisk analyse med anvisninger om loggkontroll og ekstern logglagring.
+
+----
+
 # Zimbra Collaboration 10.1.23: 20 sikkerhetsfikser, Modern UI 5.0.0 med CSP og ny installasjonsrekkefølge
 
 URL: https://rafaelpfister.ch/no/blog/zimbra-collaboration-10-1-23-20-sikkerhetsfikser-modern-ui-5-0-0-med-csp-og-ny
@@ -158412,6 +159356,80 @@ Oppdater alle Zimbra 10.1-servere til 10.1.23. Kontroller på forhånd om egne M
 7.  [Zimbra Collaboration 10.1.22: Fikser for fem NGINX-sårbarheter i proxyen](/blog/zimbra-releases-10-1-22): Forrige utgivelsesartikkel med NGINX-fiksene og de åpne punktene.
 
 8.  [Java4Shell (CVE-2026-114938)](/blog/java4shell-cve-2026-114938): Bakgrunn om OpenJDK-sårbarheten, berørte konfigurasjoner og workaround.
+
+----
+
+# FRITZ!OS 8.55: Fiks for Linux-kjernesårbarheten CVE-2026-98432
+
+URL: https://rafaelpfister.ch/no/blog/fritz-os-8-55-fiks-for-linux-kjernesarbarheten-cve-2026-98432
+Datum: 2026-12-17
+
+# FRITZ!OS 8.55: Fiks for Linux-kjernesårbarheten CVE-2026-98432
+
+FRITZ! publiserte 17. desember 2026 FRITZ!OS 8.55 for FRITZ!Box 7590, 7690 og 5690 Pro. Oppdateringen følger FRITZ!OS 8.51 og er en vedlikeholdsoppdatering: Den lukker Linux-kjernesårbarheten CVE-2026-98432 ved IPv4-TCP-forbindelser, som er vurdert til CVSS 3.1 9.8, aktiverer RSN Override på 7690 og 5690 Pro for WLAN-kompatibilitet med eldre enheter, og utvider nettstedskartet i brukergrensesnittet. Versjon 8.55 inneholder ingen nye funksjoner for Internett, VPN, DNS eller smarthjem; disse kom med 8.51. Per 17. desember 2026 er 8.55 ennå ikke utgitt for FRITZ!Box 7590 AX, 5590 Fiber og 5530 Fiber. Oppdateringen er rettet mot alle operatører av de tre støttede modellene, særlig installasjoner med ekstern tilgang eller portvideresendinger.
+
+## Versjonene i oversikt
+
+| Versjon | Dato | Type | Hovedpunkter |
+|---|---|---|---|
+| 8.55 | 17.12.2026 | Vedlikeholdsoppdatering | CVE-2026-98432 (CVSS 9.8) i Linux-kjernen rettet, RSN Override (7690, 5690 Pro), nettstedskart med lenker til sikkerhetskopiering, omstart og fabrikkinnstillinger |
+
+Status for de observerte modellene i henhold til filene `info_de.txt` i den internasjonale utgaven (per 17. desember 2026):
+
+| Modell | Gjeldende versjon | Utgivelsesdato | 8.55 tilgjengelig |
+|---|---|---|---|
+| FRITZ!Box 7590 | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 7690 | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 5690 Pro | 8.55 | 17.12.2026 | ja |
+| FRITZ!Box 7590 AX | 8.51 | 09.11.2026 | nei |
+| FRITZ!Box 5590 Fiber | 8.51 | 17.11.2026 | nei |
+| FRITZ!Box 5530 Fiber | 8.25 | 18.06.2026 | nei |
+
+FRITZ!Box 5530 Fiber har så langt heller ikke mottatt 8.51.
+
+## Sikkerhetsfiks: CVE-2026-98432
+
+Release Notes for alle de tre modellene oppgir under «sikkerhet» en rettet «sikkerhetsforbedring for IPv4-TCP-forbindelser i Linux-kjernen (CVE-2026-98432)». Ifølge CVE-oppføringen dreier det seg om en use-after-free i kjernens IPv4-TCP-kode: `inet_opt` og `ireq_opt` ble frigitt med `kfree()`, selv om de fortsatt kunne leses under RCU. Et samtidig behandlet, videresendt SYN kunne dermed få tilgang til allerede frigitt minne i `ip_options_build()`; også request-socket-migrering og `tcp_v4_reqsk_destructor()` er berørt. Fiksen frigir alternativene først etter en RCU-graceperiode med `kfree_rcu()`.
+
+- **Vurdering:** CVSS 3.1 9.8 (Critical), vektor `AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`, tildelt av Linux-kjernens CNA. NVD oppgir CWE-416 (Use After Free).
+- **Berørte kjerner:** fra 4.4 til før 5.10.272, 5.15.223, 6.1.190, 6.6.159, 6.12.113, 6.18.56 og 7.2.10 samt 7.3-rc1 til 7.3-rc6. Release Notes oppgir ikke hvilken kjerneversjon FRITZ!OS bruker.
+- **Publisert:** 15. oktober 2026.
+
+FRITZ! klassifiserte sårbarheten 6. november 2026 under «Aktuelle sikkerhetstemaer»: Den kan føre til systemkrasj eller kjøring av kode; produsenten kjente ikke til noen utnyttelse verken i egne produkter eller i andre Linux-baserte systemer. Oppdateringer ble den gang varslet som «under forberedelse», uten å nevne konkrete modeller. FRITZ!OS 8.55 er denne oppdateringen for 7590, 7690 og 5690 Pro.
+
+For 7590 AX, 5590 Fiber og 5530 Fiber oppgir de gjeldende Release Notes ingen fiks for CVE-2026-98432 (per 17. desember 2026). På disse modellene bør du kontrollere hvilke tjenester som er tilgjengelige fra Internett (ekstern tilgang, portvideresendinger, VPN) frem til 8.55 kommer, og deaktivere unødvendige videresendinger.
+
+## WLAN: RSN Override
+
+På FRITZ!Box 7690 og 5690 Pro er RSN Override (Robust Security Network Override) aktivert med 8.55. Ifølge Release Notes forbedrer dette kompatibiliteten mellom eldre enheter og nyere standarder som WPA3 og Wi-Fi 7. Release Notes for 7590 inneholder ikke denne oppføringen. Release Notes oppgir ingen innstilling du må endre for dette. Hvis eldre WLAN-klienter tidligere har hatt tilkoblingsproblemer med WPA3, er det verdt å teste tilkoblingen på nytt etter oppdateringen.
+
+## System: utvidet nettstedskart
+
+Oversikten over FRITZ!Box-funksjonene (nettstedskartet) inneholder nå på alle tre modellene lenker til sikkerhetskopiering og gjenoppretting av innstillinger, omstart og tilbakestilling til fabrikkinnstillinger. Release Notes nevner ingen ytterligere endringer i 8.55.
+
+## Anbefalt fremgangsmåte
+
+Installer FRITZ!OS 8.55 på FRITZ!Box 7590, 7690 og 5690 Pro snarlig, da den inneholder fiksen for CVE-2026-98432. Ta sikkerhetskopi av innstillingene først. Ifølge Release Notes er oppdateringsfilen i hvert tilfelle kun beregnet for den angitte modellen. Systemer som ennå ikke kjører 8.51, får med 8.55 også nyhetene fra 8.51 som er oppført i Release Notes for den aktuelle modellen; ifølge Release Notes for 5590 Fiber omfatter dette DNS-filtre for hjemme- og gjestenettverk, en kill switch og justerbar MTU for WireGuard, samt endringen om at `fritz.box` ikke lenger distribueres som domene via DHCP som standard. For 7590 AX, 5590 Fiber og 5530 Fiber forblir gjeldende versjon (henholdsvis 8.51 og 8.25) installert til FRITZ! gjør 8.55 tilgjengelig der; produsenten oppgir ingen dato (per 17. desember 2026).
+
+## Kilder
+
+1.  [FRITZ!: Release Notes FRITZ!Box 7590 (internasjonal)](https://download.fritz.com/fritzbox/fritzbox-7590/other/fritz.os/info_de.txt): FRITZ!OS 8.55 fra 17.12.2026 med CVE-fiks og utvidelse av nettstedskartet.
+
+2.  [FRITZ!: Release Notes FRITZ!Box 7690 (internasjonal)](https://download.fritz.com/fritzbox/fritzbox-7690/other/fritz.os/info_de.txt): FRITZ!OS 8.55 fra 17.12.2026, i tillegg RSN Override.
+
+3.  [FRITZ!: Release Notes FRITZ!Box 5690 Pro (internasjonal)](https://download.fritz.com/fritzbox/fritzbox-5690-pro/other/fritz.os/info_de.txt): FRITZ!OS 8.55 fra 17.12.2026, i tillegg RSN Override.
+
+4.  [FRITZ!: Release Notes FRITZ!Box 7590 AX (internasjonal)](https://download.fritz.com/fritzbox/fritzbox-7590-ax/other/fritz.os/info_de.txt): gjeldende FRITZ!OS 8.51 fra 09.11.2026.
+
+5.  [FRITZ!: Release Notes FRITZ!Box 5590 Fiber (internasjonal)](https://download.fritz.com/fritzbox/fritzbox-5590-fiber/other/fritz.os/info_de.txt): gjeldende FRITZ!OS 8.51 fra 17.11.2026, med nyhetene fra 8.51.
+
+6.  [FRITZ!: Release Notes FRITZ!Box 5530 Fiber (internasjonal)](https://download.fritz.com/fritzbox/fritzbox-5530-fiber/other/fritz.os/info_de.txt): gjeldende FRITZ!OS 8.25 fra 18.06.2026.
+
+7.  [FRITZ!: Aktuelle sikkerhetstemaer](https://fritz.com/pages/aktuelle-sicherheitsthemen): Klassifisering av CVE-2026-98432 fra 06.11.2026, ingen kjent utnyttelse.
+
+8.  [NVD: CVE-2026-98432](https://nvd.nist.gov/vuln/detail/CVE-2026-98432): Use-after-free i IPv4-TCP-koden, CVSS 3.1 9.8, CWE-416, berørte kjerneversjoner.
+
+9.  [CVE.org: CVE-2026-98432](https://www.cve.org/CVERecord?id=CVE-2026-98432): CNA-oppføring for Linux-kjernen med beskrivelse og fiks-commits.
 
 ----
 
@@ -164356,7 +165374,7 @@ De typiske feilene ved publisering av disse postene (doble SPF-poster, for lange
 
 ## Virkningen i Sveits: 152 kommuner på fem dager
 
-[Mail-sikkerhetsindeksen for Sveits](https://rafaelpfister.ch/open-data/mail-security-index) kontrollerer hver natt DNS-postene for 3364 sveitsiske organisasjoner, deriblant 2078 kommuner. [Endringsloggen](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) viser siden 6. november en bølge av nyopprettede DMARC-poster. Datoen er alltid datoen for den nattlige sammenligningen.
+[Mail-sikkerhetsindeksen for Sveits](https://dns-drift.com/en) kontrollerer hver natt DNS-postene for 3364 sveitsiske organisasjoner, deriblant 2078 kommuner. [Endringsloggen](https://dns-drift.com/en/changes) viser siden 6. november en bølge av nyopprettede DMARC-poster. Datoen er alltid datoen for den nattlige sammenligningen.
 
 | Sammenligning | Organisasjoner med ny DMARC-post | hvorav kommuner |
 |---|---|---|
@@ -164401,7 +165419,7 @@ Det er åpent om Microsoft trekker tilbake avvisningen eller bekrefter den som r
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Spesifikasjon, blant annet om fastsetting av posten via organisasjonsdomenet.
 
-10.  [Mail-sikkerhetsindeksen for Sveits: Endringslogg](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Daglige endringer i DNS-postene til 3364 sveitsiske organisasjoner; grunnlag for tallene om kommunene.
+10.  [Mail-sikkerhetsindeksen for Sveits: Endringslogg](https://dns-drift.com/en/changes): Daglige endringer i DNS-postene til 3364 sveitsiske organisasjoner; grunnlag for tallene om kommunene.
 
 ----
 

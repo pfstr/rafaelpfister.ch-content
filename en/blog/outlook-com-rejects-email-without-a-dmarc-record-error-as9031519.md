@@ -128,7 +128,7 @@ The [Guide for DNS admins](https://rafaelpfister.ch/blog/dns-records-e-mail-stol
 
 ## The impact in Switzerland: 152 municipalities in five days
 
-The [Swiss Mail Security Index](https://rafaelpfister.ch/open-data/mail-security-index) checks the DNS records of 3,364 Swiss organizations every night, including 2,078 municipalities. The [change log](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen) shows a wave of newly published DMARC records since November 6. Each date is that of the nightly comparison.
+The [Swiss Mail Security Index](https://dns-drift.com/en) checks the DNS records of 3,364 Swiss organizations every night, including 2,078 municipalities. The [change log](https://dns-drift.com/en/changes) shows a wave of newly published DMARC records since November 6. Each date is that of the nightly comparison.
 
 | Comparison | Organizations newly with a DMARC record | Of these, municipalities |
 |---|---|---|
@@ -173,4 +173,4 @@ Whether Microsoft withdraws the rejection or confirms it as a rule remains open.
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specification, including how to determine the record through the organizational domain.
 
-10.  [Swiss Mail Security Index: Change log](https://rafaelpfister.ch/open-data/mail-security-index/aenderungen): Daily DNS record changes for 3,364 Swiss organizations; basis for the figures on municipalities.
+10.  [Swiss Mail Security Index: Change log](https://dns-drift.com/en/changes): Daily DNS record changes for 3,364 Swiss organizations; basis for the figures on municipalities.
