@@ -14,6 +14,115 @@ Diese Datei enthält die Volltexte aller verfügbaren Blog-Sprachversionen in Ma
 
 ----
 
+# Pi-hole 2026.12.0: FTL 6.9.1, Core 6.7 und Web 6.6.2 beheben 21 Sicherheitslücken
+
+URL: https://rafaelpfister.ch/blog/pihole-2026-12-0
+Datum: 2026-12-20
+
+# Pi-hole 2026.12.0: FTL 6.9.1, Core 6.7 und Web 6.6.2 beheben 21 Sicherheitslücken
+
+Pi-hole hat am 20. Dezember 2026 das Docker-Image 2026.12.0 veröffentlicht. Es enthält Pi-hole FTL v6.9.1, Pi-hole Core v6.7 und das Web Interface v6.6.2, die am selben Tag erschienen sind. Zusammen beheben die Releases 21 Security Advisories in FTL, Core, Web Interface und Docker-Image, sieben davon mit Schweregrad High (CVSS 7.1 bis 7.5). Vier Lücken lassen sich laut Hersteller ohne Anmeldung ausnutzen, darunter ein Absturz von FTL über verschachteltes JSON, der DNS, DHCP und Web Interface gemeinsam stoppt. Ein Advisory betrifft den unvollständigen Fix zu `files.gravity` aus dem letzten Release. Daneben ändern FTL und Core das Verhalten beim temporären Deaktivieren des Blockings, auf SysV-Installationen und bei `pihole -up`. Das Release richtet sich an alle Betreiber von Pi-hole, im Docker-Container ebenso wie als Bare-Metal-Installation. Der vorherige Stand ist im Artikel zu [Pi-hole 2026.11.0](/blog/pihole-2026-11-0) beschrieben.
+
+## Die Versionen im Überblick
+
+| Version | Datum | Art | Kernpunkte |
+|---|---|---|---|
+| Docker 2026.12.0 | 20.12.2026 | Image-Release | bündelt FTL v6.9.1, Core v6.7 und Web v6.6.2; wöchentlicher Gravity-Job läuft als `pihole`, Alpine 3.25.1, Standard-Adlist auf neuen Volumes |
+| FTL v6.9.1 | 20.12.2026 | Patch-Release | zwölf Advisories (drei High), dnsmasq v2.93+73, temporäres Deaktivieren des Blockings nur noch im Arbeitsspeicher |
+| Core v6.7 | 20.12.2026 | Minor-Release | sechs Advisories (drei High), `pihole -up` setzt ein root-eigenes Web-Interface-Verzeichnis voraus, FTL-Start unter SysV über `setpriv` |
+| Web v6.6.2 | 20.12.2026 | Patch-Release | zwei Advisories (Low) zu HTML-Injection |
+
+FTL v6.9.1 ist laut Release Notes ein Backport von Fixes aus dem Branch `development` auf v6.9, ohne die Arbeiten an v7. FTL v6.9.1 und Core v6.7 sind aufeinander abgestimmt: Erst mit Core v6.7 zeigt `pihole status` den Blocking-Status während eines zeitlich begrenzten Deaktivierens korrekt an.
+
+## Sicherheits-Fixes mit Schweregrad High
+
+Die Advisories sind seit dem 20. Dezember 2026 veröffentlicht. Für die geprüften Advisories war keine CVE-ID vergeben (Stand 20. Dezember 2026).
+
+- **GHSA-x9cg-8x46-m9cp (FTL), CVSS 7.5:** FTL parst den Body jeder API-Anfrage als JSON, bevor die Anmeldung geprüft wird. Tief verschachtelte Klammern überliefen den Stack der Webserver-Threads (CWE-674); der gesamte Prozess `pihole-FTL` stürzte ab, und mit ihm DNS, DHCP und Web Interface. Voraussetzung ist nur Netzwerkzugriff auf den Web-Port (standardmässig 80/443 auf allen Interfaces). Betroffen sind FTL bis 6.9, behoben in 6.9.1 mit einem Worker-Stack von 1 MiB.
+- **GHSA-6c3v-crx4-3m84 (FTL), CVSS 7.5:** Mit aktiviertem `debug.api` schrieb FTL Session-IDs und CSRF-Tokens ins Log, was die Übernahme einer Admin-Session ermöglichte. Das Logging dieser Werte ist entfernt.
+- **GHSA-6pg7-pmq5-4h96 (FTL), CVSS 7.3:** `pihole-FTL --config` folgte als root einem präparierten Symlink in `/etc/pihole` und konnte Dateien überschreiben. Dateien werden nun angelegt, ohne Symlinks zu folgen.
+- **GHSA-w7rx-qw93-3qff (Core), CVSS 7.3:** `pihole -up`, `pihole -r` und die Deinstallation führten git als root in dem Verzeichnis aus, das `webserver.paths.webroot` in `pihole.toml` nennt (CWE-73). Wer als Benutzer `pihole` Code ausführen kann, konnte dort ein Repository ablegen; startete ein Administrator danach `sudo pihole -up`, lief ein Befehl des Angreifers als root. Betroffen sind Core bis 6.6.
+- **GHSA-f93f-5q2v-8j5p (Core), CVSS 7.2:** Ein nicht numerischer Listentyp in einer per Teleporter importierten `gravity.db` wurde in `gravity.sh` als Bash-Arithmetik ausgewertet. Mit einer Admin-Session oder über ein wiederhergestelltes Backup liessen sich so Befehle als Benutzer `pihole` ausführen. `gravity.sh` überspringt solche Listen nun.
+- **GHSA-vr2p-4hp8-g79m (Core), CVSS 7.2:** Der Fix aus Core v6.6 für `files.gravity` war unvollständig. Ein davon abgeleiteter Pfad wurde weiterhin ungeschützt in zwei `sed`-Skripte eingesetzt und erlaubte Befehlsausführung als `pihole`. Die Pfade werden nun als reiner Text ersetzt.
+- **GHSA-hpcg-cr66-qwx8 (Docker), CVSS 7.1:** Die root-Crontab des Images leitete die Ausgabe des wöchentlichen Gravity-Updates nach `/var/log/pihole/pihole_updateGravity.log` um, ein Verzeichnis des Benutzers `pihole` (CWE-59). Ein dort abgelegter Symlink liess root beliebige Dateien kürzen und überschreiben. Voraussetzung ist Code-Ausführung als `pihole` im Container. Betroffen sind Images bis 2026.11.0; ab 2026.12.0 läuft der Job als `pihole`. Die Cron-Vorlage für Bare-Metal-Installationen ist laut Advisory nicht betroffen.
+
+## Sicherheits-Fixes mit Schweregrad Medium
+
+- **GHSA-98xj-5r5x-f23f (FTL), CVSS 5.9:** Heap-Überlauf beim Umschreiben einer blockierten CNAME-Antwort mit EDNS0. Laut Hersteller ohne Anmeldung ausnutzbar.
+- **GHSA-26pj-8pxh-x5rj (FTL), CVSS 5.9:** Absturz in FTL v6.7 bis v6.9 bei einer Regex-Antwort `;reply=CNAME` durch einen ungültigen Pointer. Betroffen sind nur Regex-Filter mit diesem Ziel.
+- **GHSA-rq38-vgp4-7mff (FTL), CVSS 6.6:** Ein Log-Pfad unter `/proc/self/root` umging die Prüfung des Web-Roots und erlaubte Lua-Ausführung als root.
+- **GHSA-6xgq-xmm6-w3c4 (FTL), CVSS 4.3:** Antworten ohne Anmeldung konnten den Shared Memory füllen, bis FTL sich beendete.
+- **GHSA-v533-5hm8-mf45 (Core), CVSS 6.7:** `pihole -r` und `pihole -up` führten `git reset --hard` und `chmod -R` als root auf dem in `pihole.toml` genannten Verzeichnis aus, ohne zu prüfen, ob es das Web Interface ist.
+- **GHSA-x2mh-9q5v-9x64 (Core), CVSS 5.0:** `pihole -d` las konfigurierte Log-Pfade ausserhalb von `/var/log/pihole` weiterhin als root; der Fix aus Core v6.6 deckte nur dieses Verzeichnis ab.
+- **GHSA-83v3-2gr8-2982 (Core), CVSS 4.4:** Auf Systemen ohne systemd oder OpenRC setzte das SysV-Init-Skript die Capabilities von FTL als File Capabilities auf ein für alle ausführbares Binary; jeder lokale Benutzer erhielt sie damit. FTL startet nun über `setpriv` mit Ambient Capabilities.
+
+## Sicherheits-Fixes mit Schweregrad Low
+
+- **GHSA-gf3w-7wxc-j4qx (FTL), CVSS 2.5:** Auf SysV-Installationen war die Custom-DNS-Liste für alle beschreibbar, weil FTL die umask zurücksetzte.
+- **GHSA-vq9w-xj6w-rh9q (FTL), CVSS 3.8:** Ein Teleporter-Import im v5-Format ignorierte `misc.readOnly`. Importe werden im Read-only-Modus nun abgelehnt.
+- **GHSA-p3p4-4hfw-mmww (FTL), CVSS 3.3:** Für 2FA-Codes gab es keine Sperre. Nach zehn ungültigen Codes wird die Anmeldung nun gesperrt.
+- **GHSA-g8j4-29cw-fhvc (FTL), CVSS 3.1:** Eine Anmeldung während einer Passwortänderung konnte mit dem alten Passwort gelingen.
+- **GHSA-mr56-6wh4-727j (FTL), CVSS 3.1:** Mit `debug.api` wurden Passwort-Hashes und Salts geloggt und waren für Read-only-App-Sessions lesbar.
+- **GHSA-hvwr-4qf7-6223 und GHSA-g47g-4gqx-cmf6 (Web), je CVSS 2.8:** HTML-Injection in der Versionsanzeige im Footer und in der Tabelle der DHCP-Leases durch einen lokalen Benutzer `pihole`. Web v6.6.2 maskiert beide Ausgaben.
+
+Haben Sie `debug.api` aktiviert und Logs weitergegeben, betreffen GHSA-6c3v-crx4-3m84 und GHSA-mr56-6wh4-727j auch diese Logs. Eine Empfehlung zum Ändern von Passwörtern enthalten die Release Notes und der Blogpost dazu nicht (Stand 20. Dezember 2026).
+
+## Geändertes Verhalten nach dem Update
+
+- **Temporäres Deaktivieren des Blockings:** FTL v6.9.1 hält ein zeitlich begrenztes Deaktivieren nur noch im Arbeitsspeicher. Bisher wurde es in `pihole.toml` geschrieben; ein Neustart vor Ablauf des Timers liess das Blocking dauerhaft deaktiviert. Ein Neustart beendet das Deaktivieren nun. Während der Timer läuft, zeigen `dns.blocking.active` und `GET /api/config/dns/blocking/active` den konfigurierten Wert, `GET /api/dns/blocking` den tatsächlichen. Ein Setzen von `active = true` wirkt erst nach Ablauf des Timers.
+- **DNS-Cache:** Das Deaktivieren des Blockings leert den DNS-Cache nicht mehr; das Aktivieren leert ihn weiterhin.
+- **SysV-Installationen:** Ohne systemd oder OpenRC startet FTL nicht, wenn eine benötigte Capability nicht gewährt werden kann. Der Dienst meldet, welche fehlen.
+- **`pihole -up`, `pihole -r` und Deinstallation:** Das Verzeichnis des Web Interface muss ein root-eigener Checkout sein, sonst verweigern die Befehle die Ausführung. Die Skripte von Pi-hole werden zudem mit root als Besitzer installiert.
+- **Docker:** Der wöchentliche Gravity-Job läuft als `pihole` statt als root. Neue Volumes erhalten die Standard-Adlist in der Gravity-Datenbank.
+
+Prüfen Sie nach dem Update Skripte oder Integrationen, die das Blocking über die API zeitweise deaktivieren und `dns.blocking.active` auswerten: Für den tatsächlichen Zustand ist `GET /api/dns/blocking` massgeblich. Auf SysV-Installationen kontrollieren Sie nach dem Update, ob FTL gestartet ist.
+
+## DNS und weitere Fixes in FTL v6.9.1
+
+Das eingebettete dnsmasq steht auf v2.93+73 und enthält Fixes aus dem Upstream-Branch `master` für die DNSSEC-Validierung und für Speicherzugriffe ausserhalb der Grenzen. Regex-Treffer mit `;reply=CNAME` beantwortet FTL nun mit `NOERROR`. Zu verwerfende Abfragen werden auch über TCP verworfen, und doppelte Abfragen erhalten die Antwort erneut. FTL prüft nun jede Domain einer CNAME-Kette aus dem Cache. Listeneinträge mit abschliessendem Punkt wurden bisher als gültig gezählt, aber nie angewendet; sie greifen jetzt. Weitere Fixes betreffen Zählfehler bei doppelten Abfragen und bei aus dem Cache beantworteten Blockseiten des Upstreams sowie wiederverwendete IDs für Domains und Clients mit `database.DBimport = false`.
+
+Beim Webserver gelangen die Listening-Ports nicht mehr in geforkte TCP-Worker, und ein gestoppter Webserver ohne Port hängt nicht mehr. `GET /api/config` und `PATCH`-Antworten konnten einen Wert lesen, den eine gleichzeitige Änderung bereits freigegeben hatte. Die WAL-Wiederherstellung nach einem unsauberen Stopp erscheint nicht mehr als Fehler im Log. Zu DHCP nennen die Release Notes ausser dem dnsmasq-Update keine Änderungen.
+
+## Änderungen in Core v6.7 und im Docker-Image
+
+Core v6.7 verhindert parallele Läufe von `pihole -g`, behebt die Wiederherstellung des Backups und übernimmt Listenänderungen, die während eines Gravity-Laufs vorgenommen werden. `pihole status` fragt den Blocking-Status nun bei FTL ab, `pihole tail` verarbeitet Log-Pfade mit Leerzeichen. Cron-Jobs des Benutzers `pihole` laufen auch mit cronie, weil die Cron-Datei `HOME=/` setzt. Der Migrationscode für Gravity-Datenbanken vor v5 ist entfernt.
+
+Das Docker-Image basiert auf Alpine 3.25.1 und erzeugt beim Build SBOM-Attestationen mit BuildKit.
+
+## Empfohlenes Vorgehen
+
+Aktualisieren Sie auf das Docker-Image 2026.12.0 bzw. bei Bare-Metal-Installationen auf FTL v6.9.1, Core v6.7 und Web v6.6.2. Der Hersteller nennt das Update als wichtigste Massnahme, weil vier Lücken ohne Anmeldung ausnutzbar sind. Ist das Web Interface von Pi-hole aus dem Internet oder aus nicht vertrauenswürdigen Netzen erreichbar, betrifft Sie GHSA-x9cg-8x46-m9cp direkt. Erstellen Sie vorher ein Backup mit Teleporter (Settings, Teleporter im Web Interface oder `pihole-FTL --teleporter`) und lesen Sie die Changelogs, wie es der Hersteller empfiehlt. Bare-Metal-Installationen aktualisieren Sie mit `pihole -up`; das Verzeichnis des Web Interface muss dafür ein root-eigener Checkout sein. Im Container sind `pihole -up` und `pihole -r` laut Dokumentation deaktiviert; dort ersetzen Sie das Image und behalten die Volumes. Mit Docker Compose führen Sie im Verzeichnis der `docker-compose.yml` laut Dokumentation folgende Befehle aus:
+
+```bash
+docker compose pull
+docker compose down
+docker compose up -d
+```
+
+Bei Installationen mit `docker run` nennt die Dokumentation `docker pull pihole/pihole:latest`, danach `docker stop pihole` und `docker rm pihole` und einen neuen `docker run` mit den bisherigen Argumenten. Known Issues oder Supportfristen nennen weder die Release Notes noch der Blogpost; der Artikel zu 2026.11.0 enthielt ebenfalls keine offenen Punkte (Stand 20. Dezember 2026).
+
+## Quellen
+
+1.  [GitHub: pi-hole/docker-pi-hole Release 2026.12.0](https://github.com/pi-hole/docker-pi-hole/releases/tag/2026.12.0): Release Notes des Docker-Images mit Komponentenversionen, Docker-Änderungen und Liste der 21 Advisories.
+
+2.  [GitHub: pi-hole/FTL Release v6.9.1](https://github.com/pi-hole/FTL/releases/tag/v6.9.1): zwölf Advisories, Verhaltensänderungen beim Deaktivieren des Blockings, dnsmasq v2.93+73, DNS- und Webserver-Fixes.
+
+3.  [GitHub: pi-hole/pi-hole Release v6.7](https://github.com/pi-hole/pi-hole/releases/tag/v6.7): sechs Core-Advisories, Voraussetzung für pihole -up, Änderungen für SysV und Gravity.
+
+4.  [GitHub: pi-hole/web Release v6.6.2](https://github.com/pi-hole/web/releases/tag/v6.6.2): zwei Advisories zu HTML-Injection und kleinere Fixes.
+
+5.  [GitHub Advisory GHSA-x9cg-8x46-m9cp](https://github.com/pi-hole/FTL/security/advisories/GHSA-x9cg-8x46-m9cp): Absturz von FTL ohne Anmeldung über verschachteltes JSON, CVSS 7.5, betroffene Versionen bis 6.9.
+
+6.  [GitHub Advisory GHSA-w7rx-qw93-3qff](https://github.com/pi-hole/pi-hole/security/advisories/GHSA-w7rx-qw93-3qff): git als root in einem Pfad aus pihole.toml, CVSS 7.3, Voraussetzungen.
+
+7.  [GitHub Advisory GHSA-hpcg-cr66-qwx8](https://github.com/pi-hole/docker-pi-hole/security/advisories/GHSA-hpcg-cr66-qwx8): Symlink im Log-Verzeichnis des Gravity-Jobs im Docker-Image, CVSS 7.1, Bare-Metal nicht betroffen.
+
+8.  [Pi-hole Blog: Pi-hole FTL v6.9.1, Core v6.7, Web v6.6.2 and Docker 2026.12.0 released](https://pi-hole.net/blog/2026/12/20/pi-hole-ftl-v6-9-1-core-v6-7-web-v6-6-2-and-docker-2026-12-0-released/): Ankündigung mit Update-Hinweisen, Teleporter-Backup und Priorisierung der Lücken ohne Anmeldung.
+
+9.  [Pi-hole Docs: Upgrading Pi-hole in Docker](https://docs.pi-hole.net/docker/upgrading/): Update-Befehle für Docker Compose und docker run, pihole -up im Container deaktiviert.
+
+----
+
 # CVE-2026-151754: Barracuda ESG Command Injection wird ausgenutzt - Update und Prüfung auf Kompromittierung
 
 URL: https://rafaelpfister.ch/blog/barracuda-esg-cve-2026-151754
@@ -6145,21 +6254,21 @@ CVE-2026-116606 betrifft ausschliesslich Betreiber des Barracuda Email Security 
 
 ----
 
-# Outlook.com lehnt Mails ohne DMARC-Record ab: Fehler AS9031519
+# Outlook.com wies Mails ohne DMARC-Record ab: Fehler AS9031519
 
 URL: https://rafaelpfister.ch/blog/outlook-com-dmarc-ablehnung-as9031519
 Datum: 2026-11-10
 
-# Outlook.com lehnt Mails ohne DMARC-Record ab: Fehler AS9031519
+# Outlook.com wies Mails ohne DMARC-Record ab: Fehler AS9031519
 
-Seit dem 5. November 2026 kommen Nachrichten an Postfächer bei Outlook.com, Hotmail, Live und MSN mit einem neuen Fehler zurück, wenn die Absenderdomain keinen DMARC-Record publiziert hat:
+Vom 5. bis 9. November 2026 wiesen Outlook.com, Hotmail, Live und MSN einen Teil der Nachrichten von Domains ohne DMARC-Record mit folgendem Fehler ab:
 
 ```text
 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC Auth Records
 (AS9031519)
 ```
 
-Stand der Angaben: 10. November 2026.
+Microsoft nahm die Änderung an den Spam-Regeln zurück und bestätigte die Wiederherstellung des Mailflows.
 
 ## Was Microsoft dokumentiert
 
@@ -6172,25 +6281,25 @@ the required authentication level.
 
 Für alle anderen Absender formuliert dieselbe Seite nur eine Empfehlung. Der Zusatz `AS9031519` und der Fehlertext `Message lacks SPF/DKIM/DMARC Auth Records` kommen weder in den Postmaster-Richtlinien noch im Support-Artikel zu 5.7.515 vor.
 
-Zur aktuellen Lage hat sich Microsoft nur in den Microsoft-Q&A-Foren geäussert. Ein als «Microsoft External Staff» gekennzeichneter Moderator schrieb am 9. November, es bestehe eine laufende Störung im Exchange-Dienst bei der Zustellung an Outlook.com, Hotmail.com und Live.com. Sie sei als Service Degradation eingestuft, und Microsoft untersuche die Ursache. Eine Incident-Nummer, eine Ursache oder einen Termin für die Behebung nennt der Beitrag nicht. Ein Blogbeitrag, ein Eintrag in den Postmaster-Richtlinien oder eine öffentliche Service-Health-Meldung liegen nicht vor.
+In Microsoft Q&A bestätigte ein als «Microsoft External Staff» gekennzeichneter Moderator nach Abschluss der Störung: Eine Änderung an Spam-Regeln hatte legitime Nachrichten fälschlich als SPF-Verstösse eingestuft. Microsoft nahm die Änderung zurück, der Status lautete «Service Restored». Die öffentliche Postmaster-Richtlinie nennt weiterhin keine allgemeine DMARC-Pflicht für Absender mit kleinem Versandvolumen.
 
 ## Was Betreiber gemessen haben
 
-Die belastbarsten Daten stammen von Mailprovidern, die ihre Logs ausgewertet und auf der Mailingliste mailop sowie in eigenen Blogbeiträgen veröffentlicht haben (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Die Beobachtungen decken sich:
+Die belastbarsten Daten stammen von Mailprovidern, die ihre Logs ausgewertet und auf der Mailingliste mailop sowie in eigenen Blogbeiträgen veröffentlicht haben (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Für den Zeitraum der Störung decken sich die Beobachtungen:
 
-- **Auslöser:** Die Absenderdomain hat keinen DMARC-Record. SPF und DKIM waren in den dokumentierten Fällen gültig und ausgerichtet. Der Fehlertext nennt zwar alle drei Verfahren, abgelehnt wird jedoch wegen des fehlenden DMARC-Records.
-- **Volumen:** Betroffen sind auch Domains mit wenigen Nachrichten pro Woche, weit unter der Schwelle von 5000 pro Tag.
-- **Empfänger:** Nur die Consumer-Postfächer (outlook.com, hotmail.com, live.com, msn.com und Ländervarianten wie hotmail.de oder outlook.be). Exchange-Online-Tenants als Empfänger lehnen nach den vorliegenden Berichten nicht mit diesem Fehler ab.
-- **Unregelmässig:** Nur ein Teil der Nachrichten wird abgewiesen. Ein erneuter Versand derselben Nachricht kann durchgehen.
+- **Auslöser:** Die Absenderdomain hatte keinen DMARC-Record. SPF und DKIM waren in den dokumentierten Fällen gültig und ausgerichtet. Der Fehlertext nennt zwar alle drei Verfahren, die Ablehnungen trafen jedoch Domains ohne DMARC-Record.
+- **Volumen:** Betroffen waren auch Domains mit wenigen Nachrichten pro Woche, weit unter der Schwelle von 5000 pro Tag.
+- **Empfänger:** Betroffen waren nur die Consumer-Postfächer (outlook.com, hotmail.com, live.com, msn.com und Ländervarianten wie hotmail.de oder outlook.be). Exchange-Online-Tenants als Empfänger lehnten nach den vorliegenden Berichten nicht mit diesem Fehler ab.
+- **Unregelmässig:** Nur ein Teil der Nachrichten wurde abgewiesen. Ein erneuter Versand derselben Nachricht konnte durchgehen.
 - **Behebung:** Ein Record mit `v=DMARC1; p=none` genügte in den dokumentierten Fällen. Nach der Publikation dauerte es zwischen wenigen Minuten und rund anderthalb Stunden, bis Outlook.com wieder annahm.
 
 Zwei Auswertungen grenzen den Auslöser weiter ein: Bei one.com wurden nur Domains abgewiesen, deren Abfrage von `_dmarc.<domain>` mit `NXDOMAIN` endet. Domains, bei denen der Name existiert und nur kein TXT-Record vorhanden ist (`NOERROR` ohne Antwort), waren dort nicht betroffen. MXroute fand in einem Log 367 abgewiesene Absenderdomains, 286 davon mit `NXDOMAIN` auf `_dmarc`. Diese Eingrenzung beruht auf Daten einzelner Betreiber und ist nicht abschliessend geklärt.
 
-Seit dem Mittag des 9. November melden einzelne Betroffene, dass die Ablehnungen aufgehört haben. Bestätigt hat Microsoft das nicht.
+Microsoft bestätigte später, dass eine Änderung an den Spam-Regeln die Ablehnungen verursachte, nahm sie zurück und stellte den Mailflow wieder her.
 
 ## Sonderfall Microsoft 365 als Absender
 
-Tenants in Microsoft 365 sind als Absender überdurchschnittlich betroffen. Für eine eigene Domain legt Microsoft 365 keinen DMARC-Record an, und solange DKIM für die Domain nicht aktiviert ist, signiert Exchange Online mit der `onmicrosoft.com`-Domain des Tenants. Der Unzustellbarkeitsbericht verpackt die Ablehnung zusätzlich in einen zweiten Statuscode, der auf SPF verweist:
+Tenants in Microsoft 365 waren als Absender überdurchschnittlich betroffen. Für eine eigene Domain legt Microsoft 365 keinen DMARC-Record an, und solange DKIM für die Domain nicht aktiviert ist, signiert Exchange Online mit der `onmicrosoft.com`-Domain des Tenants. Der Unzustellbarkeitsbericht verpackte die Ablehnung zusätzlich in einen zweiten Statuscode, der auf SPF verweist:
 
 ```text
 550 5.7.23 The message was rejected because of Sender Policy Framework
@@ -6198,7 +6307,7 @@ violation -> 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC
 Auth Records (AS9031519)
 ```
 
-Der SPF-Record ist in diesen Fällen in der Regel korrekt. Massgebend ist der innere Fehler nach dem Pfeil.
+Der SPF-Record war in diesen Fällen in der Regel korrekt. Massgebend war der innere Fehler nach dem Pfeil.
 
 ## Die eigene Domain prüfen
 
@@ -6229,15 +6338,15 @@ Der [Mail-DNS-Check](https://rafaelpfister.ch/tools/mail-check) auf dieser Seite
 
 ## Sofortmassnahme und der Weg danach
 
-Fehlt der Record, stellt dieser Eintrag die Zustellung an Outlook.com wieder her:
+Während der Störung stellte dieser Eintrag in den dokumentierten Fällen die Zustellung an Outlook.com wieder her:
 
 ```text
 _dmarc.example.com.  3600  IN  TXT  "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com"
 ```
 
-`p=none` ändert nichts an der Behandlung Ihrer Mails bei anderen Empfängern und kann deshalb ohne Vorarbeiten publiziert werden. Das `rua`-Tag ist für die Annahme bei Outlook.com nicht erforderlich. Ohne `rua` erhalten Sie jedoch keine Aggregatberichte, und ohne diese Berichte fehlt die Grundlage für jeden weiteren Schritt. Die Adresse muss ein Postfach oder einen Auswertungsdienst erreichen, der die XML-Berichte verarbeitet.
+`p=none` ändert nichts an der Behandlung Ihrer Mails bei anderen Empfängern und kann deshalb ohne Vorarbeiten publiziert werden. Das `rua`-Tag war für die Annahme bei Outlook.com während der Störung nicht erforderlich. Ohne `rua` werden jedoch keine Aggregatberichte angefordert, und ohne diese Berichte fehlt die Grundlage für jeden weiteren Schritt. Die Adresse muss ein Postfach oder einen Auswertungsdienst erreichen, der die XML-Berichte verarbeitet.
 
-`p=none` schützt die Domain nicht vor Missbrauch. Der Record erfüllt lediglich die Annahmebedingung. Für einen wirksamen Schutz folgen diese Schritte:
+`p=none` schützt die Domain nicht vor Missbrauch. Während der Störung erfüllte der Record lediglich die fehlerhaft angewendete Annahmebedingung. Für einen wirksamen Schutz folgen diese Schritte:
 
 1. Alle Systeme erfassen, die mit der Domain senden (Mailserver, Newsletter-Dienst, ERP, Webshop, Scanner).
 2. SPF für diese Systeme vollständig und gültig halten, mit höchstens zehn DNS-Lookups.
@@ -6268,11 +6377,15 @@ Die Records haben folgende Merkmale:
 - **Berichte:** 114 Records enthalten ausschliesslich `v=DMARC1; p=none`. Insgesamt haben 124 der 152 Gemeinden keine `rua`-Adresse eingetragen und erhalten somit keine Berichte.
 - **Zentrale Umstellungen:** Die Änderungen treten gebündelt auf. Am 10. November kamen 32 Genfer Gemeinden hinzu, deren Mailserver alle unter `acg-geneve.ch` laufen, dazu 26 Zürcher und 19 Freiburger Gemeinden. Am 7. November waren es acht Nidwaldner und sieben Tessiner Gemeinden. Die Bündelung nach Mailserver und Kanton spricht dafür, dass Informatikdienstleister die Records für alle betreuten Gemeinden in einem Durchgang gesetzt haben.
 
-Für die Zustellung an Outlook.com reichen diese Records. Als Schutz der Gemeindedomains vor gefälschten Absendern wirken sie noch nicht: Ohne `rua` fehlen die Daten, um die Policy später anzuheben. 537 der 2078 Gemeinden im Index haben weiterhin keinen DMARC-Record.
+Während der Störung reichten diese Records in den dokumentierten Fällen für die Zustellung an Outlook.com. Als Schutz der Gemeindedomains vor gefälschten Absendern wirken sie noch nicht: Ohne `rua` werden keine Aggregatberichte angefordert, die eine spätere Anhebung der Policy vorbereiten. 537 der 2078 Gemeinden im Index hatten zu diesem Zeitpunkt weiterhin keinen DMARC-Record.
 
 ## Einordnung
 
-Ob Microsoft die Ablehnung zurücknimmt oder als Regel bestätigt, ist offen. Für die Planung spielt das eine geringe Rolle: Google und Yahoo verlangen DMARC seit Februar 2024 von Massenversendern, Microsoft seit Mai 2025, und die Postmaster-Richtlinien von Outlook.com empfehlen es allen Absendern. Eine Domain ohne DMARC-Record war in den letzten Tagen bei einem der grössten Mailanbieter nicht mehr zuverlässig zustellbar. Der Record mit `p=none` und `rua` ist in wenigen Minuten publiziert und hat keine Nebenwirkungen auf die Zustellung.
+Microsoft nahm die fehlerhafte Spam-Regel zurück. Die veröffentlichten Anforderungen für Vielversender bleiben davon unberührt: Microsoft verlangt seit Mai 2025 von Domains mit mehr als 5000 täglichen Nachrichten an Outlook.com SPF, DKIM und DMARC und empfiehlt diese Verfahren allen Absendern. Der Vorfall zeigt, dass ein DMARC-Record mit `p=none` und `rua` auch für kleinere Absender eine sinnvolle Grundlage ist. Er erlaubt die Auswertung der Versandquellen, bevor die Policy auf `quarantine` oder `reject` angehoben wird.
+
+## Änderungsverlauf
+
+- **20. Dezember 2026:** Korrigiert: AS9031519 war keine neue allgemeine DMARC-Pflicht für Kleinversender. Microsoft nahm die fehlerhafte Spam-Regel zurück und bestätigte die Wiederherstellung des Mailflows.
 
 ## Quellen
 
@@ -6280,15 +6393,15 @@ Ob Microsoft die Ablehnung zurücknimmt oder als Regel bestätigt, ist offen. F�
 
 2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Support-Artikel zum dokumentierten Fehler für Absender mit hohem Volumen.
 
-3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forenthread mit der Moderatoren-Antwort vom 9. November 2026 zur laufenden Störung; Forenbeitrag, keine offizielle Service-Health-Meldung.
+3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forenthread mit Moderatoren-Antworten zur Störung und zur zurückgenommenen Spam-Regel; verweist auf die Service-Health-Meldung EX1545193.
 
-4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Auswertung der ausgehenden Logs eines Mailproviders ab dem 5. November 2026.
+4.  [MailRoute: Outlook.com Rejected Mail From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Auswertung der ausgehenden Logs eines Mailproviders zum Vorfall vom 5. bis 9. November 2026 und zur Rücknahme der Spam-Regel.
 
 5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Hoster-Bericht mit über 500 Ablehnungen am ersten Tag und der Behebung über `p=none`.
 
 6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Thread der Betreiber-Mailingliste mit den Messungen von MXroute, Fastmail und one.com, darunter die Eingrenzung auf `NXDOMAIN`.
 
-7.  [EasyDMARC: Microsoft Rejecting Emails Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Reproduzierter Test mit gültigem und ausgerichtetem SPF und DKIM, ohne DMARC-Record.
+7.  [EasyDMARC: Microsoft Briefly Rejected Mail From Domains Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Reproduzierter Test mit gültigem und ausgerichtetem SPF und DKIM, ohne DMARC-Record, sowie Angaben zur Rücknahme der Spam-Regel.
 
 8.  [heise online: Outlook.com: Die Mail ist echt und sie kommt trotzdem nicht an](https://www.heise.de/news/Outlook-com-Die-Mail-ist-echt-und-sie-kommt-trotzdem-nicht-an-11517776.html): Deutschsprachige Zusammenfassung der Berichte vom 9. November 2026.
 
@@ -32711,52 +32824,52 @@ CVE-2026-116606 affects only operators of Barracuda Email Security Gateway; CVE-
 
 ----
 
-# Outlook.com Rejects Email Without a DMARC Record: Error AS9031519
+# Outlook.com rejected mail without a DMARC record: Error AS9031519
 
 URL: https://rafaelpfister.ch/en/blog/outlook-com-rejects-email-without-a-dmarc-record-error-as9031519
 Datum: 2026-11-10
 
-# Outlook.com Rejects Email Without a DMARC Record: Error AS9031519
+# Outlook.com rejected mail without a DMARC record: Error AS9031519
 
-Since November 5, 2026, messages sent to mailboxes at Outlook.com, Hotmail, Live, and MSN have been bouncing with a new error when the sender domain has not published a DMARC record:
+From November 5 to 9, 2026, Outlook.com, Hotmail, Live, and MSN rejected some messages from domains without a DMARC record with the following error:
 
 ```text
 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC Auth Records
 (AS9031519)
 ```
 
-Information current as of November 10, 2026.
+Microsoft rolled back the change to its spam rules and confirmed that mail flow had been restored.
 
 ## What Microsoft documents
 
-Outlook.com's postmaster policies still contain only the rule from May 5, 2025: Domains that send more than 5,000 messages per day to Outlook.com accounts must pass SPF and DKIM and publish a DMARC record with at least `p=none`, aligned through SPF or DKIM. Messages that do not meet these requirements first end up in the Junk Email folder and may later be rejected with the following error:
+Outlook.com's postmaster policies still contain only the rule from May 5, 2025: Domains that send more than 5,000 messages per day to Outlook.com accounts must pass SPF and DKIM and publish a DMARC record with at least `p=none`, aligned through SPF or DKIM. Messages that do not meet these requirements are initially placed in the Junk Email folder and may later be rejected with the following error:
 
 ```text
 550; 5.7.515 Access denied, sending domain [SendingDomain] does not meet
 the required authentication level.
 ```
 
-For all other senders, the same page merely makes a recommendation. The suffix `AS9031519` and the error text `Message lacks SPF/DKIM/DMARC Auth Records` appear neither in the postmaster policies nor in the support article on 5.7.515.
+For all other senders, the same page merely makes a recommendation. The addition `AS9031519` and the error text `Message lacks SPF/DKIM/DMARC Auth Records` appear neither in the postmaster policies nor in the support article about 5.7.515.
 
-Microsoft has commented on the current situation only in the Microsoft Q&A forums. On November 9, a moderator identified as “Microsoft External Staff” wrote that an ongoing issue in the Exchange service was affecting delivery to Outlook.com, Hotmail.com, and Live.com. It was classified as a service degradation, and Microsoft was investigating the cause. The post does not provide an incident number, a cause, or a date for a fix. There is no blog post, postmaster-policy entry, or public service-health notice.
+In Microsoft Q&A, a moderator labeled “Microsoft External Staff” confirmed after the incident had ended that a change to spam rules had incorrectly classified legitimate messages as SPF violations. Microsoft rolled back the change, and the status was “Service Restored.” The public postmaster policy still does not state a general DMARC requirement for senders with low sending volumes.
 
-## What operators have observed
+## What operators measured
 
-The most reliable data comes from mail providers that analyzed their logs and published their findings on the mailop mailing list and in their own blog posts (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Their observations align:
+The most reliable data comes from mail providers that analyzed their logs and published the results on the mailop mailing list and in their own blog posts (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). For the period of the incident, the observations are consistent:
 
-- **Trigger:** The sender domain has no DMARC record. SPF and DKIM were valid and aligned in the documented cases. Although the error text mentions all three mechanisms, rejection is due to the missing DMARC record.
-- **Volume:** Domains with only a few messages per week are also affected, far below the threshold of 5,000 per day.
-- **Recipients:** Only consumer mailboxes (outlook.com, hotmail.com, live.com, msn.com, and country variants such as hotmail.de or outlook.be). According to the available reports, Exchange Online tenants as recipients do not reject with this error.
-- **Intermittent:** Only some messages are rejected. Resending the same message may succeed.
-- **Resolution:** A record with `v=DMARC1; p=none` was sufficient in the documented cases. After publication, it took anywhere from a few minutes to about an hour and a half before Outlook.com accepted messages again.
+- **Trigger:** The sender domain had no DMARC record. SPF and DKIM were valid and aligned in the documented cases. Although the error text mentions all three mechanisms, the rejections affected domains without a DMARC record.
+- **Volume:** Domains with only a few messages per week were also affected, far below the threshold of 5,000 per day.
+- **Recipients:** Only consumer mailboxes were affected (outlook.com, hotmail.com, live.com, msn.com, and country variants such as hotmail.de or outlook.be). Based on the available reports, Exchange Online tenants as recipients did not reject messages with this error.
+- **Inconsistent:** Only some messages were rejected. Resending the same message could succeed.
+- **Resolution:** In the documented cases, a record with `v=DMARC1; p=none` was sufficient. After publication, it took between a few minutes and about an hour and a half before Outlook.com accepted messages again.
 
-Two analyses narrow down the trigger further: At one.com, only domains whose query for `_dmarc.<domain>` ended with `NXDOMAIN` were rejected. Domains for which the name existed but no TXT record was present (`NOERROR` without an answer) were not affected there. MXroute found 367 rejected sender domains in one log, 286 of them with `NXDOMAIN` for `_dmarc`. This narrowing is based on data from individual operators and has not been conclusively clarified.
+Two analyses narrow down the trigger further: At one.com, only domains whose query for `_dmarc.<domain>` ended with `NXDOMAIN` were rejected. Domains where the name existed but had no TXT record (`NOERROR` without an answer) were not affected there. MXroute found 367 rejected sender domains in one log, 286 of them with `NXDOMAIN` for `_dmarc`. This narrowing is based on data from individual operators and has not been conclusively clarified.
 
-Since midday on November 9, some affected users have reported that the rejections have stopped. Microsoft has not confirmed this.
+Microsoft later confirmed that a change to spam rules caused the rejections, rolled it back, and restored mail flow.
 
-## Special case: Microsoft 365 as the sender
+## Special case: Microsoft 365 as sender
 
-Microsoft 365 tenants are disproportionately affected as senders. Microsoft 365 does not create a DMARC record for a custom domain, and until DKIM is enabled for the domain, Exchange Online signs with the tenant’s `onmicrosoft.com` domain. The non-delivery report additionally wraps the rejection in a second status code that refers to SPF:
+Tenants in Microsoft 365 were disproportionately affected as senders. Microsoft 365 does not create a DMARC record for a custom domain, and until DKIM is enabled for the domain, Exchange Online signs with the tenant’s `onmicrosoft.com` domain. The non-delivery report additionally wrapped the rejection in a second status code referring to SPF:
 
 ```text
 550 5.7.23 The message was rejected because of Sender Policy Framework
@@ -32764,7 +32877,7 @@ violation -> 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC
 Auth Records (AS9031519)
 ```
 
-In these cases, the SPF record is generally correct. What matters is the inner error after the arrow.
+The SPF record was generally correct in these cases. The decisive part was the inner error after the arrow.
 
 ## Checking your own domain
 
@@ -32785,82 +32898,86 @@ Resolve-DnsName -Type TXT -Name _dmarc.example.com
 |---|---|
 | `+short` | `dig` outputs only the record contents |
 | `TXT` or `-Type TXT` | Query record type |
-| `_dmarc.example.com` or `-Name` | Queried name: the `_dmarc` label before the sender domain |
+| `_dmarc.example.com` or `-Name` | Queried name: the label `_dmarc` before the sender domain |
 
 </details>
 
-Empty output from `dig +short` or the error `DNS name does not exist` from `Resolve-DnsName` means that no DMARC record exists. For subdomains: If `news.example.com` sends mail and has no record of its own, RFC 7489 uses the record of the organizational domain `example.com`.
+Empty output with `dig +short` or the error `DNS name does not exist` with `Resolve-DnsName` means that no DMARC record exists. For subdomains: If `news.example.com` sends mail and has no record of its own, RFC 7489 specifies that the record of the organizational domain `example.com` applies.
 
-The [Mail DNS Check](https://rafaelpfister.ch/tools/mail-check) on this site checks DMARC together with SPF, DKIM, and alignment in one pass.
+The [Mail DNS Check](https://rafaelpfister.ch/tools/mail-check) on this site checks DMARC together with SPF, DKIM, and alignment in a single pass.
 
-## Immediate action and what comes next
+## Immediate measure and the path forward
 
-If the record is missing, this entry restores delivery to Outlook.com:
+During the incident, this entry restored delivery to Outlook.com in the documented cases:
 
 ```text
 _dmarc.example.com.  3600  IN  TXT  "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com"
 ```
 
-`p=none` does not change how other recipients handle your email and can therefore be published without preparation. The `rua` tag is not required for acceptance by Outlook.com. Without `rua`, however, you will not receive aggregate reports, and without those reports there is no basis for any further step. The address must reach a mailbox or analysis service that processes the XML reports.
+`p=none` does not change how your mail is handled by other recipients and can therefore be published without preparatory work. The `rua` tag was not required for acceptance by Outlook.com during the incident. Without `rua`, however, no aggregate reports are requested, and without those reports there is no basis for any further step. The address must reach a mailbox or analysis service that processes the XML reports.
 
-`p=none` does not protect the domain against abuse. The record merely meets the acceptance requirement. For effective protection, follow these steps:
+`p=none` does not protect the domain from abuse. During the incident, the record merely met the incorrectly applied acceptance condition. For effective protection, follow these steps:
 
-1. Identify all systems that send using the domain (mail servers, newsletter service, ERP, web store, scanners).
+1. Identify all systems that send using the domain (mail servers, newsletter service, ERP, online store, scanners).
 2. Keep SPF complete and valid for these systems, with no more than ten DNS lookups.
-3. Enable DKIM with your own domain, in Microsoft 365 for each domain in the Defender portal.
+3. Enable DKIM using your own domain, for each domain in the Microsoft 365 Defender portal.
 4. Analyze aggregate reports for several weeks and correct unaligned sources.
 5. Raise the policy to `p=quarantine` and then to `p=reject`.
 
-The [Guide for DNS admins](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine) describes common errors when publishing these records (duplicate SPF records, DKIM keys that are too long, automatically appended zone names).
+The [Guide for DNS Admins](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine) describes common errors when publishing these records (duplicate SPF records, DKIM keys that are too long, automatically appended zone names).
 
 ## The impact in Switzerland: 152 municipalities in five days
 
-The [Swiss Mail Security Index](https://dns-drift.com/en) checks the DNS records of 3,364 Swiss organizations every night, including 2,078 municipalities. The [change log](https://dns-drift.com/en/changes) shows a wave of newly published DMARC records since November 6. Each date is that of the nightly comparison.
+The [Swiss Mail Security Index](https://dns-drift.com/) checks the DNS records of 3,364 Swiss organizations every night, including 2,078 municipalities. The [change log](https://dns-drift.com/aenderungen) shows a wave of newly published DMARC records since November 6. The date shown is that of the nightly comparison.
 
-| Comparison | Organizations newly with a DMARC record | Of these, municipalities |
+| Comparison | Organizations newly with a DMARC record | Municipalities among them |
 |---|---|---|
-| October 19 through November 5 | at most 5 per day | at most 4 per day |
+| October 19 through November 5 | no more than 5 per day | no more than 4 per day |
 | November 6 | 4 | 4 |
 | November 7 | 22 | 21 |
 | November 8 | 1 | 1 |
 | November 9 | 2 | 2 |
 | November 10 | 140 | 124 |
 
-In five days, 169 organizations published a DMARC record for the first time, 152 of them municipalities. The number of organizations without DMARC in the index fell from 817 to 650. The timing coincides with the Outlook.com rejections. I did not ask the municipalities themselves about the reasons.
+Within five days, 169 organizations published a DMARC record for the first time, including 152 municipalities. The number of organizations without DMARC in the index fell from 817 to 650. The timing coincides with the rejections at Outlook.com. I did not ask the municipalities themselves about the reasons.
 
 The records have the following characteristics:
 
 - **Policy:** 139 of the 152 municipalities set `p=none`, five set `p=quarantine`, and three set `p=reject`. For five, the record consists only of `v=DMARC1` without a `p=` tag and is therefore invalid.
 - **Reports:** 114 records contain only `v=DMARC1; p=none`. In total, 124 of the 152 municipalities have not entered a `rua` address and therefore receive no reports.
-- **Centralized changes:** The changes occur in clusters. On November 10, 32 Geneva municipalities were added, whose mail servers all run under `acg-geneve.ch`, along with 26 Zurich and 19 Fribourg municipalities. On November 7, there were eight municipalities in Nidwalden and seven in Ticino. The clustering by mail server and canton suggests that IT service providers set the records for all managed municipalities in a single pass.
+- **Centralized changes:** The changes occur in clusters. On November 10, 32 municipalities in Geneva were added, all of whose mail servers run under `acg-geneve.ch`, along with 26 municipalities in Zurich and 19 in Fribourg. On November 7, there were eight municipalities in Nidwalden and seven in Ticino. The clustering by mail server and canton suggests that IT service providers set the records for all managed municipalities in one pass.
 
-These records are sufficient for delivery to Outlook.com. They do not yet protect municipal domains against forged senders: Without `rua`, the data needed to raise the policy later is missing. Of the 2,078 municipalities in the index, 537 still have no DMARC record.
+During the incident, these records were sufficient for delivery to Outlook.com in the documented cases. They do not yet protect municipal domains against forged senders: Without `rua`, no aggregate reports are requested to prepare a later policy increase. At that time, 537 of the 2,078 municipalities in the index still had no DMARC record.
 
 ## Assessment
 
-Whether Microsoft withdraws the rejection or confirms it as a rule remains open. This matters little for planning: Google and Yahoo have required DMARC from bulk senders since February 2024, Microsoft since May 2025, and Outlook.com's postmaster policies recommend it to all senders. In recent days, a domain without a DMARC record was no longer reliably deliverable to one of the largest mail providers. The record with `p=none` and `rua` can be published in a few minutes and has no side effects on delivery.
+Microsoft rolled back the faulty spam rule. The published requirements for high-volume senders remain unaffected: Since May 2025, Microsoft has required SPF, DKIM, and DMARC from domains sending more than 5,000 daily messages to Outlook.com and recommends these mechanisms to all senders. The incident shows that a DMARC record with `p=none` and `rua` is also a sensible foundation for smaller senders. It allows sending sources to be analyzed before the policy is raised to `quarantine` or `reject`.
+
+## Change history
+
+- **December 20, 2026:** Corrected: AS9031519 was not a new general DMARC requirement for low-volume senders. Microsoft rolled back the faulty spam rule and confirmed that mail flow had been restored.
 
 ## Sources
 
 1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies): Official sender requirements; states the threshold of 5,000 messages per day, error 5.7.515, and the recommendation for all senders.
 
-2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Support article on the documented error for high-volume senders.
+2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Support article about the documented error for high-volume senders.
 
-3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forum thread containing the moderator response of November 9, 2026, on the ongoing issue; a forum post, not an official service-health notice.
+3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forum thread with moderator responses about the incident and the rolled-back spam rule; refers to Service Health notice EX1545193.
 
-4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Analysis of a mail provider's outgoing logs starting November 5, 2026.
+4.  [MailRoute: Outlook.com Rejected Mail From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Analysis of a mail provider’s outgoing logs for the incident from November 5 to 9, 2026, and the rollback of the spam rule.
 
 5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Hosting provider report with more than 500 rejections on the first day and resolution through `p=none`.
 
-6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Operator mailing-list thread with measurements from MXroute, Fastmail, and one.com, including the narrowing down to `NXDOMAIN`.
+6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Operator mailing-list thread with measurements from MXroute, Fastmail, and one.com, including the narrowing to `NXDOMAIN`.
 
-7.  [EasyDMARC: Microsoft Rejecting Emails Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Reproduced test with valid and aligned SPF and DKIM, without a DMARC record.
+7.  [EasyDMARC: Microsoft Briefly Rejected Mail From Domains Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Reproduced test with valid and aligned SPF and DKIM but no DMARC record, plus information about the rollback of the spam rule.
 
-8.  [heise online: Outlook.com: The email is genuine, yet it still does not arrive](https://www.heise.de/news/Outlook-com-Die-Mail-ist-echt-und-sie-kommt-trotzdem-nicht-an-11517776.html): German-language summary of the reports from November 9, 2026.
+8.  [heise online: Outlook.com: The email is genuine, but it still does not arrive](https://www.heise.de/news/Outlook-com-Die-Mail-ist-echt-und-sie-kommt-trotzdem-nicht-an-11517776.html): German-language summary of the reports from November 9, 2026.
 
-9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specification, including how to determine the record through the organizational domain.
+9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specification, including determination of the record through the organizational domain.
 
-10.  [Swiss Mail Security Index: Change log](https://dns-drift.com/en/changes): Daily DNS record changes for 3,364 Swiss organizations; basis for the figures on municipalities.
+10.  [Swiss Mail Security Index: Change log](https://dns-drift.com/aenderungen): Daily changes to the DNS records of 3,364 Swiss organizations; basis for the figures on municipalities.
 
 ----
 
@@ -59231,7 +59348,7 @@ Datum: 2026-11-10
 
 # Outlook.com rejette les e-mails sans enregistrement DMARC : erreur AS9031519
 
-Depuis le 5 novembre 2026, les messages envoyés vers des boîtes aux lettres Outlook.com, Hotmail, Live et MSN reviennent avec une nouvelle erreur lorsque le domaine expéditeur n’a pas publié d’enregistrement DMARC :
+Depuis le 5 novembre 2026, les messages destinés aux boîtes aux lettres Outlook.com, Hotmail, Live et MSN reviennent avec une nouvelle erreur lorsque le domaine expéditeur ne publie pas d’enregistrement DMARC :
 
 ```text
 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC Auth Records
@@ -59242,34 +59359,34 @@ Depuis le 5 novembre 2026, les messages envoyés vers des boîtes aux lettres Ou
 
 ## Ce que Microsoft documente
 
-Les politiques Postmaster d’Outlook.com ne contiennent toujours que la règle du 5 mai 2025 : les domaines qui envoient plus de 5 000 messages par jour à des comptes Outlook.com doivent passer SPF et DKIM et publier un enregistrement DMARC avec au minimum `p=none`, aligné via SPF ou DKIM. Les messages qui ne remplissent pas ces conditions arrivent d’abord dans le dossier Courrier indésirable et peuvent ensuite être rejetés avec l’erreur suivante :
+Les directives Postmaster d’Outlook.com ne contiennent toujours que la règle du 5 mai 2025 : les domaines qui envoient plus de 5000 messages par jour à des comptes Outlook.com doivent satisfaire SPF et DKIM et publier un enregistrement DMARC avec au minimum `p=none`, aligné via SPF ou DKIM. Les messages qui ne remplissent pas ces conditions arrivent d’abord dans le dossier de courrier indésirable et peuvent ensuite être rejetés avec l’erreur suivante :
 
 ```text
 550; 5.7.515 Access denied, sending domain [SendingDomain] does not meet
 the required authentication level.
 ```
 
-Pour tous les autres expéditeurs, cette même page ne formule qu’une recommandation. La mention `AS9031519` et le texte d’erreur `Message lacks SPF/DKIM/DMARC Auth Records` ne figurent ni dans les politiques Postmaster ni dans l’article de support relatif à 5.7.515.
+Pour tous les autres expéditeurs, cette même page ne formule qu’une recommandation. La mention `AS9031519` et le texte d’erreur `Message lacks SPF/DKIM/DMARC Auth Records` ne figurent ni dans les directives Postmaster ni dans l’article d’assistance relatif à 5.7.515.
 
-Microsoft ne s’est exprimé sur la situation actuelle que dans les forums Microsoft Q&A. Le 9 novembre, un modérateur identifié comme « Microsoft External Staff » a écrit qu’une perturbation en cours touchait le service Exchange lors de la remise à Outlook.com, Hotmail.com et Live.com. Elle est classée comme une dégradation de service et Microsoft en examine la cause. La publication ne mentionne ni numéro d’incident, ni cause, ni date de résolution. Aucun article de blog, ajout aux politiques Postmaster ni message public de santé du service n’est disponible.
+Microsoft ne s’est exprimé sur la situation actuelle que dans les forums Microsoft Q&A. Le 9 novembre, un modérateur identifié comme « Microsoft External Staff » a écrit qu’une perturbation en cours du service Exchange affectait la remise vers Outlook.com, Hotmail.com et Live.com. Elle est classée comme une dégradation du service, et Microsoft en examine la cause. La publication ne mentionne ni numéro d’incident, ni cause, ni date de résolution. Il n’existe ni billet de blog, ni entrée dans les directives Postmaster, ni notification publique de l’état du service.
 
 ## Ce que les opérateurs ont mesuré
 
-Les données les plus fiables proviennent de fournisseurs de messagerie ayant analysé leurs journaux et publié les résultats sur la liste de diffusion mailop ainsi que dans leurs propres articles de blog (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Les observations concordent :
+Les données les plus fiables proviennent de fournisseurs de messagerie qui ont analysé leurs journaux et publié leurs résultats sur la liste de diffusion mailop ainsi que dans leurs propres billets de blog (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Les observations concordent :
 
-- **Déclencheur :** le domaine expéditeur ne possède pas d’enregistrement DMARC. SPF et DKIM étaient valides et alignés dans les cas documentés. Le texte de l’erreur mentionne les trois mécanismes, mais le rejet est dû à l’absence d’enregistrement DMARC.
-- **Volume :** même des domaines envoyant quelques messages par semaine sont touchés, bien en dessous du seuil de 5 000 par jour.
-- **Destinataires :** seules les boîtes grand public sont concernées (outlook.com, hotmail.com, live.com, msn.com et des variantes nationales telles que hotmail.de ou outlook.be). Selon les rapports disponibles, les tenants Exchange Online destinataires ne rejettent pas avec cette erreur.
+- **Déclencheur :** le domaine expéditeur ne possède pas d’enregistrement DMARC. SPF et DKIM étaient valides et alignés dans les cas documentés. Le texte d’erreur cite certes les trois mécanismes, mais le rejet est dû à l’absence d’enregistrement DMARC.
+- **Volume :** des domaines n’envoyant que quelques messages par semaine sont également concernés, bien en dessous du seuil de 5000 par jour.
+- **Destinataires :** seules les boîtes aux lettres grand public (outlook.com, hotmail.com, live.com, msn.com et les variantes nationales telles que hotmail.de ou outlook.be). Selon les rapports disponibles, les locataires Exchange Online en tant que destinataires ne rejettent pas avec cette erreur.
 - **Irrégulier :** seule une partie des messages est rejetée. Un nouvel envoi du même message peut passer.
-- **Correction :** un enregistrement avec `v=DMARC1; p=none` a suffi dans les cas documentés. Après publication, Outlook.com a recommencé à accepter les messages après quelques minutes à environ une heure et demie.
+- **Correction :** dans les cas documentés, un enregistrement avec `v=DMARC1; p=none` a suffi. Après sa publication, Outlook.com a de nouveau accepté les messages après quelques minutes à environ une heure et demie.
 
-Deux analyses précisent davantage le déclencheur : chez one.com, seuls les domaines dont la requête pour `_dmarc.<domain>` se termine par `NXDOMAIN` ont été rejetés. Les domaines pour lesquels le nom existe mais sans enregistrement TXT (`NOERROR` sans réponse) n’y étaient pas concernés. Dans un journal, MXroute a trouvé 367 domaines expéditeurs rejetés, dont 286 avec `NXDOMAIN` sur `_dmarc`. Cette délimitation repose sur les données d’opérateurs individuels et n’est pas définitivement établie.
+Deux analyses précisent davantage le déclencheur : chez one.com, seuls les domaines dont la requête de `_dmarc.<domain>` se termine par `NXDOMAIN` ont été rejetés. Les domaines pour lesquels le nom existe mais sans enregistrement TXT (`NOERROR` sans réponse) n’y étaient pas concernés. MXroute a trouvé dans un journal 367 domaines expéditeurs rejetés, dont 286 avec `NXDOMAIN` sur `_dmarc`. Cette délimitation repose sur les données de certains opérateurs et n’est pas définitivement établie.
 
-Depuis midi le 9 novembre, certaines personnes concernées signalent que les rejets ont cessé. Microsoft ne l’a pas confirmé.
+Depuis midi le 9 novembre, certaines personnes concernées indiquent que les rejets ont cessé. Microsoft ne l’a pas confirmé.
 
 ## Cas particulier : Microsoft 365 comme expéditeur
 
-Les tenants Microsoft 365 sont touchés de manière disproportionnée en tant qu’expéditeurs. Microsoft 365 ne crée pas d’enregistrement DMARC pour un domaine propre et, tant que DKIM n’est pas activé pour le domaine, Exchange Online signe avec le domaine `onmicrosoft.com` du tenant. Le rapport de non-remise enveloppe en outre le rejet dans un second code d’état faisant référence à SPF :
+Les locataires Microsoft 365 sont touchés de manière disproportionnée en tant qu’expéditeurs. Microsoft 365 ne crée pas d’enregistrement DMARC pour un domaine propre et, tant que DKIM n’est pas activé pour le domaine, Exchange Online signe avec le domaine `onmicrosoft.com` du locataire. Le rapport de non-remise encapsule en outre le rejet dans un second code d’état faisant référence à SPF :
 
 ```text
 550 5.7.23 The message was rejected because of Sender Policy Framework
@@ -59281,7 +59398,7 @@ Dans ces cas, l’enregistrement SPF est généralement correct. L’erreur inte
 
 ## Vérifier son propre domaine
 
-La requête porte sur l’enregistrement TXT sous `_dmarc.<domain>` :
+L’enregistrement TXT est interrogé sous `_dmarc.<domain>` :
 
 ```bash
 dig +short TXT _dmarc.example.com
@@ -59292,21 +59409,21 @@ Resolve-DnsName -Type TXT -Name _dmarc.example.com
 ```
 
 <details class="options-details">
-<summary>Explication des options</summary>
+<summary>Options expliquées</summary>
 
 | Option | Effet |
 |---|---|
 | `+short` | `dig` affiche uniquement le contenu de l’enregistrement |
-| `TXT` ou `-Type TXT` | Type d’enregistrement de la requête |
-| `_dmarc.example.com` ou `-Name` | Nom interrogé : le label `_dmarc` avant le domaine expéditeur |
+| `TXT` ou `-Type TXT` | type d’enregistrement de la requête |
+| `_dmarc.example.com` ou `-Name` | nom interrogé : le libellé `_dmarc` avant le domaine expéditeur |
 
 </details>
 
-Une sortie vide avec `dig +short` ou l’erreur `DNS name does not exist` avec `Resolve-DnsName` signifie qu’aucun enregistrement DMARC n’existe. Pour les sous-domaines : si `news.example.com` envoie des messages et ne possède pas lui-même d’enregistrement, l’enregistrement du domaine organisationnel `example.com` s’applique selon la RFC 7489.
+Une sortie vide avec `dig +short` ou l’erreur `DNS name does not exist` avec `Resolve-DnsName` signifie qu’aucun enregistrement DMARC n’existe. Pour les sous-domaines, la règle est la suivante : si `news.example.com` envoie des messages et ne possède pas lui-même d’enregistrement, l’enregistrement du domaine organisationnel `example.com` s’applique selon la RFC 7489.
 
 Le [contrôle DNS des e-mails](https://rafaelpfister.ch/tools/mail-check) de cette page vérifie DMARC avec SPF, DKIM et l’alignement en une seule opération.
 
-## Mesure immédiate et suite de la démarche
+## Mesure immédiate et étapes suivantes
 
 Si l’enregistrement manque, cette entrée rétablit la remise vers Outlook.com :
 
@@ -59316,56 +59433,56 @@ _dmarc.example.com.  3600  IN  TXT  "v=DMARC1; p=none; rua=mailto:dmarc-reports@
 
 `p=none` ne modifie pas le traitement de vos e-mails chez les autres destinataires et peut donc être publié sans préparation préalable. La balise `rua` n’est pas nécessaire pour l’acceptation par Outlook.com. Sans `rua`, vous ne recevez toutefois aucun rapport agrégé, et sans ces rapports, il manque la base nécessaire à toute étape ultérieure. L’adresse doit aboutir à une boîte aux lettres ou à un service d’analyse qui traite les rapports XML.
 
-`p=none` ne protège pas le domaine contre les abus. L’enregistrement ne remplit que la condition d’acceptation. Pour une protection efficace, suivez ces étapes :
+`p=none` ne protège pas le domaine contre les abus. L’enregistrement ne fait que satisfaire la condition d’acceptation. Pour une protection efficace, procédez comme suit :
 
-1. Recenser tous les systèmes qui envoient avec le domaine (serveur de messagerie, service de newsletter, ERP, boutique en ligne, scanner).
+1. Recenser tous les systèmes qui envoient avec le domaine (serveur de messagerie, service de newsletters, ERP, boutique en ligne, scanner).
 2. Maintenir SPF complet et valide pour ces systèmes, avec au maximum dix recherches DNS.
-3. Activer DKIM avec le domaine propre, dans Microsoft 365 pour chaque domaine dans le portail Defender.
+3. Activer DKIM avec son propre domaine, dans Microsoft 365 pour chaque domaine via le portail Defender.
 4. Analyser les rapports agrégés pendant quelques semaines et corriger les sources non alignées.
-5. Relever la politique à `p=quarantine`, puis à `p=reject`.
+5. Relever la politique à `p=quarantine` puis à `p=reject`.
 
 Le [guide pour administrateurs DNS](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine) décrit les erreurs typiques lors de la publication de ces enregistrements (enregistrements SPF en double, clés DKIM trop longues, nom de zone ajouté automatiquement).
 
 ## L’effet en Suisse : 152 communes en cinq jours
 
-L’[indice de sécurité des e-mails Suisse](https://dns-drift.com/en) vérifie chaque nuit les enregistrements DNS de 3 364 organisations suisses, dont 2 078 communes. Le [journal des modifications](https://dns-drift.com/en/changes) montre depuis le 6 novembre une vague de nouveaux enregistrements DMARC publiés. La date correspond à chaque fois à la synchronisation nocturne.
+L’[indice de sécurité des e-mails Suisse](https://dns-drift.com/) vérifie chaque nuit les enregistrements DNS de 3364 organisations suisses, dont 2078 communes. Le [journal des modifications](https://dns-drift.com/aenderungen) montre depuis le 6 novembre une vague de nouveaux enregistrements DMARC publiés. La date correspond à chaque fois à la synchronisation nocturne.
 
 | Synchronisation | Organisations nouvellement dotées d’un enregistrement DMARC | dont communes |
 |---|---|---|
-| 19 octobre au 5 novembre | au maximum 5 par jour | au maximum 4 par jour |
+| Du 19 octobre au 5 novembre | au maximum 5 par jour | au maximum 4 par jour |
 | 6 novembre | 4 | 4 |
 | 7 novembre | 22 | 21 |
 | 8 novembre | 1 | 1 |
 | 9 novembre | 2 | 2 |
 | 10 novembre | 140 | 124 |
 
-En cinq jours, 169 organisations ont publié pour la première fois un enregistrement DMARC, dont 152 communes. Le nombre d’organisations sans DMARC dans l’indice est passé de 817 à 650. Le moment coïncide avec les rejets chez Outlook.com. Je n’ai pas demandé les raisons aux communes elles-mêmes.
+En cinq jours, 169 organisations ont publié pour la première fois un enregistrement DMARC, dont 152 communes. Le nombre d’organisations sans DMARC dans l’indice est passé de 817 à 650. Le calendrier coïncide avec les rejets chez Outlook.com. Je n’ai pas demandé les raisons aux communes elles-mêmes.
 
 Les enregistrements présentent les caractéristiques suivantes :
 
-- **Politique :** 139 des 152 communes ont défini `p=none`, cinq `p=quarantine`, trois `p=reject`. Pour cinq communes, l’enregistrement se limite à `v=DMARC1` sans balise `p=` ; il est donc invalide.
-- **Rapports :** 114 enregistrements contiennent exclusivement `v=DMARC1; p=none`. Au total, 124 des 152 communes n’ont pas renseigné d’adresse `rua` et ne reçoivent donc aucun rapport.
-- **Conversions centralisées :** les changements apparaissent de manière groupée. Le 10 novembre, 32 communes genevoises ont été ajoutées, dont les serveurs de messagerie fonctionnent tous sous `acg-geneve.ch`, ainsi que 26 communes zurichoises et 19 communes fribourgeoises. Le 7 novembre, il s’agissait de huit communes nidwaldiennes et de sept communes tessinoises. Le regroupement par serveur de messagerie et par canton indique que des prestataires informatiques ont configuré les enregistrements pour toutes les communes qu’ils gèrent en une seule opération.
+- **Politique :** 139 des 152 communes ont défini `p=none`, cinq `p=quarantine`, trois `p=reject`. Pour cinq d’entre elles, l’enregistrement se limite à `v=DMARC1` sans balise `p=`, et il est donc invalide.
+- **Rapports :** 114 enregistrements contiennent exclusivement `v=DMARC1; p=none`. Au total, 124 des 152 communes n’ont pas indiqué d’adresse `rua` et ne reçoivent donc aucun rapport.
+- **Modifications centralisées :** les changements apparaissent groupés. Le 10 novembre, 32 communes genevoises se sont ajoutées, leurs serveurs de messagerie fonctionnant tous sous `acg-geneve.ch`, ainsi que 26 communes zurichoises et 19 communes fribourgeoises. Le 7 novembre, il s’agissait de huit communes nidwaldiennes et de sept communes tessinoises. Le regroupement par serveur de messagerie et par canton laisse penser que des prestataires informatiques ont défini les enregistrements pour toutes les communes gérées en une seule opération.
 
-Ces enregistrements suffisent pour la remise vers Outlook.com. Ils ne protègent pas encore les domaines des communes contre les expéditeurs falsifiés : sans `rua`, les données manquent pour pouvoir relever ultérieurement la politique. Parmi les 2 078 communes de l’indice, 537 n’ont toujours pas d’enregistrement DMARC.
+Ces enregistrements suffisent pour la remise vers Outlook.com. Ils ne protègent pas encore les domaines des communes contre les expéditeurs usurpés : sans `rua`, les données nécessaires pour relever ultérieurement la politique font défaut. 537 des 2078 communes de l’indice ne possèdent toujours aucun enregistrement DMARC.
 
 ## Mise en perspective
 
-On ne sait pas si Microsoft retirera ce rejet ou le confirmera comme règle. Cela joue un rôle mineur pour la planification : Google et Yahoo exigent DMARC des expéditeurs de masse depuis février 2024, Microsoft depuis mai 2025, et les politiques Postmaster d’Outlook.com le recommandent à tous les expéditeurs. Ces derniers jours, un domaine sans enregistrement DMARC n’était plus remis de manière fiable chez l’un des plus grands fournisseurs de messagerie. L’enregistrement avec `p=none` et `rua` se publie en quelques minutes et n’a aucun effet secondaire sur la remise.
+Il reste à voir si Microsoft retire le rejet ou le confirme comme règle. Cela joue un rôle limité pour la planification : Google et Yahoo exigent DMARC des expéditeurs de masse depuis février 2024, Microsoft depuis mai 2025, et les directives Postmaster d’Outlook.com le recommandent à tous les expéditeurs. Ces derniers jours, un domaine sans enregistrement DMARC n’était plus remis de façon fiable chez l’un des plus grands fournisseurs de messagerie. L’enregistrement avec `p=none` et `rua` se publie en quelques minutes et n’a pas d’effets secondaires sur la remise.
 
 ## Sources
 
-1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies) : exigences officielles pour les expéditeurs ; mentionne le seuil de 5 000 messages par jour, l’erreur 5.7.515 et la recommandation à tous les expéditeurs.
+1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies) : exigences officielles pour les expéditeurs ; mentionne le seuil de 5000 messages par jour, l’erreur 5.7.515 et la recommandation à tous les expéditeurs.
 
-2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com) : article de support relatif à l’erreur documentée pour les expéditeurs à fort volume.
+2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com) : article d’assistance sur l’erreur documentée pour les expéditeurs à volume élevé.
 
-3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error) : fil de forum contenant la réponse du modérateur du 9 novembre 2026 sur la perturbation en cours ; contribution de forum, pas un message officiel de santé du service.
+3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error) : discussion de forum avec la réponse du modérateur du 9 novembre 2026 sur la perturbation en cours ; publication de forum, et non notification officielle de l’état du service.
 
-4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc) : analyse des journaux sortants d’un fournisseur de messagerie depuis le 5 novembre 2026.
+4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc) : analyse des journaux sortants d’un fournisseur de messagerie à partir du 5 novembre 2026.
 
-5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/) : rapport d’un hébergeur faisant état de plus de 500 rejets le premier jour et de leur résolution via `p=none`.
+5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/) : rapport d’un hébergeur faisant état de plus de 500 rejets le premier jour et de la correction via `p=none`.
 
-6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html) : fil de la liste de diffusion des opérateurs avec les mesures de MXroute, Fastmail et one.com, notamment la délimitation à `NXDOMAIN`.
+6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html) : discussion de la liste de diffusion des opérateurs comprenant les mesures de MXroute, Fastmail et one.com, dont la délimitation à `NXDOMAIN`.
 
 7.  [EasyDMARC: Microsoft Rejecting Emails Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/) : test reproduit avec SPF et DKIM valides et alignés, sans enregistrement DMARC.
 
@@ -59373,7 +59490,7 @@ On ne sait pas si Microsoft retirera ce rejet ou le confirmera comme règle. Cel
 
 9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489) : spécification, notamment sur la détermination de l’enregistrement via le domaine organisationnel.
 
-10.  [Indice de sécurité des e-mails Suisse : journal des modifications](https://dns-drift.com/en/changes) : modifications quotidiennes des enregistrements DNS de 3 364 organisations suisses ; base des chiffres concernant les communes.
+10.  [Indice de sécurité des e-mails Suisse : journal des modifications](https://dns-drift.com/aenderungen) : modifications quotidiennes des enregistrements DNS de 3364 organisations suisses ; base des chiffres relatifs aux communes.
 
 ----
 
@@ -85743,7 +85860,7 @@ Datum: 2026-11-10
 
 # Outlook.com rifiuta le e-mail senza record DMARC: errore AS9031519
 
-Dal 5 novembre 2026, i messaggi destinati alle caselle di posta di Outlook.com, Hotmail, Live e MSN vengono restituiti con un nuovo errore se il dominio del mittente non ha pubblicato un record DMARC:
+Dal 5 novembre 2026, i messaggi destinati alle caselle di posta Outlook.com, Hotmail, Live e MSN vengono restituiti con un nuovo errore se il dominio mittente non ha pubblicato un record DMARC:
 
 ```text
 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC Auth Records
@@ -85754,34 +85871,34 @@ Dati aggiornati al 10 novembre 2026.
 
 ## Cosa documenta Microsoft
 
-Le linee guida per i postmaster di Outlook.com continuano a contenere solo la regola del 5 maggio 2025: i domini che inviano più di 5000 messaggi al giorno a account Outlook.com devono superare SPF e DKIM e pubblicare un record DMARC con almeno `p=none`, allineato tramite SPF o DKIM. I messaggi che non soddisfano questi requisiti finiscono dapprima nella cartella Posta indesiderata e possono successivamente essere rifiutati con il seguente errore:
+Le linee guida Postmaster di Outlook.com continuano a contenere solo la regola del 5 maggio 2025: i domini che inviano più di 5000 messaggi al giorno a account Outlook.com devono superare SPF e DKIM e pubblicare un record DMARC con almeno `p=none`, allineato tramite SPF o DKIM. I messaggi che non soddisfano questi requisiti finiscono prima nella cartella Posta indesiderata e possono successivamente essere rifiutati con il seguente errore:
 
 ```text
 550; 5.7.515 Access denied, sending domain [SendingDomain] does not meet
 the required authentication level.
 ```
 
-Per tutti gli altri mittenti, la stessa pagina formula soltanto una raccomandazione. L'aggiunta `AS9031519` e il testo dell'errore `Message lacks SPF/DKIM/DMARC Auth Records` non compaiono né nelle linee guida per i postmaster né nell'articolo di supporto relativo a 5.7.515.
+Per tutti gli altri mittenti, la stessa pagina formula solo una raccomandazione. L'aggiunta `AS9031519` e il testo dell'errore `Message lacks SPF/DKIM/DMARC Auth Records` non compaiono né nelle linee guida Postmaster né nell'articolo di supporto relativo a 5.7.515.
 
-Microsoft si è espresso sulla situazione attuale soltanto nei forum Microsoft Q&A. Un moderatore contrassegnato come «Microsoft External Staff» ha scritto il 9 novembre che è in corso un problema nel servizio Exchange relativo alla consegna a Outlook.com, Hotmail.com e Live.com. È classificato come degrado del servizio e Microsoft ne sta indagando la causa. Il contributo non indica né un numero di incidente, né una causa, né una data per la risoluzione. Non sono disponibili un post sul blog, una voce nelle linee guida per i postmaster o un avviso pubblico sullo stato del servizio.
+Microsoft si è espressa sulla situazione attuale solo nei forum Microsoft Q&A. Un moderatore contrassegnato come «Microsoft External Staff» ha scritto il 9 novembre che è in corso un problema nel servizio Exchange per la consegna a Outlook.com, Hotmail.com e Live.com. È classificato come degrado del servizio e Microsoft sta indagando sulla causa. Il post non indica né un numero di incidente, né una causa, né una data prevista per la risoluzione. Non esistono un post sul blog, una voce nelle linee guida Postmaster o una segnalazione pubblica sullo stato del servizio.
 
-## Cosa hanno misurato gli operatori
+## Cosa hanno rilevato gli operatori
 
-I dati più attendibili provengono da provider di posta che hanno analizzato i propri log e li hanno pubblicati sulla mailing list mailop e nei propri blog (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Le osservazioni coincidono:
+I dati più affidabili provengono da provider di posta che hanno analizzato i propri log e pubblicato i risultati sulla mailing list mailop e in post sui propri blog (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Le osservazioni coincidono:
 
-- **Causa scatenante:** il dominio del mittente non ha un record DMARC. SPF e DKIM erano validi e allineati nei casi documentati. Sebbene il testo dell'errore menzioni tutte e tre le procedure, il rifiuto avviene per l'assenza del record DMARC.
+- **Causa scatenante:** il dominio mittente non ha un record DMARC. Nei casi documentati, SPF e DKIM erano validi e allineati. Il testo dell'errore cita tutti e tre i meccanismi, ma il rifiuto è dovuto all'assenza del record DMARC.
 - **Volume:** sono interessati anche domini con pochi messaggi alla settimana, ben al di sotto della soglia di 5000 al giorno.
-- **Destinatari:** solo le caselle di posta consumer (outlook.com, hotmail.com, live.com, msn.com e varianti nazionali come hotmail.de o outlook.be). Secondo le segnalazioni disponibili, i tenant Exchange Online come destinatari non rifiutano con questo errore.
+- **Destinatari:** solo le caselle consumer (outlook.com, hotmail.com, live.com, msn.com e varianti nazionali quali hotmail.de o outlook.be). Stando alle segnalazioni disponibili, i tenant Exchange Online come destinatari non rifiutano con questo errore.
 - **Irregolare:** viene rifiutata solo una parte dei messaggi. Un nuovo invio dello stesso messaggio può andare a buon fine.
-- **Risoluzione:** nei casi documentati è stato sufficiente un record con `v=DMARC1; p=none`. Dopo la pubblicazione, Outlook.com ha ripreso ad accettare i messaggi in un periodo compreso tra pochi minuti e circa un'ora e mezza.
+- **Risoluzione:** nei casi documentati è stato sufficiente un record con `v=DMARC1; p=none`. Dopo la pubblicazione, Outlook.com ha ripreso ad accettare i messaggi in un intervallo compreso tra pochi minuti e circa un'ora e mezza.
 
-Due analisi delimitano ulteriormente la causa scatenante: presso one.com venivano rifiutati solo i domini la cui interrogazione di `_dmarc.<domain>` terminava con `NXDOMAIN`. I domini per i quali il nome esisteva ma non era presente alcun record TXT (`NOERROR` senza risposta) non erano interessati. MXroute ha rilevato in un log 367 domini mittenti rifiutati, 286 dei quali con `NXDOMAIN` su `_dmarc`. Questa delimitazione si basa sui dati di singoli operatori e non è stata chiarita in modo definitivo.
+Due analisi restringono ulteriormente la causa: presso one.com venivano rifiutati solo i domini per i quali la query di `_dmarc.<domain>` terminava con `NXDOMAIN`. I domini per i quali il nome esisteva ma non era presente alcun record TXT (`NOERROR` senza risposta) non erano interessati. In un log, MXroute ha rilevato 367 domini mittenti rifiutati, di cui 286 con `NXDOMAIN` su `_dmarc`. Questa delimitazione si basa sui dati di singoli operatori e non è definitivamente chiarita.
 
 Dal pomeriggio del 9 novembre, alcuni interessati segnalano che i rifiuti sono cessati. Microsoft non lo ha confermato.
 
 ## Caso particolare: Microsoft 365 come mittente
 
-I tenant in Microsoft 365 sono colpiti in modo superiore alla media come mittenti. Microsoft 365 non crea alcun record DMARC per un dominio proprio e, finché DKIM non è attivato per il dominio, Exchange Online firma con il dominio `onmicrosoft.com` del tenant. Il rapporto di mancata consegna racchiude inoltre il rifiuto in un secondo codice di stato che fa riferimento a SPF:
+I tenant di Microsoft 365 sono colpiti in misura superiore alla media come mittenti. Microsoft 365 non crea un record DMARC per un dominio proprio e, finché DKIM non è attivato per il dominio, Exchange Online firma con il dominio `onmicrosoft.com` del tenant. Il rapporto di mancata consegna incapsula inoltre il rifiuto in un secondo codice di stato che fa riferimento a SPF:
 
 ```text
 550 5.7.23 The message was rejected because of Sender Policy Framework
@@ -85789,11 +85906,11 @@ violation -> 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC
 Auth Records (AS9031519)
 ```
 
-In questi casi, il record SPF è di norma corretto. Fa fede l'errore interno dopo la freccia.
+In questi casi il record SPF è generalmente corretto. Fa fede l'errore interno dopo la freccia.
 
 ## Verificare il proprio dominio
 
-Viene interrogato il record TXT sotto `_dmarc.<domain>`:
+Viene interrogato il record TXT in `_dmarc.<domain>`:
 
 ```bash
 dig +short TXT _dmarc.example.com
@@ -85809,16 +85926,16 @@ Resolve-DnsName -Type TXT -Name _dmarc.example.com
 | Opzione | Effetto |
 |---|---|
 | `+short` | `dig` restituisce solo il contenuto del record |
-| `TXT` o `-Type TXT` | tipo di record dell'interrogazione |
-| `_dmarc.example.com` o `-Name` | nome interrogato: l'etichetta `_dmarc` prima del dominio del mittente |
+| `TXT` oppure `-Type TXT` | tipo di record della query |
+| `_dmarc.example.com` oppure `-Name` | nome interrogato: l'etichetta `_dmarc` prima del dominio mittente |
 
 </details>
 
-Un output vuoto con `dig +short` o l'errore `DNS name does not exist` con `Resolve-DnsName` significa che non esiste alcun record DMARC. Per i sottodomini vale quanto segue: se invia `news.example.com` e non dispone di un proprio record, secondo RFC 7489 conta il record del dominio organizzativo `example.com`.
+Un output vuoto con `dig +short` o l'errore `DNS name does not exist` con `Resolve-DnsName` significa che non esiste alcun record DMARC. Per i sottodomini vale quanto segue: se invia `news.example.com` e non dispone di un record proprio, secondo RFC 7489 conta il record del dominio organizzativo `example.com`.
 
-Il [Mail-DNS-Check](https://rafaelpfister.ch/tools/mail-check) in questa pagina verifica DMARC insieme a SPF, DKIM e all'allineamento in un'unica operazione.
+Il [Mail-DNS-Check](https://rafaelpfister.ch/tools/mail-check) presente su questa pagina verifica in un'unica operazione DMARC insieme a SPF, DKIM e allineamento.
 
-## Misura immediata e il percorso successivo
+## Misura immediata e passaggi successivi
 
 Se manca il record, questa voce ripristina la consegna a Outlook.com:
 
@@ -85826,11 +85943,11 @@ Se manca il record, questa voce ripristina la consegna a Outlook.com:
 _dmarc.example.com.  3600  IN  TXT  "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com"
 ```
 
-`p=none` non cambia nulla nel trattamento delle vostre e-mail presso altri destinatari e può quindi essere pubblicato senza preparativi. Il tag `rua` non è necessario per l'accettazione da parte di Outlook.com. Senza `rua`, tuttavia, non riceverete rapporti aggregati e senza questi rapporti manca la base per ogni passaggio successivo. L'indirizzo deve raggiungere una casella di posta o un servizio di analisi che elabori i rapporti XML.
+`p=none` non modifica il trattamento delle vostre e-mail presso altri destinatari e può quindi essere pubblicato senza preparativi. Il tag `rua` non è necessario per l'accettazione da parte di Outlook.com. Senza `rua`, tuttavia, non riceverete rapporti aggregati e senza tali rapporti manca la base per ogni passo successivo. L'indirizzo deve raggiungere una casella di posta o un servizio di analisi che elabori i rapporti XML.
 
-`p=none` non protegge il dominio da abusi. Il record soddisfa soltanto la condizione di accettazione. Per una protezione efficace occorrono questi passaggi:
+`p=none` non protegge il dominio dagli abusi. Il record soddisfa soltanto la condizione di accettazione. Per una protezione efficace, seguono questi passaggi:
 
-1. Censire tutti i sistemi che inviano con il dominio (server di posta, servizio newsletter, ERP, negozio online, scanner).
+1. Censire tutti i sistemi che inviano con il dominio (server di posta, servizio newsletter, ERP, webshop, scanner).
 2. Mantenere SPF completo e valido per questi sistemi, con al massimo dieci lookup DNS.
 3. Attivare DKIM con il proprio dominio, in Microsoft 365 per ogni dominio nel portale Defender.
 4. Analizzare i rapporti aggregati per alcune settimane e correggere le fonti non allineate.
@@ -85840,7 +85957,7 @@ La [guida per amministratori DNS](https://rafaelpfister.ch/blog/dns-records-e-ma
 
 ## L'impatto in Svizzera: 152 comuni in cinque giorni
 
-L'[indice di sicurezza e-mail Svizzera](https://dns-drift.com/en) verifica ogni notte i record DNS di 3364 organizzazioni svizzere, tra cui 2078 comuni. Il [registro delle modifiche](https://dns-drift.com/en/changes) mostra dal 6 novembre un'ondata di record DMARC appena pubblicati. La data è in ogni caso quella del confronto notturno.
+Il [Mail-Sicherheitsindex Schweiz](https://dns-drift.com/) verifica ogni notte i record DNS di 3364 organizzazioni svizzere, tra cui 2078 comuni. Il [registro delle modifiche](https://dns-drift.com/aenderungen) mostra, dal 6 novembre, un'ondata di record DMARC appena pubblicati. La data corrisponde ogni volta a quella del confronto notturno.
 
 | Confronto | Organizzazioni con nuovo record DMARC | di cui comuni |
 |---|---|---|
@@ -85851,41 +85968,41 @@ L'[indice di sicurezza e-mail Svizzera](https://dns-drift.com/en) verifica ogni 
 | 9 novembre | 2 | 2 |
 | 10 novembre | 140 | 124 |
 
-In cinque giorni, 169 organizzazioni hanno pubblicato per la prima volta un record DMARC, di cui 152 comuni. Il numero di organizzazioni senza DMARC nell'indice è sceso da 817 a 650. Il momento coincide con i rifiuti presso Outlook.com. Non ho chiesto ai comuni stessi le ragioni.
+In cinque giorni, 169 organizzazioni hanno pubblicato per la prima volta un record DMARC; 152 di esse sono comuni. Il numero delle organizzazioni senza DMARC nell'indice è sceso da 817 a 650. Il periodo coincide con i rifiuti presso Outlook.com. Non ho chiesto direttamente ai comuni le ragioni.
 
 I record hanno le seguenti caratteristiche:
 
-- **Policy:** 139 dei 152 comuni hanno impostato `p=none`, cinque `p=quarantine`, tre `p=reject`. Per cinque, il record è costituito soltanto da `v=DMARC1` senza tag `p=` ed è quindi non valido.
-- **Rapporti:** 114 record contengono esclusivamente `v=DMARC1; p=none`. Complessivamente, 124 dei 152 comuni non hanno indicato un indirizzo `rua` e non ricevono quindi rapporti.
-- **Modifiche centralizzate:** le modifiche si verificano in blocchi. Il 10 novembre si sono aggiunti 32 comuni ginevrini, i cui server di posta operano tutti sotto `acg-geneve.ch`, oltre a 26 comuni zurighesi e 19 friburghesi. Il 7 novembre erano otto comuni nidvaldesi e sette ticinesi. Il raggruppamento per server di posta e cantone suggerisce che i fornitori di servizi informatici abbiano impostato i record per tutti i comuni assistiti in un'unica operazione.
+- **Policy:** 139 dei 152 comuni hanno impostato `p=none`, cinque `p=quarantine`, tre `p=reject`. Per cinque, il record è composto solo da `v=DMARC1` senza tag `p=` ed è quindi non valido.
+- **Rapporti:** 114 record contengono esclusivamente `v=DMARC1; p=none`. In totale, 124 dei 152 comuni non hanno inserito un indirizzo `rua` e quindi non ricevono rapporti.
+- **Modifiche centralizzate:** le modifiche avvengono a gruppi. Il 10 novembre si sono aggiunti 32 comuni ginevrini, i cui server di posta operano tutti sotto `acg-geneve.ch`, oltre a 26 comuni zurighesi e 19 friburghesi. Il 7 novembre erano otto comuni nidvaldesi e sette ticinesi. Il raggruppamento per server di posta e cantone suggerisce che i fornitori di servizi IT abbiano impostato i record in un'unica operazione per tutti i comuni gestiti.
 
-Per la consegna a Outlook.com questi record sono sufficienti. Non proteggono ancora i domini comunali da mittenti falsificati: senza `rua` mancano i dati per elevare in seguito la policy. 537 dei 2078 comuni nell'indice non hanno ancora alcun record DMARC.
+Questi record sono sufficienti per la consegna a Outlook.com. Non sono ancora efficaci per proteggere i domini dei comuni da mittenti contraffatti: senza `rua` mancano i dati per poter elevare successivamente la policy. 537 dei 2078 comuni nell'indice non hanno ancora alcun record DMARC.
 
 ## Valutazione
 
-Non è chiaro se Microsoft ritirerà il rifiuto o lo confermerà come regola. Per la pianificazione, ciò ha poca importanza: Google e Yahoo richiedono DMARC dai mittenti di massa dal febbraio 2024, Microsoft dal maggio 2025, e le linee guida per i postmaster di Outlook.com lo raccomandano a tutti i mittenti. Negli ultimi giorni, un dominio senza record DMARC non era più consegnabile in modo affidabile presso uno dei maggiori provider di posta. Il record con `p=none` e `rua` si pubblica in pochi minuti e non ha effetti collaterali sulla consegna.
+Non è chiaro se Microsoft ritirerà il rifiuto o lo confermerà come regola. Per la pianificazione ciò riveste un'importanza limitata: Google e Yahoo richiedono DMARC dai mittenti di massa da febbraio 2024, Microsoft da maggio 2025, e le linee guida Postmaster di Outlook.com lo raccomandano a tutti i mittenti. Negli ultimi giorni, un dominio senza record DMARC non era più consegnabile in modo affidabile presso uno dei maggiori provider di posta. Il record con `p=none` e `rua` si pubblica in pochi minuti e non ha effetti collaterali sulla consegna.
 
 ## Fonti
 
-1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies): Requisiti ufficiali per i mittenti; indica la soglia di 5000 messaggi al giorno, l'errore 5.7.515 e la raccomandazione a tutti i mittenti.
+1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies): Requisiti ufficiali per i mittenti; indica la soglia di 5000 messaggi al giorno, l'errore 5.7.515 e la raccomandazione rivolta a tutti i mittenti.
 
-2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Articolo di supporto sull'errore documentato per mittenti con volumi elevati.
+2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Articolo di supporto relativo all'errore documentato per mittenti ad alto volume.
 
-3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Discussione nel forum con la risposta del moderatore del 9 novembre 2026 sul problema in corso; contributo nel forum, non un avviso ufficiale sullo stato del servizio.
+3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Discussione nel forum con la risposta del moderatore del 9 novembre 2026 sul problema in corso; contributo del forum, non segnalazione ufficiale sullo stato del servizio.
 
 4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Analisi dei log in uscita di un provider di posta a partire dal 5 novembre 2026.
 
 5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Rapporto di un hosting provider con oltre 500 rifiuti il primo giorno e risoluzione tramite `p=none`.
 
-6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Discussione della mailing list degli operatori con le misurazioni di MXroute, Fastmail e one.com, inclusa la delimitazione a `NXDOMAIN`.
+6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Discussione della mailing list degli operatori con le rilevazioni di MXroute, Fastmail e one.com, inclusa la delimitazione a `NXDOMAIN`.
 
 7.  [EasyDMARC: Microsoft Rejecting Emails Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Test riprodotto con SPF e DKIM validi e allineati, senza record DMARC.
 
 8.  [heise online: Outlook.com: Die Mail ist echt und sie kommt trotzdem nicht an](https://www.heise.de/news/Outlook-com-Die-Mail-ist-echt-und-sie-kommt-trotzdem-nicht-an-11517776.html): Riassunto in lingua tedesca delle segnalazioni del 9 novembre 2026.
 
-9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifica, tra l'altro, relativa alla determinazione del record tramite il dominio organizzativo.
+9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifica, tra l'altro, per il rilevamento del record tramite il dominio organizzativo.
 
-10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://dns-drift.com/en/changes): Modifiche quotidiane ai record DNS di 3364 organizzazioni svizzere; base delle cifre relative ai comuni.
+10.  [Mail-Sicherheitsindex Schweiz: Änderungsprotokoll](https://dns-drift.com/aenderungen): Modifiche giornaliere ai record DNS di 3364 organizzazioni svizzere; base dei dati relativi ai comuni.
 
 ----
 
@@ -112255,18 +112372,18 @@ Datum: 2026-11-10
 
 # Outlook.com rechaza correos sin registro DMARC: error AS9031519
 
-Desde el 5 de noviembre de 2026, los mensajes a buzones de Outlook.com, Hotmail, Live y MSN se devuelven con un nuevo error si el dominio del remitente no ha publicado un registro DMARC:
+Desde el 5 de noviembre de 2026, los mensajes destinados a buzones de Outlook.com, Hotmail, Live y MSN se devuelven con un nuevo error cuando el dominio remitente no ha publicado ningún registro DMARC:
 
 ```text
 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC Auth Records
 (AS9031519)
 ```
 
-Datos actualizados al 10 de noviembre de 2026.
+Datos actualizados a: 10 de noviembre de 2026.
 
 ## Lo que documenta Microsoft
 
-Las directrices para postmasters de Outlook.com siguen incluyendo únicamente la regla del 5 de mayo de 2025: los dominios que envían más de 5000 mensajes al día a cuentas de Outlook.com deben superar SPF y DKIM y publicar un registro DMARC con al menos `p=none`, alineado mediante SPF o DKIM. Los mensajes que no cumplan estos requisitos llegan primero a la carpeta de correo no deseado y posteriormente pueden ser rechazados con el siguiente error:
+Las directrices para postmasters de Outlook.com siguen incluyendo únicamente la regla del 5 de mayo de 2025: los dominios que envían más de 5000 mensajes al día a cuentas de Outlook.com deben superar SPF y DKIM y publicar un registro DMARC con al menos `p=none`, alineado mediante SPF o DKIM. Los mensajes que no lo cumplan se depositan primero en la carpeta de correo no deseado y posteriormente pueden rechazarse con el siguiente error:
 
 ```text
 550; 5.7.515 Access denied, sending domain [SendingDomain] does not meet
@@ -112275,25 +112392,25 @@ the required authentication level.
 
 Para todos los demás remitentes, la misma página solo formula una recomendación. El añadido `AS9031519` y el texto de error `Message lacks SPF/DKIM/DMARC Auth Records` no aparecen ni en las directrices para postmasters ni en el artículo de soporte sobre 5.7.515.
 
-Microsoft solo se ha pronunciado sobre la situación actual en los foros de Microsoft Q&A. Un moderador identificado como «Microsoft External Staff» escribió el 9 de noviembre que existe una incidencia en curso en el servicio Exchange en la entrega a Outlook.com, Hotmail.com y Live.com. Está clasificada como degradación del servicio y Microsoft está investigando la causa. La publicación no menciona número de incidente, causa ni fecha de resolución. No hay ninguna entrada de blog, actualización en las directrices para postmasters ni aviso público sobre el estado del servicio.
+Microsoft solo se ha pronunciado sobre la situación actual en los foros Microsoft Q&A. Un moderador identificado como «Microsoft External Staff» escribió el 9 de noviembre que existe una incidencia en curso en el servicio Exchange en la entrega a Outlook.com, Hotmail.com y Live.com. Se ha clasificado como degradación del servicio y Microsoft está investigando la causa. La publicación no menciona un número de incidencia, una causa ni una fecha de resolución. No hay ninguna entrada de blog, entrada en las directrices para postmasters ni aviso público sobre el estado del servicio.
 
 ## Lo que han medido los operadores
 
-Los datos más sólidos proceden de proveedores de correo que han analizado sus registros y los han publicado en la lista de correo mailop y en sus propios blogs (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Las observaciones coinciden:
+Los datos más sólidos proceden de proveedores de correo que han analizado sus registros y publicado los resultados en la lista de correo mailop y en sus propios blogs (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Las observaciones coinciden:
 
-- **Desencadenante:** El dominio del remitente no tiene registro DMARC. En los casos documentados, SPF y DKIM eran válidos y estaban alineados. Aunque el texto del error menciona los tres procedimientos, el rechazo se debe a la falta del registro DMARC.
-- **Volumen:** También están afectados dominios con pocos mensajes por semana, muy por debajo del umbral de 5000 al día.
-- **Destinatarios:** Solo los buzones de consumidores (outlook.com, hotmail.com, live.com, msn.com y variantes nacionales como hotmail.de u outlook.be). Según los informes disponibles, los tenants de Exchange Online como destinatarios no rechazan con este error.
+- **Desencadenante:** El dominio remitente no tiene registro DMARC. SPF y DKIM eran válidos y estaban alineados en los casos documentados. Aunque el texto de error menciona los tres mecanismos, el rechazo se debe a la falta del registro DMARC.
+- **Volumen:** También se ven afectados dominios con pocos mensajes por semana, muy por debajo del umbral de 5000 al día.
+- **Destinatarios:** Solo los buzones de consumo (outlook.com, hotmail.com, live.com, msn.com y variantes nacionales como hotmail.de u outlook.be). Según los informes disponibles, los tenants de Exchange Online como destinatarios no rechazan con este error.
 - **Irregularidad:** Solo se rechaza una parte de los mensajes. Reenviar el mismo mensaje puede funcionar.
-- **Solución:** En los casos documentados, bastó un registro con `v=DMARC1; p=none`. Tras su publicación, Outlook.com volvió a aceptar mensajes entre unos pocos minutos y alrededor de hora y media después.
+- **Resolución:** En los casos documentados bastó un registro con `v=DMARC1; p=none`. Tras publicarlo, Outlook.com volvió a aceptar los mensajes entre pocos minutos y aproximadamente una hora y media después.
 
-Dos análisis delimitan aún más el desencadenante: en one.com solo se rechazaron dominios cuya consulta de `_dmarc.<domain>` terminaba con `NXDOMAIN`. Los dominios en los que el nombre existe pero no hay ningún registro TXT (`NOERROR` sin respuesta) no se vieron afectados allí. MXroute encontró en un registro 367 dominios de remitentes rechazados, 286 de ellos con `NXDOMAIN` en `_dmarc`. Esta delimitación se basa en datos de operadores individuales y no está aclarada de forma concluyente.
+Dos análisis delimitan aún más el desencadenante: en one.com solo se rechazaron dominios cuya consulta de `_dmarc.<domain>` termina en `NXDOMAIN`. Los dominios en los que el nombre existe pero no hay ningún registro TXT (`NOERROR` sin respuesta) no se vieron afectados allí. MXroute encontró en un registro 367 dominios remitentes rechazados, 286 de ellos con `NXDOMAIN` en `_dmarc`. Esta delimitación se basa en datos de operadores individuales y no está aclarada de forma concluyente.
 
 Desde el mediodía del 9 de noviembre, algunos afectados informan de que los rechazos han cesado. Microsoft no lo ha confirmado.
 
 ## Caso especial: Microsoft 365 como remitente
 
-Los tenants de Microsoft 365 se ven afectados de forma desproporcionada como remitentes. Microsoft 365 no crea un registro DMARC para un dominio propio y, mientras DKIM no esté activado para el dominio, Exchange Online firma con el dominio `onmicrosoft.com` del tenant. El informe de no entrega también encapsula el rechazo en un segundo código de estado que hace referencia a SPF:
+Los tenants de Microsoft 365 se ven afectados de forma desproporcionada como remitentes. Microsoft 365 no crea ningún registro DMARC para un dominio propio y, mientras DKIM no esté activado para el dominio, Exchange Online firma con el dominio `onmicrosoft.com` del tenant. El informe de no entrega incluye además el rechazo en un segundo código de estado que hace referencia a SPF:
 
 ```text
 550 5.7.23 The message was rejected because of Sender Policy Framework
@@ -112301,7 +112418,7 @@ violation -> 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC
 Auth Records (AS9031519)
 ```
 
-Por lo general, el registro SPF es correcto en estos casos. Lo determinante es el error interno tras la flecha.
+En estos casos, el registro SPF suele ser correcto. Lo determinante es el error interno tras la flecha.
 
 ## Comprobar el propio dominio
 
@@ -112322,13 +112439,13 @@ Resolve-DnsName -Type TXT -Name _dmarc.example.com
 |---|---|
 | `+short` | `dig` muestra únicamente el contenido del registro |
 | `TXT` o `-Type TXT` | Tipo de registro de la consulta |
-| `_dmarc.example.com` o `-Name` | Nombre consultado: la etiqueta `_dmarc` antes del dominio del remitente |
+| `_dmarc.example.com` o `-Name` | Nombre consultado: la etiqueta `_dmarc` delante del dominio remitente |
 
 </details>
 
 Una salida vacía con `dig +short` o el error `DNS name does not exist` con `Resolve-DnsName` significa que no existe ningún registro DMARC. Para los subdominios se aplica lo siguiente: si `news.example.com` envía y no tiene su propio registro, según RFC 7489 cuenta el registro del dominio organizativo `example.com`.
 
-La [comprobación DNS de correo](https://rafaelpfister.ch/tools/mail-check) de esta página verifica DMARC junto con SPF, DKIM y la alineación en una sola pasada.
+El [Mail-DNS-Check](https://rafaelpfister.ch/tools/mail-check) de esta página comprueba DMARC junto con SPF, DKIM y la alineación en una sola pasada.
 
 ## Medida inmediata y el camino posterior
 
@@ -112338,56 +112455,56 @@ Si falta el registro, esta entrada restablece la entrega a Outlook.com:
 _dmarc.example.com.  3600  IN  TXT  "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com"
 ```
 
-`p=none` no cambia el tratamiento de sus correos por parte de otros destinatarios y, por tanto, puede publicarse sin trabajos previos. La etiqueta `rua` no es necesaria para la aceptación en Outlook.com. Sin `rua`, sin embargo, no recibirá informes agregados, y sin estos informes falta la base para cualquier paso posterior. La dirección debe llegar a un buzón o servicio de análisis que procese los informes XML.
+`p=none` no modifica el tratamiento de sus correos por otros destinatarios y, por tanto, puede publicarse sin preparativos. La etiqueta `rua` no es necesaria para la aceptación en Outlook.com. Sin `rua`, sin embargo, no recibirá informes agregados y sin estos informes falta la base para cualquier paso posterior. La dirección debe llegar a un buzón o servicio de análisis que procese los informes XML.
 
-`p=none` no protege el dominio frente al uso indebido. El registro solo cumple la condición de aceptación. Para una protección efectiva, siga estos pasos:
+`p=none` no protege el dominio frente a abusos. El registro únicamente cumple la condición de aceptación. Para una protección efectiva, siga estos pasos:
 
-1. Inventariar todos los sistemas que envían con el dominio (servidor de correo, servicio de newsletter, ERP, tienda web, escáner).
+1. Identificar todos los sistemas que envían con el dominio (servidor de correo, servicio de boletines, ERP, tienda web, escáner).
 2. Mantener SPF completo y válido para estos sistemas, con un máximo de diez consultas DNS.
-3. Activar DKIM con el propio dominio, en Microsoft 365 para cada dominio en el portal Defender.
+3. Activar DKIM con el dominio propio, en Microsoft 365 para cada dominio en el portal de Defender.
 4. Analizar los informes agregados durante algunas semanas y corregir las fuentes no alineadas.
-5. Elevar la política a `p=quarantine` y, posteriormente, a `p=reject`.
+5. Elevar la política a `p=quarantine` y después a `p=reject`.
 
 La [guía para administradores de DNS](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine) describe los errores habituales al publicar estos registros (registros SPF duplicados, claves DKIM demasiado largas, nombre de zona añadido automáticamente).
 
 ## El impacto en Suiza: 152 municipios en cinco días
 
-El [índice de seguridad del correo de Suiza](https://dns-drift.com/en) comprueba cada noche los registros DNS de 3364 organizaciones suizas, entre ellas 2078 municipios. El [registro de cambios](https://dns-drift.com/en/changes) muestra desde el 6 de noviembre una oleada de registros DMARC recién publicados. La fecha corresponde en cada caso a la comparación nocturna.
+El [índice de seguridad del correo de Suiza](https://dns-drift.com/) comprueba cada noche los registros DNS de 3364 organizaciones suizas, entre ellas 2078 municipios. El [registro de cambios](https://dns-drift.com/aenderungen) muestra desde el 6 de noviembre una oleada de registros DMARC recién publicados. La fecha corresponde en cada caso a la sincronización nocturna.
 
-| Comparación | Organizaciones nuevas con registro DMARC | De ellas, municipios |
+| Sincronización | Organizaciones nuevas con registro DMARC | de ellas, municipios |
 |---|---|---|
-| Del 19 de octubre al 5 de noviembre | como máximo 5 al día | como máximo 4 al día |
+| 19 de octubre al 5 de noviembre | como máximo 5 al día | como máximo 4 al día |
 | 6 de noviembre | 4 | 4 |
 | 7 de noviembre | 22 | 21 |
 | 8 de noviembre | 1 | 1 |
 | 9 de noviembre | 2 | 2 |
 | 10 de noviembre | 140 | 124 |
 
-En cinco días, 169 organizaciones publicaron por primera vez un registro DMARC, 152 de ellas municipios. El número de organizaciones sin DMARC en el índice descendió de 817 a 650. El momento coincide con los rechazos en Outlook.com. No he preguntado a los municipios los motivos.
+En cinco días, 169 organizaciones publicaron por primera vez un registro DMARC; 152 de ellas son municipios. El número de organizaciones sin DMARC en el índice bajó de 817 a 650. El momento coincide con los rechazos en Outlook.com. No pregunté a los municipios mismos por los motivos.
 
-Los registros presentan las siguientes características:
+Los registros tienen las siguientes características:
 
-- **Política:** 139 de los 152 municipios han establecido `p=none`, cinco `p=quarantine` y tres `p=reject`. En cinco casos, el registro solo consta de `v=DMARC1` sin la etiqueta `p=` y, por tanto, no es válido.
+- **Política:** 139 de los 152 municipios han establecido `p=none`, cinco `p=quarantine`, tres `p=reject`. En cinco casos, el registro solo consta de `v=DMARC1` sin etiqueta `p=` y, por tanto, no es válido.
 - **Informes:** 114 registros contienen exclusivamente `v=DMARC1; p=none`. En total, 124 de los 152 municipios no han indicado una dirección `rua` y, por tanto, no reciben informes.
-- **Cambios centralizados:** Las modificaciones se producen de forma agrupada. El 10 de noviembre se sumaron 32 municipios ginebrinos, cuyos servidores de correo funcionan todos bajo `acg-geneve.ch`, además de 26 municipios de Zúrich y 19 de Friburgo. El 7 de noviembre fueron ocho municipios de Nidwalden y siete del Tesino. La agrupación por servidor de correo y cantón indica que los proveedores de servicios informáticos configuraron los registros para todos los municipios atendidos en una sola operación.
+- **Cambios centralizados:** Los cambios se producen agrupados. El 10 de noviembre se añadieron 32 municipios ginebrinos, cuyos servidores de correo funcionan todos bajo `acg-geneve.ch`, además de 26 municipios de Zúrich y 19 de Friburgo. El 7 de noviembre fueron ocho municipios de Nidwalden y siete del Tesino. La agrupación por servidor de correo y cantón indica que los proveedores de servicios informáticos establecieron los registros para todos los municipios gestionados en una sola operación.
 
-Estos registros son suficientes para la entrega a Outlook.com. Sin embargo, todavía no protegen los dominios municipales frente a remitentes falsificados: sin `rua` faltan los datos para elevar posteriormente la política. 537 de los 2078 municipios del índice siguen sin tener registro DMARC.
+Estos registros bastan para la entrega a Outlook.com. Aún no protegen los dominios municipales contra remitentes falsificados: sin `rua` faltan los datos para elevar la política posteriormente. 537 de los 2078 municipios del índice siguen sin tener ningún registro DMARC.
 
 ## Contexto
 
-No está claro si Microsoft retirará el rechazo o lo confirmará como norma. Para la planificación, esto tiene poca importancia: Google y Yahoo exigen DMARC desde febrero de 2024 a los remitentes masivos, Microsoft desde mayo de 2025, y las directrices para postmasters de Outlook.com lo recomiendan a todos los remitentes. En los últimos días, un dominio sin registro DMARC ya no podía entregarse de forma fiable a uno de los mayores proveedores de correo. El registro con `p=none` y `rua` se publica en pocos minutos y no tiene efectos secundarios en la entrega.
+No está claro si Microsoft retirará el rechazo o lo confirmará como norma. Para la planificación, esto tiene poca importancia: Google y Yahoo exigen DMARC desde febrero de 2024 a los remitentes masivos, Microsoft desde mayo de 2025, y las directrices para postmasters de Outlook.com lo recomiendan a todos los remitentes. Durante los últimos días, un dominio sin registro DMARC dejó de poder entregarse de forma fiable a uno de los mayores proveedores de correo. El registro con `p=none` y `rua` se publica en pocos minutos y no tiene efectos secundarios sobre la entrega.
 
 ## Fuentes
 
 1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies): Requisitos oficiales para remitentes; menciona el umbral de 5000 mensajes al día, el error 5.7.515 y la recomendación para todos los remitentes.
 
-2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Artículo de soporte sobre el error documentado para remitentes de gran volumen.
+2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Artículo de soporte sobre el error documentado para remitentes de alto volumen.
 
-3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Hilo del foro con la respuesta del moderador del 9 de noviembre de 2026 sobre la incidencia en curso; publicación en un foro, no aviso oficial sobre el estado del servicio.
+3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Hilo del foro con la respuesta del moderador del 9 de noviembre de 2026 sobre la incidencia en curso; publicación en un foro, no un aviso oficial sobre el estado del servicio.
 
 4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Análisis de los registros salientes de un proveedor de correo desde el 5 de noviembre de 2026.
 
-5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Informe de un proveedor de hosting con más de 500 rechazos el primer día y la solución mediante `p=none`.
+5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Informe de un proveedor de hosting con más de 500 rechazos el primer día y la resolución mediante `p=none`.
 
 6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Hilo de la lista de correo de operadores con las mediciones de MXroute, Fastmail y one.com, incluida la delimitación a `NXDOMAIN`.
 
@@ -112395,9 +112512,9 @@ No está claro si Microsoft retirará el rechazo o lo confirmará como norma. Pa
 
 8.  [heise online: Outlook.com: Die Mail ist echt und sie kommt trotzdem nicht an](https://www.heise.de/news/Outlook-com-Die-Mail-ist-echt-und-sie-kommt-trotzdem-nicht-an-11517776.html): Resumen en alemán de los informes del 9 de noviembre de 2026.
 
-9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Especificación, entre otros aspectos, sobre la determinación del registro mediante el dominio organizativo.
+9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Especificación, entre otras cosas sobre la determinación del registro mediante el dominio organizativo.
 
-10.  [Índice de seguridad del correo de Suiza: registro de cambios](https://dns-drift.com/en/changes): Cambios diarios en los registros DNS de 3364 organizaciones suizas; base de las cifras sobre los municipios.
+10.  [Índice de seguridad del correo de Suiza: registro de cambios](https://dns-drift.com/aenderungen): Cambios diarios en los registros DNS de 3364 organizaciones suizas; base de las cifras sobre los municipios.
 
 ----
 
@@ -138764,7 +138881,7 @@ Datum: 2026-11-10
 
 # Outlook.com avvisar e-post utan DMARC-post: fel AS9031519
 
-Sedan den 5 november 2026 kommer meddelanden till inkorgar hos Outlook.com, Hotmail, Live och MSN tillbaka med ett nytt fel när avsändardomänen inte har publicerat någon DMARC-post:
+Sedan den 5 november 2026 kommer meddelanden till brevlådor hos Outlook.com, Hotmail, Live och MSN tillbaka med ett nytt fel om avsändardomänen inte har publicerat någon DMARC-post:
 
 ```text
 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC Auth Records
@@ -138775,34 +138892,34 @@ Uppgifterna gäller per den 10 november 2026.
 
 ## Vad Microsoft dokumenterar
 
-Outlook.coms postmaster-riktlinjer innehåller fortfarande endast regeln från den 5 maj 2025: Domäner som skickar fler än 5000 meddelanden per dag till Outlook.com-konton måste klara SPF och DKIM samt publicera en DMARC-post med minst `p=none`, som är anpassad via SPF eller DKIM. Meddelanden som inte uppfyller detta hamnar först i skräppostmappen och kan senare avvisas med följande fel:
+Outlook.coms Postmaster-riktlinjer innehåller fortfarande endast regeln från den 5 maj 2025: Domäner som skickar fler än 5 000 meddelanden per dag till Outlook.com-konton måste klara SPF och DKIM samt publicera en DMARC-post med minst `p=none` som är anpassad via SPF eller DKIM. Meddelanden som inte uppfyller detta hamnar först i skräppostmappen och kan senare avvisas med följande fel:
 
 ```text
 550; 5.7.515 Access denied, sending domain [SendingDomain] does not meet
 the required authentication level.
 ```
 
-För alla andra avsändare formulerar samma sida endast en rekommendation. Tillägget `AS9031519` och feltexten `Message lacks SPF/DKIM/DMARC Auth Records` förekommer varken i postmaster-riktlinjerna eller i supportartikeln om 5.7.515.
+För alla andra avsändare formulerar samma sida endast en rekommendation. Tillägget `AS9031519` och feltexten `Message lacks SPF/DKIM/DMARC Auth Records` förekommer varken i Postmaster-riktlinjerna eller i supportartikeln om 5.7.515.
 
-Microsoft har endast uttalat sig om den aktuella situationen i Microsoft Q&A-forumen. En moderator märkt som ”Microsoft External Staff” skrev den 9 november att det finns en pågående störning i Exchange-tjänsten vid leverans till Outlook.com, Hotmail.com och Live.com. Den är klassad som Service Degradation och Microsoft undersöker orsaken. Inlägget nämner varken incidentnummer, orsak eller någon tidpunkt för åtgärd. Det finns inget blogginlägg, ingen post i postmaster-riktlinjerna och inget offentligt Service Health-meddelande.
+Microsoft har endast uttalat sig om den aktuella situationen i Microsoft Q&A-forumen. En moderator märkt som ”Microsoft External Staff” skrev den 9 november att det pågår en störning i Exchange-tjänsten vid leverans till Outlook.com, Hotmail.com och Live.com. Den har klassats som en tjänsteförsämring och Microsoft utreder orsaken. Inlägget nämner inget incidentnummer, ingen orsak och ingen tidpunkt för åtgärd. Det finns inget blogginlägg, ingen post i Postmaster-riktlinjerna och inget offentligt Service Health-meddelande.
 
 ## Vad operatörer har mätt
 
-De mest tillförlitliga uppgifterna kommer från e-postleverantörer som har analyserat sina loggar och publicerat dem på sändlistan mailop samt i egna blogginlägg (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Observationerna stämmer överens:
+De mest tillförlitliga uppgifterna kommer från e-postleverantörer som har utvärderat sina loggar och publicerat dem på e-postlistan mailop samt i egna blogginlägg (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Observationerna stämmer överens:
 
-- **Utlösare:** Avsändardomänen saknar DMARC-post. SPF och DKIM var giltiga och anpassade i de dokumenterade fallen. Feltexten nämner visserligen alla tre mekanismerna, men avvisningen beror på den saknade DMARC-posten.
-- **Volym:** Även domäner med få meddelanden per vecka påverkas, långt under gränsen på 5000 per dag.
-- **Mottagare:** Endast konsumentinkorgarna (outlook.com, hotmail.com, live.com, msn.com och landsvarianter som hotmail.de eller outlook.be). Enligt tillgängliga rapporter avvisar Exchange Online-tenanter som mottagare inte med detta fel.
-- **Oregelbundet:** Endast en del av meddelandena avvisas. Att skicka samma meddelande på nytt kan fungera.
-- **Åtgärd:** En post med `v=DMARC1; p=none` räckte i de dokumenterade fallen. Efter publicering tog det mellan några minuter och ungefär en och en halv timme innan Outlook.com återigen accepterade meddelanden.
+- **Utlösare:** Avsändardomänen saknar en DMARC-post. SPF och DKIM var giltiga och anpassade i de dokumenterade fallen. Feltexten nämner visserligen alla tre metoderna, men avvisningen sker på grund av den saknade DMARC-posten.
+- **Volym:** Även domäner med få meddelanden per vecka påverkas, långt under gränsen på 5 000 per dag.
+- **Mottagare:** Endast konsumentbrevlådorna (outlook.com, hotmail.com, live.com, msn.com och landsvarianter som hotmail.de eller outlook.be). Exchange Online-tenanter som mottagare avvisar enligt tillgängliga rapporter inte med detta fel.
+- **Oregelbundet:** Endast en del av meddelandena avvisas. Att skicka samma meddelande igen kan lyckas.
+- **Åtgärd:** En post med `v=DMARC1; p=none` räckte i de dokumenterade fallen. Efter publicering tog det mellan några minuter och cirka en och en halv timme innan Outlook.com åter accepterade meddelanden.
 
-Två analyser begränsar utlösaren ytterligare: Hos one.com avvisades endast domäner vars uppslagning av `_dmarc.<domain>` slutar med `NXDOMAIN`. Domäner där namnet finns men endast saknar en TXT-post (`NOERROR` utan svar) påverkades inte där. MXroute hittade i en logg 367 avvisade avsändardomäner, varav 286 med `NXDOMAIN` på `_dmarc`. Denna avgränsning bygger på data från enskilda operatörer och är inte slutgiltigt klarlagd.
+Två utvärderingar avgränsar utlösaren ytterligare: Hos one.com avvisades endast domäner där uppslagningen av `_dmarc.<domain>` slutar med `NXDOMAIN`. Domäner där namnet finns men där endast en TXT-post saknas (`NOERROR` utan svar) påverkades inte där. MXroute hittade i en logg 367 avvisade avsändardomäner, varav 286 med `NXDOMAIN` för `_dmarc`. Denna avgränsning bygger på data från enskilda operatörer och är inte slutgiltigt klarlagd.
 
-Sedan middagen den 9 november har enskilda berörda rapporterat att avvisningarna har upphört. Microsoft har inte bekräftat detta.
+Sedan mitt på dagen den 9 november rapporterar enskilda berörda att avvisningarna har upphört. Microsoft har inte bekräftat detta.
 
 ## Särskilt fall: Microsoft 365 som avsändare
 
-Tenanter i Microsoft 365 är som avsändare oproportionerligt ofta berörda. Microsoft 365 skapar ingen DMARC-post för en egen domän, och så länge DKIM inte har aktiverats för domänen signerar Exchange Online med tenantens `onmicrosoft.com`-domän. Rapporten om utebliven leverans kapslar dessutom in avvisningen i en andra statuskod som hänvisar till SPF:
+Tenanter i Microsoft 365 är oproportionerligt drabbade som avsändare. Microsoft 365 skapar ingen DMARC-post för en egen domän, och så länge DKIM inte har aktiverats för domänen signerar Exchange Online med tenantens `onmicrosoft.com`-domän. Leveransfelrapporten paketerar dessutom avvisningen i en andra statuskod som hänvisar till SPF:
 
 ```text
 550 5.7.23 The message was rejected because of Sender Policy Framework
@@ -138814,7 +138931,7 @@ SPF-posten är i dessa fall vanligtvis korrekt. Det avgörande är det inre fele
 
 ## Kontrollera din egen domän
 
-TXT-posten under `_dmarc.<domain>` efterfrågas:
+TXT-posten frågas efter under `_dmarc.<domain>`:
 
 ```bash
 dig +short TXT _dmarc.example.com
@@ -138825,19 +138942,19 @@ Resolve-DnsName -Type TXT -Name _dmarc.example.com
 ```
 
 <details class="options-details">
-<summary>Förklaringar av alternativ</summary>
+<summary>Förklarade alternativ</summary>
 
-| Alternativ | Effekt |
+| Alternativ | Funktion |
 |---|---|
 | `+short` | `dig` visar endast postens innehåll |
-| `TXT` respektive `-Type TXT` | Typ av post för frågan |
+| `TXT` respektive `-Type TXT` | Posttyp för uppslagningen |
 | `_dmarc.example.com` respektive `-Name` | Efterfrågat namn: etiketten `_dmarc` före avsändardomänen |
 
 </details>
 
-Tom utdata vid `dig +short` eller felet `DNS name does not exist` vid `Resolve-DnsName` betyder att ingen DMARC-post finns. För underdomäner gäller: Om `news.example.com` skickar och själv saknar en post, räknas enligt RFC 7489 posten för organisationsdomänen `example.com`.
+Tom utmatning vid `dig +short` eller felet `DNS name does not exist` vid `Resolve-DnsName` betyder att ingen DMARC-post finns. För subdomäner gäller: Om `news.example.com` skickar och själv saknar en post, räknas enligt RFC 7489 posten för organisationsdomänen `example.com`.
 
-[Mail-DNS-Check](https://rafaelpfister.ch/tools/mail-check) på den här sidan kontrollerar DMARC tillsammans med SPF, DKIM och anpassning i en enda körning.
+[Mail-DNS-kontrollen](https://rafaelpfister.ch/tools/mail-check) på denna sida kontrollerar DMARC tillsammans med SPF, DKIM och anpassning i ett enda steg.
 
 ## Omedelbar åtgärd och vägen vidare
 
@@ -138847,21 +138964,21 @@ Om posten saknas återställer denna post leveransen till Outlook.com:
 _dmarc.example.com.  3600  IN  TXT  "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com"
 ```
 
-`p=none` ändrar inget i hanteringen av din e-post hos andra mottagare och kan därför publiceras utan förberedelser. Taggen `rua` krävs inte för acceptans hos Outlook.com. Utan `rua` får du dock inga aggregerade rapporter, och utan dessa rapporter saknas grunden för varje nästa steg. Adressen måste nå en inkorg eller en analystjänst som behandlar XML-rapporterna.
+`p=none` ändrar inte hur dina e-postmeddelanden behandlas hos andra mottagare och kan därför publiceras utan förberedelser. Taggen `rua` krävs inte för att Outlook.com ska acceptera meddelanden. Utan `rua` får du dock inga aggregerade rapporter, och utan dessa rapporter saknas underlaget för varje nästa steg. Adressen måste nå en brevlåda eller en utvärderingstjänst som behandlar XML-rapporterna.
 
 `p=none` skyddar inte domänen mot missbruk. Posten uppfyller endast acceptansvillkoret. För ett effektivt skydd följer dessa steg:
 
-1. Kartlägg alla system som skickar med domänen (e-postservrar, nyhetsbrevstjänst, ERP, webbutik, skannrar).
-2. Håll SPF komplett och giltigt för dessa system, med högst tio DNS-uppslagningar.
+1. Inventera alla system som skickar med domänen (e-postserver, nyhetsbrevstjänst, ERP, webbshop, skanner).
+2. Håll SPF komplett och giltig för dessa system, med högst tio DNS-uppslag.
 3. Aktivera DKIM med den egna domänen, i Microsoft 365 per domän i Defender-portalen.
-4. Analysera de aggregerade rapporterna under några veckor och korrigera källor som inte är anpassade.
+4. Utvärdera de aggregerade rapporterna under några veckor och korrigera icke-anpassade källor.
 5. Höj policyn till `p=quarantine` och därefter till `p=reject`.
 
-De vanliga felen vid publicering av dessa poster (dubbla SPF-poster, för långa DKIM-nycklar, automatiskt tillagt zonnamn) beskrivs i [Guiden för DNS-administratörer](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine).
+De typiska felen vid publicering av dessa poster (dubbla SPF-poster, för långa DKIM-nycklar, automatiskt tillagt zonnamn) beskrivs i [guiden för DNS-administratörer](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine).
 
 ## Effekten i Schweiz: 152 kommuner på fem dagar
 
-[Mail-säkerhetsindex Schweiz](https://dns-drift.com/en) kontrollerar varje natt DNS-posterna för 3364 schweiziska organisationer, däribland 2078 kommuner. [Ändringsloggen](https://dns-drift.com/en/changes) visar sedan den 6 november en våg av nypublicerade DMARC-poster. Datumet är alltid datumet för den nattliga avstämningen.
+[Schweiziska e-postsäkerhetsindexet](https://dns-drift.com/) kontrollerar varje natt DNS-posterna för 3 364 schweiziska organisationer, däribland 2 078 kommuner. [Ändringsloggen](https://dns-drift.com/aenderungen) visar sedan den 6 november en våg av nypublicerade DMARC-poster. Datumet är alltid det för den nattliga avstämningen.
 
 | Avstämning | Organisationer som nyligen fått DMARC-post | varav kommuner |
 |---|---|---|
@@ -138872,41 +138989,41 @@ De vanliga felen vid publicering av dessa poster (dubbla SPF-poster, för långa
 | 9 november | 2 | 2 |
 | 10 november | 140 | 124 |
 
-På fem dagar har 169 organisationer publicerat en DMARC-post för första gången, varav 152 är kommuner. Antalet organisationer utan DMARC i indexet sjönk från 817 till 650. Tidpunkten sammanfaller med avvisningarna hos Outlook.com. Jag har inte frågat kommunerna själva om orsakerna.
+På fem dagar har 169 organisationer för första gången publicerat en DMARC-post, varav 152 är kommuner. Antalet organisationer utan DMARC i indexet sjönk från 817 till 650. Tidpunkten sammanfaller med avvisningarna hos Outlook.com. Jag har inte frågat kommunerna själva om orsakerna.
 
 Posterna har följande egenskaper:
 
-- **Policy:** 139 av de 152 kommunerna har angett `p=none`, fem `p=quarantine`, tre `p=reject`. För fem består posten endast av `v=DMARC1` utan taggen `p=` och är därför ogiltig.
-- **Rapporter:** 114 poster innehåller enbart `v=DMARC1; p=none`. Totalt har 124 av de 152 kommunerna ingen `rua`-adress angiven och får därför inga rapporter.
-- **Centrala omläggningar:** Ändringarna sker samlat. Den 10 november tillkom 32 kommuner i Genève, vars e-postservrar alla körs under `acg-geneve.ch`, samt 26 kommuner i Zürich och 19 i Fribourg. Den 7 november var det åtta kommuner i Nidwalden och sju i Ticino. Samlingen efter e-postserver och kanton tyder på att IT-tjänsteleverantörer har satt posterna för alla kommuner de förvaltar i en enda omgång.
+- **Policy:** 139 av de 152 kommunerna har angett `p=none`, fem `p=quarantine`, tre `p=reject`. För fem består posten endast av `v=DMARC1` utan taggen `p=` och är därmed ogiltig.
+- **Rapporter:** 114 poster innehåller enbart `v=DMARC1; p=none`. Totalt har 124 av de 152 kommunerna ingen `rua`-adress angiven och får därmed inga rapporter.
+- **Centrala ändringar:** Ändringarna sker samlat. Den 10 november tillkom 32 kommuner i Genève, vars e-postservrar alla körs under `acg-geneve.ch`, samt 26 kommuner i Zürich och 19 i Freiburg. Den 7 november gällde det åtta kommuner i Nidwalden och sju i Ticino. Samlingen efter e-postserver och kanton tyder på att IT-tjänsteleverantörer har satt posterna för alla kommuner de ansvarar för i ett enda svep.
 
-För leverans till Outlook.com räcker dessa poster. De skyddar ännu inte kommunernas domäner mot förfalskade avsändare: Utan `rua` saknas data för att senare höja policyn. 537 av de 2078 kommunerna i indexet saknar fortfarande DMARC-post.
+För leverans till Outlook.com räcker dessa poster. Som skydd för kommunernas domäner mot förfalskade avsändare fungerar de ännu inte: Utan `rua` saknas data för att senare kunna höja policyn. 537 av de 2 078 kommunerna i indexet saknar fortfarande en DMARC-post.
 
 ## Bedömning
 
-Det är oklart om Microsoft återtar avvisningen eller bekräftar den som regel. För planeringen spelar det liten roll: Google och Yahoo har krävt DMARC av massavsändare sedan februari 2024, Microsoft sedan maj 2025, och Outlook.coms postmaster-riktlinjer rekommenderar det för alla avsändare. En domän utan DMARC-post kunde de senaste dagarna inte längre levereras tillförlitligt hos en av de största e-postleverantörerna. Posten med `p=none` och `rua` publiceras på några minuter och har inga bieffekter för leveransen.
+Det är oklart om Microsoft drar tillbaka avvisningen eller bekräftar den som regel. För planeringen spelar detta liten roll: Google och Yahoo har krävt DMARC av massutskickare sedan februari 2024, Microsoft sedan maj 2025, och Outlook.coms Postmaster-riktlinjer rekommenderar det för alla avsändare. En domän utan DMARC-post gick under de senaste dagarna inte längre att leverera tillförlitligt till en av de största e-postleverantörerna. Posten med `p=none` och `rua` kan publiceras på några minuter och har inga bieffekter på leveransen.
 
 ## Källor
 
-1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies): Officiella krav för avsändare; nämner gränsen på 5000 meddelanden per dag, felet 5.7.515 och rekommendationen till alla avsändare.
+1.  [Outlook.com Postmaster: Policies, Practices, and Guidelines](https://substrate.office.com/ip-domain-management-snds/postmaster/Policies): Officiella krav för avsändare; nämner gränsen på 5 000 meddelanden per dag, felet 5.7.515 och rekommendationen till alla avsändare.
 
 2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Supportartikel om det dokumenterade felet för avsändare med hög volym.
 
-3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forumtråd med moderatorns svar från den 9 november 2026 om den pågående störningen; foruminlägg, ingen officiell Service Health-rapport.
+3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forumtråd med moderatorsvaret från den 9 november 2026 om den pågående störningen; foruminlägg, ingen officiell Service Health-melding.
 
-4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Analys av en e-postleverantörs utgående loggar från den 5 november 2026.
+4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Utvärdering av en e-postleverantörs utgående loggar från och med den 5 november 2026.
 
-5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Rapport från ett webbhotell med över 500 avvisningar den första dagen och åtgärden via `p=none`.
+5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Hostingrapport med över 500 avvisningar den första dagen och åtgärden via `p=none`.
 
-6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Tråd på operatörernas sändlista med mätningar från MXroute, Fastmail och one.com, bland annat avgränsningen till `NXDOMAIN`.
+6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Tråd på operatörernas e-postlista med mätningar från MXroute, Fastmail och one.com, däribland avgränsningen till `NXDOMAIN`.
 
 7.  [EasyDMARC: Microsoft Rejecting Emails Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Reproducerat test med giltig och anpassad SPF och DKIM, utan DMARC-post.
 
 8.  [heise online: Outlook.com: Die Mail ist echt und sie kommt trotzdem nicht an](https://www.heise.de/news/Outlook-com-Die-Mail-ist-echt-und-sie-kommt-trotzdem-nicht-an-11517776.html): Tyskspråkig sammanfattning av rapporterna från den 9 november 2026.
 
-9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifikation, bland annat om hur posten fastställs via organisationsdomänen.
+9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Specifikation, bland annat om fastställande av posten via organisationsdomänen.
 
-10.  [Mail-säkerhetsindex Schweiz: Ändringslogg](https://dns-drift.com/en/changes): Dagliga ändringar av DNS-posterna för 3364 schweiziska organisationer; grund för siffrorna om kommunerna.
+10.  [Schweiziska e-postsäkerhetsindexet: Ändringslogg](https://dns-drift.com/aenderungen): Dagliga ändringar av DNS-posterna för 3 364 schweiziska organisationer; grund för siffrorna om kommunerna.
 
 ----
 
@@ -165270,25 +165387,25 @@ CVE-2026-116606 berører utelukkende operatører av Barracuda Email Security Gat
 
 ----
 
-# Outlook.com avviser e-post uten DMARC-post: Feil AS9031519
+# Outlook.com avviser e-post uten DMARC-record: Feil AS9031519
 
 URL: https://rafaelpfister.ch/no/blog/outlook-com-avviser-e-post-uten-dmarc-post-feil-as9031519
 Datum: 2026-11-10
 
-# Outlook.com avviser e-post uten DMARC-post: Feil AS9031519
+# Outlook.com avviser e-post uten DMARC-record: Feil AS9031519
 
-Siden 5. november 2026 har meldinger til postkasser hos Outlook.com, Hotmail, Live og MSN kommet tilbake med en ny feil når avsenderdomenet ikke har publisert en DMARC-post:
+Siden 5. november 2026 kommer meldinger til postbokser hos Outlook.com, Hotmail, Live og MSN tilbake med en ny feil dersom avsenderdomenet ikke har publisert en DMARC-record:
 
 ```text
 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC Auth Records
 (AS9031519)
 ```
 
-Opplysningene gjelder per 10. november 2026.
+Status for opplysningene: 10. november 2026.
 
 ## Hva Microsoft dokumenterer
 
-Postmaster-retningslinjene for Outlook.com inneholder fortsatt bare regelen fra 5. mai 2025: Domener som sender mer enn 5000 meldinger per dag til Outlook.com-kontoer, må bestå SPF og DKIM og publisere en DMARC-post med minst `p=none`, som er justert via SPF eller DKIM. Meldinger som ikke oppfyller dette, havner først i søppelpostmappen og kan senere avvises med følgende feil:
+Postmaster-retningslinjene til Outlook.com inneholder fortsatt bare regelen fra 5. mai 2025: Domener som sender mer enn 5000 meldinger per dag til Outlook.com-kontoer, må bestå SPF og DKIM og publisere en DMARC-record med minst `p=none`, som er justert via SPF eller DKIM. Meldinger som ikke oppfyller dette, havner først i søppelpostmappen og kan senere avvises med følgende feil:
 
 ```text
 550; 5.7.515 Access denied, sending domain [SendingDomain] does not meet
@@ -165297,25 +165414,25 @@ the required authentication level.
 
 For alle andre avsendere formulerer samme side bare en anbefaling. Tillegget `AS9031519` og feilmeldingen `Message lacks SPF/DKIM/DMARC Auth Records` forekommer verken i Postmaster-retningslinjene eller i støtteartikkelen om 5.7.515.
 
-Microsoft har bare uttalt seg om den aktuelle situasjonen i Microsoft Q&A-forumene. En moderator merket «Microsoft External Staff» skrev 9. november at det pågikk en feil i Exchange-tjenesten ved levering til Outlook.com, Hotmail.com og Live.com. Den var klassifisert som Service Degradation, og Microsoft undersøkte årsaken. Innlegget oppgir verken et hendelsesnummer, en årsak eller en dato for utbedring. Det foreligger ikke noe blogginnlegg, noen oppføring i Postmaster-retningslinjene eller noen offentlig Service Health-melding.
+Microsoft har bare uttalt seg om den aktuelle situasjonen i Microsoft Q&A-forumene. En moderator merket «Microsoft External Staff» skrev 9. november at det foreligger en pågående feil i Exchange-tjenesten ved levering til Outlook.com, Hotmail.com og Live.com. Den er klassifisert som Service Degradation, og Microsoft undersøker årsaken. Innlegget oppgir ikke hendelsesnummer, årsak eller tidspunkt for utbedring. Det finnes ikke noe blogginnlegg, noen oppføring i Postmaster-retningslinjene eller noen offentlig Service Health-melding.
 
 ## Hva operatører har målt
 
-De mest pålitelige dataene kommer fra e-postleverandører som har analysert loggene sine og publisert dem på e-postlisten mailop samt i egne blogginnlegg (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Observasjonene stemmer overens:
+De mest pålitelige dataene kommer fra e-postleverandører som har analysert loggene sine og publisert dem på e-postlisten mailop og i egne blogginnlegg (MailRoute, Mythic Beasts, MXroute, Fastmail, one.com, EasyDMARC). Observasjonene samsvarer:
 
-- **Utløser:** Avsenderdomenet har ingen DMARC-post. SPF og DKIM var gyldige og justerte i de dokumenterte tilfellene. Feilmeldingen nevner riktignok alle tre metodene, men avvisningen skyldes den manglende DMARC-posten.
+- **Utløser:** Avsenderdomenet har ingen DMARC-record. SPF og DKIM var gyldige og justerte i de dokumenterte tilfellene. Feilmeldingen nevner riktignok alle tre metodene, men avvisningen skyldes den manglende DMARC-recorden.
 - **Volum:** Også domener med få meldinger per uke er berørt, langt under grensen på 5000 per dag.
-- **Mottakere:** Bare forbrukerpostkassene (outlook.com, hotmail.com, live.com, msn.com og landsvarianter som hotmail.de eller outlook.be). Exchange Online-tenanter som mottakere avviser ifølge de foreliggende rapportene ikke med denne feilen.
-- **Uregelmessig:** Bare en del av meldingene blir avvist. En ny sending av samme melding kan gå gjennom.
-- **Utbedring:** En post med `v=DMARC1; p=none` var tilstrekkelig i de dokumenterte tilfellene. Etter publisering tok det mellom noen minutter og rundt halvannen time før Outlook.com godtok igjen.
+- **Mottakere:** Bare forbrukerpostboksene (outlook.com, hotmail.com, live.com, msn.com og landsvarianter som hotmail.de eller outlook.be). Exchange Online-tenanter som mottakere avviser ifølge foreliggende rapporter ikke med denne feilen.
+- **Uregelmessig:** Bare en del av meldingene avvises. Å sende samme melding på nytt kan lykkes.
+- **Utbedring:** En record med `v=DMARC1; p=none` var tilstrekkelig i de dokumenterte tilfellene. Etter publisering tok det mellom noen få minutter og omtrent halvannen time før Outlook.com godtok igjen.
 
-To analyser avgrenser utløseren ytterligere: Hos one.com ble bare domener avvist der oppslaget av `_dmarc.<domain>` ender med `NXDOMAIN`. Domener der navnet eksisterer, men det ikke finnes noen TXT-post (`NOERROR` uten svar), var der ikke berørt. MXroute fant i én logg 367 avviste avsenderdomener, hvorav 286 med `NXDOMAIN` på `_dmarc`. Denne avgrensningen bygger på data fra enkeltoperatører og er ikke endelig avklart.
+To analyser avgrenser utløseren ytterligere: Hos one.com ble bare domener avvist der oppslaget av `_dmarc.<domain>` ender med `NXDOMAIN`. Domener der navnet finnes, men ingen TXT-record er til stede (`NOERROR` uten svar), var ikke berørt der. MXroute fant i én logg 367 avviste avsenderdomener, 286 av dem med `NXDOMAIN` på `_dmarc`. Denne avgrensningen bygger på data fra enkelte operatører og er ikke endelig avklart.
 
 Siden middag 9. november har enkelte berørte meldt at avvisningene har opphørt. Microsoft har ikke bekreftet dette.
 
 ## Særtilfelle Microsoft 365 som avsender
 
-Tenanter i Microsoft 365 er uforholdsmessig ofte berørt som avsendere. Microsoft 365 oppretter ingen DMARC-post for et eget domene, og så lenge DKIM ikke er aktivert for domenet, signerer Exchange Online med tenantens `onmicrosoft.com`-domene. Leveringsstatusrapporten pakker i tillegg avvisningen inn i en annen statuskode som viser til SPF:
+Tenanter i Microsoft 365 er uforholdsmessig ofte berørt som avsendere. Microsoft 365 oppretter ingen DMARC-record for eget domene, og så lenge DKIM ikke er aktivert for domenet, signerer Exchange Online med tenantens `onmicrosoft.com`-domene. Leveringsstatusrapporten pakker dessuten avvisningen inn i en andre statuskode som viser til SPF:
 
 ```text
 550 5.7.23 The message was rejected because of Sender Policy Framework
@@ -165323,11 +165440,11 @@ violation -> 550 5.7.1 Message rejected: Message lacks SPF/DKIM/DMARC
 Auth Records (AS9031519)
 ```
 
-SPF-posten er i disse tilfellene som regel korrekt. Det er den indre feilen etter pilen som er avgjørende.
+SPF-recorden er i disse tilfellene som regel korrekt. Det er den indre feilen etter pilen som er avgjørende.
 
 ## Kontroller ditt eget domene
 
-TXT-posten under `_dmarc.<domain>` slås opp:
+TXT-recorden under `_dmarc.<domain>` slås opp:
 
 ```bash
 dig +short TXT _dmarc.example.com
@@ -165342,62 +165459,62 @@ Resolve-DnsName -Type TXT -Name _dmarc.example.com
 
 | Alternativ | Virkning |
 |---|---|
-| `+short` | `dig` viser bare innholdet i posten |
-| `TXT` eller `-Type TXT` | Posttype for oppslaget |
-| `_dmarc.example.com` eller `-Name` | Navnet som slås opp: etiketten `_dmarc` foran avsenderdomenet |
+| `+short` | `dig` viser bare innholdet i recorden |
+| `TXT` eller `-Type TXT` | Record-type for oppslaget |
+| `_dmarc.example.com` eller `-Name` | oppslått navn: etiketten `_dmarc` foran avsenderdomenet |
 
 </details>
 
-Tom utdata ved `dig +short` eller feilen `DNS name does not exist` ved `Resolve-DnsName` betyr at ingen DMARC-post finnes. For underdomener gjelder følgende: Hvis `news.example.com` sender og ikke selv har en post, gjelder posten for organisasjonsdomenet `example.com` i henhold til RFC 7489.
+Tom utdata ved `dig +short` eller feilen `DNS name does not exist` ved `Resolve-DnsName` betyr at ingen DMARC-record finnes. For underdomener gjelder: Dersom `news.example.com` sender og ikke selv har en record, gjelder ifølge RFC 7489 recorden for organisasjonsdomenet `example.com`.
 
-[Mail-DNS-Check](https://rafaelpfister.ch/tools/mail-check) på denne siden kontrollerer DMARC sammen med SPF, DKIM og justering i én operasjon.
+[Mail-DNS-Check](https://rafaelpfister.ch/tools/mail-check) på denne siden kontrollerer DMARC sammen med SPF, DKIM og justering i én omgang.
 
 ## Umiddelbart tiltak og veien videre
 
-Hvis posten mangler, gjenoppretter denne oppføringen levering til Outlook.com:
+Hvis recorden mangler, gjenoppretter denne oppføringen levering til Outlook.com:
 
 ```text
 _dmarc.example.com.  3600  IN  TXT  "v=DMARC1; p=none; rua=mailto:dmarc-reports@example.com"
 ```
 
-`p=none` endrer ingenting i behandlingen av e-postene dine hos andre mottakere og kan derfor publiseres uten forarbeid. `rua`-taggen er ikke nødvendig for at Outlook.com skal godta meldinger. Uten `rua` mottar du imidlertid ingen aggregatrapporter, og uten disse rapportene mangler grunnlaget for ethvert videre steg. Adressen må nå en postkasse eller en analysetjeneste som behandler XML-rapportene.
+`p=none` endrer ikke behandlingen av e-postene dine hos andre mottakere og kan derfor publiseres uten forarbeid. `rua`-taggen er ikke nødvendig for aksept hos Outlook.com. Uten `rua` mottar du imidlertid ingen aggregatrapporter, og uten disse rapportene mangler grunnlaget for hvert videre steg. Adressen må nå en postboks eller en analysetjeneste som behandler XML-rapportene.
 
-`p=none` beskytter ikke domenet mot misbruk. Posten oppfyller kun vilkåret for godkjenning. For effektiv beskyttelse følger disse trinnene:
+`p=none` beskytter ikke domenet mot misbruk. Recorden oppfyller bare akseptkravet. Følgende steg gir effektiv beskyttelse:
 
-1. Kartlegg alle systemer som sender med domenet (e-postserver, nyhetsbrevstjeneste, ERP, nettbutikk, skanner).
-2. Hold SPF for disse systemene komplett og gyldig, med maksimalt ti DNS-oppslag.
+1. Registrer alle systemer som sender med domenet (e-postserver, nyhetsbrev-tjeneste, ERP, nettbutikk, skanner).
+2. Hold SPF komplett og gyldig for disse systemene, med høyst ti DNS-oppslag.
 3. Aktiver DKIM med eget domene, i Microsoft 365 per domene i Defender-portalen.
-4. Analyser aggregatrapportene i noen uker og korriger kilder som ikke er justert.
+4. Analyser aggregatrapportene i noen uker og korriger ikke-justerte kilder.
 5. Hev policyen til `p=quarantine` og deretter til `p=reject`.
 
-De typiske feilene ved publisering av disse postene (doble SPF-poster, for lange DKIM-nøkler, automatisk tilføyd sonenavn) beskrives i [veiledningen for DNS-administratorer](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine).
+[Guiden for DNS-administratorer](https://rafaelpfister.ch/blog/dns-records-e-mail-stolpersteine) beskriver de vanlige feilene ved publisering av disse recordene (doble SPF-records, for lange DKIM-nøkler, automatisk tilføyet sonenavn).
 
 ## Virkningen i Sveits: 152 kommuner på fem dager
 
-[Mail-sikkerhetsindeksen for Sveits](https://dns-drift.com/en) kontrollerer hver natt DNS-postene for 3364 sveitsiske organisasjoner, deriblant 2078 kommuner. [Endringsloggen](https://dns-drift.com/en/changes) viser siden 6. november en bølge av nyopprettede DMARC-poster. Datoen er alltid datoen for den nattlige sammenligningen.
+[Mail-sikkerhetsindeksen Sveits](https://dns-drift.com/) kontrollerer hver natt DNS-recordene til 3364 sveitsiske organisasjoner, deriblant 2078 kommuner. [Endringsloggen](https://dns-drift.com/aenderungen) viser siden 6. november en bølge av nyopprettede DMARC-records. Datoen er alltid datoen for den nattlige avstemmingen.
 
-| Sammenligning | Organisasjoner med ny DMARC-post | hvorav kommuner |
+| Avstemming | Organisasjoner som nylig fikk DMARC-record | hvorav kommuner |
 |---|---|---|
-| 19. oktober til 5. november | maksimalt 5 per dag | maksimalt 4 per dag |
+| 19. oktober til 5. november | høyst 5 per dag | høyst 4 per dag |
 | 6. november | 4 | 4 |
 | 7. november | 22 | 21 |
 | 8. november | 1 | 1 |
 | 9. november | 2 | 2 |
 | 10. november | 140 | 124 |
 
-På fem dager har 169 organisasjoner publisert en DMARC-post for første gang, hvorav 152 er kommuner. Antallet organisasjoner uten DMARC i indeksen sank fra 817 til 650. Tidspunktet sammenfaller med avvisningene hos Outlook.com. Jeg har ikke undersøkt årsakene hos kommunene selv.
+I løpet av fem dager publiserte 169 organisasjoner en DMARC-record for første gang, 152 av dem er kommuner. Antallet organisasjoner uten DMARC i indeksen sank fra 817 til 650. Tidspunktet sammenfaller med avvisningene hos Outlook.com. Jeg har ikke spurt kommunene selv om årsakene.
 
-Postene har følgende kjennetegn:
+Recordene har følgende kjennetegn:
 
-- **Policy:** 139 av de 152 kommunene har satt `p=none`, fem `p=quarantine`, tre `p=reject`. Hos fem består posten bare av `v=DMARC1` uten `p=`-tagg og er dermed ugyldig.
-- **Rapporter:** 114 poster inneholder utelukkende `v=DMARC1; p=none`. Til sammen har 124 av de 152 kommunene ingen `rua`-adresse oppført og mottar dermed ingen rapporter.
-- **Sentrale omlegginger:** Endringene opptrer samlet. Den 10. november kom 32 kommuner i Genève til, med e-postservere som alle kjører under `acg-geneve.ch`, i tillegg til 26 kommuner i Zürich og 19 i Fribourg. Den 7. november var det åtte kommuner i Nidwalden og sju i Ticino. Samlingen etter e-postserver og kanton tyder på at IT-tjenesteleverandører har satt postene for alle kommunene de forvalter i én operasjon.
+- **Policy:** 139 av de 152 kommunene har satt `p=none`, fem `p=quarantine`, tre `p=reject`. Hos fem består recorden bare av `v=DMARC1` uten `p=`-tagg og er dermed ugyldig.
+- **Rapporter:** 114 records inneholder utelukkende `v=DMARC1; p=none`. Totalt har 124 av de 152 kommunene ingen `rua`-adresse oppført og mottar dermed ingen rapporter.
+- **Sentrale omstillinger:** Endringene forekommer samlet. Den 10. november kom 32 kommuner i Genève til, med e-postservere som alle kjører under `acg-geneve.ch`, i tillegg til 26 kommuner i Zürich og 19 i Fribourg. Den 7. november gjaldt det åtte kommuner i Nidwalden og sju i Ticino. Samlingen etter e-postserver og kanton tyder på at IT-tjenesteleverandører satte recordene for alle kommunene de administrerer i én omgang.
 
-For levering til Outlook.com er disse postene tilstrekkelige. De beskytter ennå ikke kommunedomenene mot forfalskede avsendere: Uten `rua` mangler dataene for senere å kunne heve policyen. 537 av de 2078 kommunene i indeksen har fortsatt ingen DMARC-post.
+For levering til Outlook.com er disse recordene tilstrekkelige. De beskytter ennå ikke kommunedomenene mot forfalskede avsendere: Uten `rua` mangler dataene for senere å kunne heve policyen. 537 av de 2078 kommunene i indeksen har fortsatt ingen DMARC-record.
 
 ## Vurdering
 
-Det er åpent om Microsoft trekker tilbake avvisningen eller bekrefter den som regel. Dette spiller liten rolle for planleggingen: Google og Yahoo har krevd DMARC fra masseavsendere siden februar 2024, Microsoft siden mai 2025, og Postmaster-retningslinjene for Outlook.com anbefaler det for alle avsendere. Et domene uten DMARC-post kunne de siste dagene ikke lenger levere pålitelig til en av de største e-postleverandørene. Posten med `p=none` og `rua` kan publiseres på få minutter og har ingen bivirkninger for leveringen.
+Det er uavklart om Microsoft trekker tilbake avvisningen eller bekrefter den som en regel. For planleggingen spiller det liten rolle: Google og Yahoo har krevd DMARC fra masseavsendere siden februar 2024, Microsoft siden mai 2025, og Postmaster-retningslinjene til Outlook.com anbefaler det til alle avsendere. Et domene uten DMARC-record var de siste dagene ikke lenger pålitelig leverbart hos en av de største e-postleverandørene. Recorden med `p=none` og `rua` publiseres på noen få minutter og har ingen bivirkninger for leveringen.
 
 ## Kilder
 
@@ -165405,21 +165522,21 @@ Det er åpent om Microsoft trekker tilbake avvisningen eller bekrefter den som r
 
 2.  [Microsoft Support: Fix NDR error 550 5.7.515 in Outlook.com](https://support.microsoft.com/en-us/outlook/fix-ndr-error-550-5-7-515-in-outlook-com): Støtteartikkel om den dokumenterte feilen for avsendere med høyt volum.
 
-3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forumtråd med moderatorens svar fra 9. november 2026 om den pågående feilen; foruminnlegg, ingen offisiell Service Health-melding.
+3.  [Microsoft Q&A: SPF Validation Error](https://learn.microsoft.com/en-us/answers/questions/6063210/spf-validation-error): Forumtråd med moderatorens svar fra 9. november 2026 om den pågående feilen; foruminnlegg, ikke en offisiell Service Health-melding.
 
 4.  [MailRoute: Outlook.com Is Quietly Rejecting Email From Domains Without DMARC](https://mailroute.net/blog/outlook-rejecting-email-without-dmarc): Analyse av utgående logger hos en e-postleverandør fra 5. november 2026.
 
-5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Rapport fra en hostingleverandør med over 500 avvisninger første dag og utbedring via `p=none`.
+5.  [Mythic Beasts: Microsoft are rejecting your mail](https://www.mythic-beasts.com/blog/2026/11/09/microsoft-are-rejecting-your-mail/): Hoster-rapport med over 500 avvisninger den første dagen og utbedring gjennom `p=none`.
 
-6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Tråd fra operatørens e-postliste med målingene fra MXroute, Fastmail og one.com, blant annet avgrensningen til `NXDOMAIN`.
+6.  [mailop: Microsoft requiring DMARC now or just us?](https://www.mail-archive.com/mailop@mailop.org/msg27569.html): Tråd på operatørenes e-postliste med målingene fra MXroute, Fastmail og one.com, inkludert avgrensningen til `NXDOMAIN`.
 
-7.  [EasyDMARC: Microsoft Rejecting Emails Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Reprodusert test med gyldig og justert SPF og DKIM, uten DMARC-post.
+7.  [EasyDMARC: Microsoft Rejecting Emails Without DMARC](https://easydmarc.com/blog/microsoft-rejecting-emails-without-dmarc/): Reprodusert test med gyldig og justert SPF og DKIM, uten DMARC-record.
 
 8.  [heise online: Outlook.com: Die Mail ist echt und sie kommt trotzdem nicht an](https://www.heise.de/news/Outlook-com-Die-Mail-ist-echt-und-sie-kommt-trotzdem-nicht-an-11517776.html): Tyskspråklig oppsummering av rapportene fra 9. november 2026.
 
-9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Spesifikasjon, blant annet om fastsetting av posten via organisasjonsdomenet.
+9.  [RFC 7489: Domain-based Message Authentication, Reporting, and Conformance (DMARC)](https://datatracker.ietf.org/doc/html/rfc7489): Spesifikasjon, blant annet om fastsettelse av recorden via organisasjonsdomenet.
 
-10.  [Mail-sikkerhetsindeksen for Sveits: Endringslogg](https://dns-drift.com/en/changes): Daglige endringer i DNS-postene til 3364 sveitsiske organisasjoner; grunnlag for tallene om kommunene.
+10.  [Mail-sikkerhetsindeksen Sveits: Endringslogg](https://dns-drift.com/aenderungen): Daglige endringer i DNS-recordene til 3364 sveitsiske organisasjoner; grunnlag for tallene om kommunene.
 
 ----
 
